@@ -1,0 +1,8 @@
+*.js text eol=lf
+*.cjs text eol=lf
+*.py text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+*.png binary
+*.wav binary
+docs/results/* linguist-generated=true

@@ -1,0 +1,12 @@
+/dist/
+/release/
+/*.json
+/*.csv
+/*.wav
+/*.png
+*.log
+*.py[cod]
+__pycache__/
+.venv/
+.DS_Store
+Thumbs.db

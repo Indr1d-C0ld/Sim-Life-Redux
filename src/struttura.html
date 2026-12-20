@@ -1,0 +1,1057 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Sim-Life-Redux | SPDX-License-Identifier: GPL-3.0-only
+Source and license: https://github.com/Indr1d-C0ld/Sim-Life-Redux -->
+<title>Sim-Life-Redux · Ecotono</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111e21;color:#e5e9d8;font:15px system-ui}main{max-width:1390px;padding:20px 3%;margin:auto}header,.row,.toolbar,.stats,.pair{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header{margin-bottom:18px}h1{font:normal 40px Georgia;letter-spacing:-1px;margin:0;color:#ebedca}small,.tag{font:12px monospace;letter-spacing:1px;color:#99beac}button,input,select,.file{font:14px system-ui;color:inherit;background:#25383a;border:1px solid #415554;border-radius:4px;padding:7px 10px;cursor:pointer}button:hover,.file:hover,select:hover{border-color:#b9da98}button.on,#go,.em{background:#d6e8a4;color:#203b30;border-color:#d6e8a4}button:disabled{opacity:.55;cursor:auto}input[type=number]{width:104px}input[type=range]{width:100%;margin:7px 0 11px;padding:0;accent-color:#cfe69c}section,aside{min-width:0}.grid{display:grid;grid-template-columns: minmax(0,1fr) 315px;gap:18px}.box{border:1px solid #3b5050;background:#192b2e;padding:15px;margin-bottom:12px;border-radius:5px}.toolbar{justify-content:flex-start;gap:5px;margin:10px 0}.toolbar button{font-size:13px;padding:6px 9px}#scene{width:100%;display:block;image-rendering:pixelated;cursor:crosshair;outline:1px solid #70866d;touch-action:none}h2{font:22px Georgia;margin:0 0 13px}p{line-height:1.55}.stats{padding:9px 0 14px}.stats b{font:24px monospace}.stats div{display:grid;gap:4px}.hares{color:#fff3ce}.foxes{color:#ff975e}.food{color:#a6d873}.sub{color:#aac0bb;font-size:13px;line-height:1.5}#graph{width:100%;height:100px;display:block}#read{min-height:44px;font:14px/1.5 monospace;padding:8px 0;color:#d4e5c4}#clock{font:16px monospace;color:#f8cc81}.pair{justify-content:flex-start}#metric{max-width:100%}summary{cursor:pointer}output{color:#dbe9a8;font-family:monospace}#note{color:#f4cd8a;font-size:13px;margin:7px 0}#compare{font:14px/1.6 monospace;color:#bdddd9}a{color:#daeea9}#buttons{padding:8px 0;gap:5px}.title{display:flex;align-items:center;gap:14px}#badge{image-rendering:pixelated;width:46px;height:46px}@media(max-width:900px){.grid{grid-template-columns:1fr}main{padding:13px}.stats b{font-size:19px}aside{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(265px,1fr))}.stats{gap:4px}.stats small{font-size:10px}.toolbar{gap:3px}.toolbar button{padding:6px}.title{margin-bottom:6px}header{margin-bottom:8px}}
+#punnett{width:100%;border-spacing:3px;text-align:center;font:13px monospace}#punnett td,#punnett th{padding:5px 1px;background:#102123}#punnett td{color:#20292e}#punnett td.gold{background:#f6cb72}#punnett td.violet{background:#c9aff5}#punnett td.absent{color:#7b9996}#punnett small{color:inherit;font-size:11px;letter-spacing:0}#mendel .sub{margin:8px 0}#mendel select{font-family:monospace}
+#morphs:not([hidden]){display:grid;grid-template-columns:repeat(4,1fr);background:#192b2e;padding:8px;gap:6px;margin:9px 0}
+#morphs div{display:flex;align-items:center;gap:5px;font:13px system-ui;color:#aac0bb}
+#morphs canvas{width:50px;image-rendering:pixelated}
+#morphs b{display:block;color:#ebedca;font:18px monospace}
+@media(max-width:700px){#morphs:not([hidden]){grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){body.wide .grid{display:flex;flex-direction:column}body.wide aside{display:contents}body.wide #atlasBox{order:-1}body.wide #mini{max-width:245px;display:block;margin:auto}body.wide section{min-width:0}}
+#regionBuilder[hidden]{display:none}
+.specGrid{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1fr);gap:20px}
+#compatGrid{display:grid;gap:3px;margin:0 0 8px;text-align:center;align-items:center;font:13px monospace}
+#compatGrid button{min-width:0;font:13px monospace;border:2px solid transparent;padding:6px 0;color:#fff}
+#cladeList div{background:#102123;color:#d9ebad;padding:9px;margin:4px 0;border-left:3px solid #82a499}
+@media(max-width:720px){.specGrid{grid-template-columns:1fr}}
+
+#eventForm label{font-size:12px;color:#b8d5c8;display:block;min-width:0}
+#eventForm input,#eventForm select{display:block;width:100%;color:#eaf0dc;margin:3px 0 6px;padding:5px;min-width:0}
+#eventForm summary{font-size:13px;margin:6px 0}
+.evGrid:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 6px}
+#evList{max-height:230px;overflow:auto}
+#evList div{font-size:13px;padding:6px 0;border-bottom:1px solid #425857}
+#evList button{padding:3px;font-size:12px}
+#traits20{width:100%;font-size:13px;text-align:right;border-collapse:collapse;margin-bottom:12px}
+#traits20 td,#traits20 th{padding:6px;border-bottom:1px solid #405253;white-space:nowrap}
+#traits20 td:first-child,#traits20 th:first-child{text-align:left}
+#ecoMeasure{max-width:100%}
+#lab21{margin:0 0 15px}
+#work21{margin:10px 0;padding:16px}
+#columns21{display:grid;grid-template-columns:1.04fr 1.24fr .9fr;gap:22px;border-block:1px solid #405858;padding:16px 0;margin:14px 0}
+#columns21>div{min-width:0}
+#preview21{display:block;width:100%;image-rendering:pixelated;outline:1px solid #456764;margin-bottom:8px}
+.controls21:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}
+.controls21 label,#swatches21{font-size:12px;color:#b1ccbf}
+#work21 button,#work21 .file,#work21 select{font-size:13px;padding:6px 9px}
+.controls21 input,.controls21 select{display:block;width:100%;min-width:0;color:#e5e9d8;margin-top:3px;padding:5px}
+#swatches21 div{display:flex;align-items:center;gap:3px;margin:6px 0}
+#swatches21 span{width:63px}
+#swatches21 button{padding:0;flex:1;aspect-ratio:1;max-width:23px;border:1px solid #738280}
+#swatches21 button.on{outline:2px solid ivory;outline-offset:1px}
+#network21{width:100%;border-spacing:4px;font:13px monospace;text-align:center}
+#network21 th{font-weight:400;color:#c3d6c6;max-width:130px;overflow-wrap:anywhere;min-width:64px}
+#network21 th:first-child{text-align:left}
+#network21 td{border-radius:3px}
+#network21 input{background:transparent;border:0;width:100%;min-width:60px;text-align:center;color:#fff;font:15px monospace;padding:7px}
+#network21 .current21{color:#e2f79d}
+#network21 input:focus{outline:2px solid #ffd47c}
+#note21{font:13px/1.5 system-ui;color:#ffd47c}
+@media(max-width:980px){#columns21{grid-template-columns:1fr 1fr}#columns21>div:last-child{grid-column:1/-1}}
+@media(max-width:650px){#columns21{display:block}#work21{padding:10px}#work21 select{max-width:100%}#columns21>div{margin-bottom:20px}#swatches21 span{width:54px}}
+#lab22{padding:16px;margin:12px 0}
+#lab22 h2{margin:0;color:#ebedca;font:26px Georgia}
+#lab22 button,#lab22 select{font-size:13px;padding:6px 9px;max-width:100%}
+#plates22{display:grid;grid-template-columns:1fr 1fr 1.08fr;gap:18px;margin:18px 0 12px}
+#plates22 canvas{width:100%;display:block;image-rendering:pixelated;margin:7px 0;outline:1px solid #456764}
+#codeA22,#codeB22{font:15px monospace;letter-spacing:3px;color:#99beac}
+#genes22{margin-top:7px;display:grid;gap:2px;font:13px monospace}
+#genes22 div{display:flex;justify-content:space-between;padding:2px 6px}
+#lab22 mark,#genes22 .diff22,#delta22{color:#ffd47c;background:transparent}
+#line22{justify-content:flex-start;margin:10px 0}
+#lab22 details{font-size:14px;color:#acc8bb;line-height:1.55}
+#lab22 summary{cursor:pointer}
+@media(max-width:850px){#plates22{grid-template-columns:1fr 1fr;gap:10px}#plates22>div:last-child{grid-column:1/-1}#codeA22,#codeB22{font-size:12px;letter-spacing:1px}#plates22 small{letter-spacing:0;font-size:10px}#lab22{padding:10px}}
+#dev23,#panel23{padding:9px 0;border-top:1px solid #385655;margin-top:8px}
+#pair23{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:9px 0}
+#pair23>div{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+#pair23 button{padding:4px 0;font:15px monospace;border-radius:2px;color:#edffed;background:#285e51}
+#pair23 button.alt23{background:#584575}
+#pair23 button.gold23{box-shadow:inset 0 0 0 2px #ffc754;color:#ffe598}
+#reg23{font-size:14px;color:#d4dec3;margin-bottom:8px}
+#plates22 canvas{aspect-ratio:176/112}
+@media(max-width:600px){#pair23{gap:4px}#pair23 button{min-width:0;font-size:12px}}
+#life24{margin:8px 0;padding:10px 0;border-block:1px solid #385655}
+#stage24{color:#ffd47c}
+#inner24:not([hidden]){display:flex;flex-wrap:wrap;gap:12px;margin:6px 0;font:13px monospace}
+#inner24 span{padding:3px 8px;border-left:5px solid}
+#strip24,#organs24{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:9px 0}
+#strip24 button{padding:3px;overflow:hidden;font:12px monospace}
+#strip24 canvas{display:block;width:100%;image-rendering:pixelated;margin-bottom:4px}
+#slider24{flex:1;accent-color:#e4c378}
+#organs24 span{padding:5px;text-align:center;font:13px monospace}
+@media(max-width:650px){#strip24,#organs24{gap:3px}#strip24 button,#organs24 span{font-size:10px;padding:2px;overflow-wrap:anywhere}#strip24{grid-template-columns:repeat(3,1fr)}}
+#eth25{margin:8px 0 16px;padding:14px;background:#102328;border:1px solid #41645e;border-radius:6px}
+#eth25 h2{color:#ffd47c;font-size:23px}
+#rules25{padding:10px 0;color:#bee2ca;font-size:14px}
+#rules25 input{accent-color:#c5e790}
+#cols25{display:grid;grid-template-columns:1.04fr 1fr 1fr;gap:18px;margin:6px 0 12px}
+#scene25{width:100%;image-rendering:pixelated;display:block;margin:7px 0;outline:1px solid #456764}
+#traits25,#memory25,#events25{display:grid;gap:4px;margin:7px 0 12px;font:13px monospace}
+#traits25 div,#memory25 div,#events25 button{padding:6px;display:flex;justify-content:space-between;gap:4px}
+#events25 button{background:#1b3738;text-align:left}
+#events25{min-height:110px;align-content:start}
+#pop25,#social25,#compare25{font:13px/1.6 monospace;color:#c3ddcc;margin:7px 0}
+#pop25{color:#ffd47c;border-top:1px solid #385655;padding-top:8px}
+@media(max-width:940px){#cols25{grid-template-columns:1fr 1fr}#cols25>div:last-child{grid-column:1/-1}}
+@media(max-width:620px){#cols25{display:block}#cols25>div{margin-bottom:14px}#eth25{padding:8px}#rules25{justify-content:flex-start}}
+#lab26{padding:14px;background:#102328;border:1px solid #41645e;border-radius:6px;margin:10px 0}
+#lab26 h2{color:#ffd47c;font-size:23px}
+#lab26 input{accent-color:#c5e790}
+#cols26{display:grid;grid-template-columns:1.04fr 1fr 1fr;gap:18px;margin:14px 0}
+#cols26>div{min-width:0}
+#geo26{display:block;width:100%;image-rendering:pixelated;margin:9px 0;cursor:crosshair;outline:1px solid #476260}
+#zones26,#chain26{display:grid;gap:3px;max-height:236px;overflow:auto;margin:8px 0}
+#zones26 button{display:grid;grid-template-columns:45px 1fr 40px;align-items:center;font:13px monospace;gap:5px;padding:4px}
+#zones26 i{display:flex;height:10px}
+#zones26 button.selected26{border-color:#ffd47c}
+#legend26{display:flex;flex-wrap:wrap;gap:8px;font:12px monospace}
+#rank26,#chain26,#dist26{font:13px/1.6 monospace;color:#d4e5cf;margin:8px 0}
+#top26 button{display:block;width:100%;margin:3px 0}#chain26 button{text-align:left;font:13px monospace}
+#today26{color:#ffd47c}
+@media(max-width:950px){#cols26{grid-template-columns:1fr 1fr}#cols26>div:last-child{grid-column:1/-1}}
+@media(max-width:640px){#cols26{display:block}#cols26>div{margin-bottom:18px}#lab26{padding:8px}}
+#lab27{padding:14px;background:#102328;border:1px solid #41645e;border-radius:6px;margin:10px 0}
+#lab27 h2{color:#ffd47c;font-size:23px}
+#lab27 input{accent-color:#c5e790}
+#rules27{padding:9px 0;color:#bee2ca;font-size:14px}
+#cols27{display:grid;grid-template-columns:1.04fr 1fr 1.1fr;gap:18px;margin:10px 0}
+#cols27>div{min-width:0}
+#sounds27,#dialects27{display:grid;gap:4px;margin:8px 0;max-height:265px;overflow:auto}
+#sounds27 button{display:grid;grid-template-columns:80px 1fr 85px;align-items:center;gap:4px;text-align:left}
+#sounds27 canvas{width:100%;height:37px;image-rendering:pixelated}
+#dialects27 button{display:grid;grid-template-columns:42px 1fr 44px;align-items:center;gap:4px;padding:4px}
+#dialects27 i{display:flex;height:10px}
+#lex27,#event27,#caption27,#stats27,#comparison27{font:13px/1.6 monospace;color:#c3ddcc}
+#event27{min-height:180px;padding:9px 0}
+#event27 button{margin:2px}
+#stats27{color:#ffd47c;border-top:1px solid #385655;padding-top:8px}
+@media(max-width:950px){#cols27{grid-template-columns:1fr 1fr}#cols27>div:last-child{grid-column:1/-1}}
+@media(max-width:640px){#cols27{display:block}#cols27>div{margin-bottom:18px}#lab27{padding:8px}#sounds27 button{grid-template-columns:73px 1fr 78px}}
+#lab28{padding:14px;background:#102328;border:1px solid #41645e;border-radius:6px;margin:10px 0}
+#lab28 h2{color:#ffd47c;font-size:23px}
+#lab28 input{accent-color:#c5e790}
+#rules28{padding:9px 0;color:#bee2ca;font-size:14px}
+#cols28{display:grid;grid-template-columns:1fr 1.05fr .92fr;gap:18px;margin:10px 0}
+#cols28>div{min-width:0}
+#cols28 canvas{width:100%;display:block;image-rendering:pixelated;outline:1px solid #456764;margin:10px 0}
+#atlas28{cursor:crosshair}
+#cols28,#summary28,#comparison28{font:13px/1.6 monospace;color:#c3ddcc}
+#jobs28 div{padding:5px;margin:4px 0}
+#jobs28,#people28,#den28{margin:8px 0}
+#people28 button{margin:2px}
+#summary28{color:#ffd47c;border-top:1px solid #385655;padding-top:8px}
+@media(max-width:950px){#cols28{grid-template-columns:1fr 1fr}#cols28>div:last-child{grid-column:1/-1}}
+@media(max-width:640px){#cols28{display:block}#cols28>div{margin-bottom:18px}#lab28{padding:8px}}
+#lab29{padding:14px;background:#102329;border:1px solid #41645e;border-radius:6px;margin:10px 0}
+#lab29 h2{color:#ffd47c;font-size:23px}
+#lab29 input{accent-color:#c5e790}
+#rules29{padding:9px 0;color:#bee2ca;font-size:14px}
+#cols29{display:grid;grid-template-columns:1fr 1.05fr .92fr;gap:18px;margin:10px 0}
+#cols29>div{min-width:0}
+#cols29 canvas{width:100%;display:block;image-rendering:pixelated;outline:1px solid #456764;margin:10px 0}
+#atlas29{cursor:crosshair}
+#cols29,#summary29,#comparison29{font:13px/1.6 monospace;color:#c3ddcc}
+#actors29{display:grid;grid-template-columns:1fr 1fr}
+#actors29 button{min-width:0;padding:4px;font:12px monospace}
+#actors29 canvas{margin:0 0 6px}
+#entry29{white-space:pre-line}
+#summary29{color:#ffd47c;border-top:1px solid #385655;padding-top:8px}
+@media(max-width:950px){#cols29{grid-template-columns:1fr 1fr}#cols29>div:last-child{grid-column:1/-1}}
+@media(max-width:640px){#cols29{display:block}#cols29>div{margin-bottom:18px}#lab29{padding:8px}}
+#list29{max-height:142px;overflow:auto}#list29 button{display:block;width:100%;margin:3px 0;text-align:left;font:13px monospace}#comparison29{color:#ffd47c}
+#lab30{padding:14px;background:#102330;border:1px solid #41645e;border-radius:6px;margin:10px 0}
+#lab30 h2{color:#ffd47c;font-size:23px}
+#lab30 input{accent-color:#c5e790}
+#rules30{padding:9px 0;color:#bee2ca;font-size:14px}
+#cols30{display:grid;grid-template-columns:1fr 1.05fr .92fr;gap:18px;margin:10px 0}
+#cols30>div{min-width:0}
+#cols30 canvas{width:100%;display:block;image-rendering:pixelated;outline:1px solid #456764;margin:10px 0}
+#atlas30{cursor:crosshair}
+#cols30,#summary30,#comparison30{font:13px/1.6 monospace;color:#c3ddcc}
+#cols30{grid-template-columns:1.4fr 1fr 1fr}#tree30,#actors30{display:grid;gap:4px;max-height:160px;overflow:auto}#tree30 button,#actors30 button{text-align:left;font:13px monospace}#summary30{border-top:1px solid #385655;color:#ffd47c;padding-top:8px}#entry30{white-space:pre-line}
+@media(max-width:950px){#cols30{display:block}#cols30>div{margin:12px 0}}
+#lab31{padding:14px;background:#102331;border:1px solid #41645e;border-radius:6px;margin:10px 0}
+#lab31 h2{color:#ffd47c;font-size:23px}
+#lab31 input{accent-color:#c5e790}
+#rules31{padding:9px 0;color:#bee2ca;font-size:14px}
+#cols31{display:grid;grid-template-columns:1fr 1.05fr .92fr;gap:18px;margin:10px 0}
+#cols31>div{min-width:0}
+#cols31 canvas{width:100%;display:block;image-rendering:pixelated;outline:1px solid #456764;margin:10px 0}
+#atlas31{cursor:crosshair}
+#cols31,#summary31,#comparison31{font:13px/1.6 monospace;color:#c3ddcc}
+#cols31{grid-template-columns:1.4fr 1fr 1fr}#tree31,#actors31{display:grid;gap:4px;max-height:160px;overflow:auto}#tree31 button,#actors31 button{text-align:left;font:13px monospace}#summary31{border-top:1px solid #385655;color:#ffd47c;padding-top:8px}#entry31{white-space:pre-line}
+#jobs31 div,#stores31 div{padding:5px;margin:6px 0;background:#192f33}#know31 button{display:block;width:100%;text-align:left;font:12px monospace;margin:3px 0}#ideas31 button{font:12px monospace;margin:2px}
+@media(max-width:950px){#cols31{display:block}#cols31>div{margin:12px 0}}
+#lab32{padding:14px;background:#102332;border:1px solid #41645e;border-radius:6px;margin:10px 0}
+#lab32 h2{color:#ffd47c;font-size:23px}
+#lab32 input{accent-color:#c5e790}
+#rules32{padding:9px 0;color:#bee2ca;font-size:14px}
+#cols32{display:grid;grid-template-columns:1fr 1.05fr .92fr;gap:18px;margin:10px 0}
+#cols32>div{min-width:0}
+#cols32 canvas{width:100%;display:block;image-rendering:pixelated;outline:1px solid #456764;margin:10px 0}
+#atlas32{cursor:crosshair}
+#cols32,#summary32,#comparison32{font:13px/1.6 monospace;color:#c3ddcc}
+#cols32{grid-template-columns:1.4fr 1fr 1fr}#tree32,#actors32{display:grid;gap:4px;max-height:160px;overflow:auto}#tree32 button,#actors32 button{text-align:left;font:13px monospace}#summary32{border-top:1px solid #385655;color:#ffd47c;padding-top:8px}#entry32{white-space:pre-line}
+#jobs32 div,#stores32 div{padding:5px;margin:6px 0;background:#192f33}#know32 button{display:block;width:100%;text-align:left;font:12px monospace;margin:3px 0}#ideas32 button{font:12px monospace;margin:2px}
+#play32{cursor:crosshair}#entry32{white-space:pre-line}
+@media(max-width:950px){#cols32{display:block}#cols32>div{margin:12px 0}}
+#lab33{padding:14px;background:#102333;border:1px solid #41645e;border-radius:6px;margin:10px 0}
+#lab33 h2{color:#ffd47c;font-size:23px}
+#lab33 input{accent-color:#c5e790}
+#rules33{padding:9px 0;color:#bee2ca;font-size:14px}
+#cols33{display:grid;grid-template-columns:1fr 1.05fr .92fr;gap:18px;margin:10px 0}
+#cols33>div{min-width:0}
+#cols33 canvas{width:100%;display:block;image-rendering:pixelated;outline:1px solid #456764;margin:10px 0}
+#atlas33{cursor:crosshair}
+#cols33,#summary33,#comparison33{font:13px/1.6 monospace;color:#c3ddcc}
+#cols33{grid-template-columns:1.4fr 1fr 1fr}#tree33,#actors33{display:grid;gap:4px;max-height:160px;overflow:auto}#tree33 button,#actors33 button{text-align:left;font:13px monospace}#summary33{border-top:1px solid #385655;color:#ffd47c;padding-top:8px}#entry33{white-space:pre-line}
+#jobs33 div,#stores33 div{padding:5px;margin:6px 0;background:#192f33}#know33 button{display:block;width:100%;text-align:left;font:12px monospace;margin:3px 0}#ideas33 button{font:12px monospace;margin:2px}
+#play33{cursor:crosshair}#entry33{white-space:pre-line}
+#parents33 button{font:12px monospace;margin:2px}#traits33 div{padding:4px;margin:3px 0}
+@media(max-width:950px){#cols33{display:block}#cols33>div{margin:12px 0}}
+#lab34{padding:14px;background:#102343;border:1px solid #41645e;border-radius:6px;margin:10px 0}
+#lab34 h2{color:#ffd47c;font-size:23px}
+#lab34 input{accent-color:#c5e790}
+#rules34{padding:9px 0;color:#bee2ca;font-size:14px}
+#cols34{display:grid;grid-template-columns:1fr 1.05fr .92fr;gap:18px;margin:10px 0}
+#cols34>div{min-width:0}
+#cols34 canvas{width:100%;display:block;image-rendering:pixelated;outline:1px solid #456764;margin:10px 0}
+#atlas34{cursor:crosshair}
+#cols34,#summary34,#comparison34{font:13px/1.6 monospace;color:#c3ddcc}
+#cols34{grid-template-columns:1.4fr 1fr 1fr}#tree34,#actors34{display:grid;gap:4px;max-height:160px;overflow:auto}#tree34 button,#actors34 button{text-align:left;font:13px monospace}#summary34{border-top:1px solid #385655;color:#ffd47c;padding-top:8px}#entry34{white-space:pre-line}
+#jobs34 div,#stores34 div{padding:5px;margin:6px 0;background:#192f34}#know34 button{display:block;width:100%;text-align:left;font:12px monospace;margin:3px 0}#ideas34 button{font:12px monospace;margin:2px}
+#play34{cursor:crosshair}#entry34{white-space:pre-line}
+#parents34 button{font:12px monospace;margin:2px}#traits34 div{padding:4px;margin:3px 0}
+#parents34 button{font:12px monospace;margin:2px}#traits34 div{padding:4px;margin:3px 0}
+@media(max-width:950px){#cols34{display:block}#cols34>div{margin:12px 0}}
+#lab35{padding:14px;background:#102353;border:1px solid #41645e;border-radius:6px;margin:10px 0}
+#lab35 h2{color:#ffd47c;font-size:23px}
+#lab35 input{accent-color:#c5e790}
+#rules35{padding:9px 0;color:#bee2ca;font-size:14px}
+#cols35{display:grid;grid-template-columns:1fr 1.05fr .92fr;gap:18px;margin:10px 0}
+#cols35>div{min-width:0}
+#cols35 canvas{width:100%;display:block;image-rendering:pixelated;outline:1px solid #456764;margin:10px 0}
+#atlas35{cursor:crosshair}
+#cols35,#summary35,#comparison35{font:13px/1.6 monospace;color:#c3ddcc}
+#cols35{grid-template-columns:1.4fr 1fr 1fr}#tree35,#actors35{display:grid;gap:4px;max-height:160px;overflow:auto}#tree35 button,#actors35 button{text-align:left;font:13px monospace}#summary35{border-top:1px solid #385655;color:#ffd47c;padding-top:8px}#entry35{white-space:pre-line}
+#jobs35 div,#stores35 div{padding:5px;margin:6px 0;background:#192f35}#know35 button{display:block;width:100%;text-align:left;font:12px monospace;margin:3px 0}#ideas35 button{font:12px monospace;margin:2px}
+#play35{cursor:crosshair}#entry35{white-space:pre-line}
+#parents35 button{font:12px monospace;margin:2px}#traits35 div{padding:4px;margin:3px 0}
+#parents35 button{font:12px monospace;margin:2px}#traits35 div{padding:4px;margin:3px 0}
+#duration35{width:62px}#map35{cursor:crosshair}#notice35{color:#ffd47c;font:13px monospace}#events35 button{display:block;width:100%;text-align:left;margin:3px 0;font:12px monospace}#legend35 span{margin-right:10px}
+@media(max-width:950px){#cols35{display:block}#cols35>div{margin:12px 0}}
+#lab36{padding:14px;background:#102b2c;border:1px solid #41645e;border-radius:6px;margin:10px 0}
+#lab36 h2{color:#ffd47c;font-size:23px}
+#lab36 input{accent-color:#c5e790}
+#rules36{padding:9px 0;color:#bee2ca;font-size:14px}
+#cols36{display:grid;grid-template-columns:1fr 1.05fr .92fr;gap:18px;margin:10px 0}
+#cols36>div{min-width:0}
+#cols36 canvas{width:100%;display:block;image-rendering:pixelated;outline:1px solid #456764;margin:10px 0}
+#atlas36{cursor:crosshair}
+#cols36,#summary36,#comparison36{font:13px/1.6 monospace;color:#c3ddcc}
+#cols36{grid-template-columns:1.45fr 1.06fr 1fr}#map36{cursor:crosshair}#timeline36{border-left:2px solid #ba925a;padding-left:9px;color:#ffdc78}#summary36{padding-top:8px;color:#ffdc78;border-top:1px solid #476356}
+@media(max-width:950px){#cols36{display:block}#cols36>div{margin:12px 0}}
+#lab37{padding:14px;background:#102b2c;border:1px solid #41645e;border-radius:6px;margin:10px 0}
+#lab37 h2{color:#ffd47c;font-size:23px}
+#lab37 input{accent-color:#c5e790}
+#rules37{padding:9px 0;color:#bee2ca;font-size:14px}
+#cols37{display:grid;grid-template-columns:1fr 1.05fr .92fr;gap:18px;margin:10px 0}
+#cols37>div{min-width:0}
+#cols37 canvas{width:100%;display:block;image-rendering:pixelated;outline:1px solid #456764;margin:10px 0}
+#atlas37{cursor:crosshair}
+#cols37,#summary37,#comparison37{font:13px/1.6 monospace;color:#c3ddcc}
+#cols37{grid-template-columns:1.45fr 1.06fr 1fr}#map37{cursor:crosshair}#timeline37{border-left:2px solid #ba925a;padding-left:9px;color:#ffdc78}#summary37{padding-top:8px;color:#ffdc78;border-top:1px solid #476356}
+@media(max-width:950px){#cols37{display:block}#cols37>div{margin:12px 0}}
+#core37{cursor:pointer}#cols37{overflow-wrap:anywhere}
+#lab38{padding:15px;margin:12px 0;background:#0d282c;border:1px solid #47716a;border-radius:6px;color:#c3dfcf;font:13px/1.55 monospace}
+#lab38 h2{color:#ffdc91;font: bold 24px Georgia,serif}
+#lab38 b{color:#ffda8b}#lab38 select{max-width:100%}#lab38 .pair{min-width:0}
+#grid38{display:grid;grid-template-columns:1fr 1fr .73fr;gap:16px;margin:10px 0}
+#grid38>div{min-width:0}#grid38 canvas{width:100%;display:block;image-rendering:pixelated;outline:1px solid #44716a;cursor:crosshair;margin:9px 0}
+#path38{max-height:88px;overflow:auto;margin:6px 0;color:#9ad5cc}
+#status38,#diff38{border-block:1px solid #345952;padding:8px 0;margin:10px 0;color:#90dfcf}
+#diff38{color:#ffd988}#text38{margin-top:8px}#control38{color:#9ad5cc}
+@media(max-width:980px){#grid38{grid-template-columns:1fr 1fr}#grid38>div:last-child{grid-column:1/-1}#grid38 #profile38{max-width:340px}}
+@media(max-width:640px){#grid38{display:block}#grid38>div{margin:14px 0}}
+#trend38{width:100%;height:72px;display:block;cursor:crosshair;margin:6px 0 12px}#memo38{overflow-wrap:anywhere;color:#f5da99;margin:6px 0}#note38{width:240px;max-width:100%}#notes38{min-width:110px}
+#lab39{padding:14px;margin:12px 0;background:#10292e;border:1px solid #47716a;border-radius:6px;color:#c3dfcf;font:13px/1.55 monospace}
+#lab39 h2{color:#ffdc91;font:bold 24px Georgia,serif}#lab39 b,#balance39{color:#ffda8b}
+#cols39{display:grid;grid-template-columns:1.55fr 1.06fr 1fr;gap:18px;margin:12px 0}#cols39>div{min-width:0}#map39{width:100%;display:block;image-rendering:pixelated;outline:1px solid #487272;cursor:crosshair;margin:9px 0}#cols39 select{max-width:100%}#control39{color:#83ddd1}#balance39{border-top:1px solid #345952;padding-top:9px}
+@media(max-width:980px){#cols39{display:block}#cols39>div{margin:12px 0}}
+#lab40,#museum40{background:#10282d;border:1px solid #49756c;border-radius:7px;color:#cee4d9;padding:14px;font:13px/1.5 monospace}
+#lab40{margin:12px 0}#lab40 h2,#museum40 h2{color:#ffdc91;font:bold 24px Georgia,serif}#lab40 b,#summary40{color:#ffda8b}
+#cols40{display:grid;grid-template-columns:1fr 1.1fr .9fr;gap:18px;margin:12px 0}#cols40>div{min-width:0}#cols40 select{max-width:100%;margin:7px 0}
+#cols40 canvas{width:100%;display:block;image-rendering:pixelated;margin:6px 0 10px}#summary40{border-top:1px solid #39605b;padding-top:8px}#control40{color:#9fe2cb}
+#museum40{width:min(1120px,96vw);max-height:88vh;overflow:auto}#museum40::backdrop{background:#020d12d9}
+#gallery40{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:9px;margin-top:12px}
+#gallery40 article{border:1px solid #946f3c;background:#193638;padding:9px;border-radius:4px;min-height:94px}
+#gallery40 .locked{background:#112328;border-color:#264244;color:#829990}
+#gallery40 b,#gallery40 small{display:block}#gallery40 article:not(.locked) b{font: bold 17px Georgia;color:#ffdd91;margin:3px 0}
+#gallery40 canvas,#toast40 canvas{image-rendering:pixelated;width:64px;height:64px;float:left;margin-right:10px}
+#progress40{width:100%;accent-color:#e4b468}#toast40:not([hidden]){display:flex;align-items:center;text-align:left;position:fixed;bottom:15px;right:15px;z-index:90;width:min(330px,90vw);border:2px solid #d5ab60;background:#152b31;color:#ffdf99;box-shadow:0 6px 18px #0008}
+@media(max-width:900px){#cols40{display:block}#cols40>div{margin:16px 0}}
+#lab41{padding:16px;background:#10292e;border:1px solid #57756a;border-radius:7px;margin:12px 0;color:#ccded0;font:13px/1.5 monospace}
+#lab41 h2{color:#ffdc91;font:bold 25px Georgia,serif}#lab41 h3{margin:4px 0;font:italic 22px Georgia;color:#ffdd91}#lab41 b,#notes41{color:#ffda8b}
+#grid41{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:18px;margin:14px 0}#grid41>div{min-width:0}#grid41 canvas{width:100%;display:block;image-rendering:pixelated;outline:1px solid #487272;margin:10px 0}
+#map41,#tree41,#plot41{cursor:crosshair}#lab41 select{max-width:100%}#lab41 .pair{min-width:0}
+#notes41,#empty41{border-top:1px solid #415d59;padding:10px 0}#comparison41{color:#8fddc8}
+@media(max-width:980px){#grid41{display:block}#grid41>div{margin:18px auto;max-width:540px}}
+#lab42{padding:16px;background:#10292e;border:1px solid #57756a;border-radius:7px;margin:12px 0;color:#ccded0;font:13px/1.5 monospace}
+#lab42 h2{color:#ffdc91;font:bold 25px Georgia,serif}#lab42 h3{margin:6px 0;font:italic 20px Georgia;color:#ffdd91;overflow-wrap:anywhere}#lab42 b,#status42{color:#ffda8b}
+#cols42{display:grid;grid-template-columns:1.75fr 1fr 1fr;gap:18px;margin:14px 0}#cols42>div,#cols42 label{min-width:0}#cols42 select,#cols42 input{max-width:100%;margin-bottom:6px}
+#art42{width:100%;image-rendering:pixelated;display:block;margin:10px 0;outline:1px solid #52726a}
+#scroll42{overflow:auto;max-height:360px;background:#091d24;outline:1px solid #436760;margin:6px 0 10px}
+#tree42{display:block;width:100%;min-width:440px;cursor:pointer}#compare42{width:150px}#journal42{border-left:2px solid #e8ad61;padding-left:9px;max-height:108px;overflow:auto;overflow-wrap:anywhere}#message42{color:#ffd681;margin-top:8px}#rank42,#ancestor42{overflow-wrap:anywhere}
+@media(max-width:980px){#cols42{display:block}#cols42>div{margin:16px auto}#art42{max-width:380px}}
+#lab43,#catalog43{color:#cde2ce;background:#132e2b;padding:16px;border:1px solid #718268;border-radius:6px;margin:12px 0;font:13px/1.55 monospace}
+#lab43 h2,#lab43 h3{margin:4px 0 9px;color:#ffdc91;font:italic 21px Georgia}#lab43 h2{font:bold 26px Georgia}#lab43 b,#msg43{color:#ffdc91}
+#cols43{display:grid;grid-template-columns:1.15fr 1.24fr 1fr;gap:16px;margin:16px 0}
+#cols43>div{min-width:0;overflow-wrap:anywhere}#lab43 input,#lab43 select{max-width:100%}
+#plate43{display:block;width:100%;image-rendering:pixelated;margin:9px 0}
+#scroll43{overflow:auto;max-height:328px;background:#091e21;border:1px solid #48645b;margin:9px 0}
+#tree43{cursor:pointer;display:block;width:100%;min-width:340px}
+#dna43{background:#0b2223;padding:8px;margin:9px 0;white-space:pre-wrap;color:#bce5bf}
+#lab43 .row{gap:7px;margin:8px 0}#stats43{border-block:1px solid #4f705e;padding:8px 0;color:#ffdf99}
+@media(max-width:980px){#cols43{display:block}#cols43>div{margin:18px auto}#plate43{max-width:448px}}
+#guide43{display:grid;grid-template-columns:1fr .87fr 1.22fr;gap:18px;margin:12px 0}
+#guide43>div{min-width:0;overflow-wrap:anywhere}
+#catalog43 h2,#catalog43 h3{margin:0 0 7px;color:#ffdc91;font:italic 22px Georgia}#catalog43 h2{font:bold 26px Georgia}#catalog43 .row{margin:10px 0;gap:6px}
+#catalog43 b,#date43{color:#ffdc91}#list43{max-height:380px;overflow:auto;margin-top:8px}
+#list43 button{width:100%;display:grid;grid-template-columns:40px 1fr 48px;text-align:left;background:#102527;padding:8px 6px;border:0;border-bottom:1px solid #33554c;align-items:center;border-radius:0;color:#d4e4cc}
+#list43 button:hover,#list43 button[aria-pressed=true]{background:#365951;color:#fff4bb}
+#list43 button span:last-child{text-align:right;font-family:monospace}
+#sample43,#plot43{width:100%;display:block;margin:10px 0;image-rendering:pixelated}
+#facts43 p{margin:8px 0;border-left:2px solid #689780;padding-left:9px}#events43{color:#b4cfbe;max-height:80px;overflow:auto}
+@media(max-width:980px){#guide43{display:block}#guide43>div{margin:18px auto}#sample43{max-width:380px}#list43{max-height:225px}}
+#guilds43{border-top:1px solid #507369;margin-top:12px;padding-top:10px}#guilds43 summary{cursor:pointer;color:#ffdc91}#roles43{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:10px;margin:10px 0}#roles43 div{background:#0b2223;padding:10px}
+#guide44{margin:12px 0;padding:16px;border:1px solid #6b8273;border-radius:6px;color:#cfe0d2;background:#10292e;font:13px/1.5 monospace}
+#guide44 h2,#guide44 h3{margin:0;color:#ffdc91;font:bold 26px Georgia}#guide44 h3{font:italic 21px Georgia;margin-bottom:10px}
+#guide44 .row{padding-bottom:10px;border-bottom:1px solid #3b5f59;margin-bottom:11px}
+#guide44 select{max-width:100%}#tax44{width:285px}#guide44 label{max-width:100%}
+#cols44{display:grid;grid-template-columns:1.35fr 1fr 1.15fr;gap:18px;margin:14px 0}
+#cols44>div,#pair44>div{min-width:0;overflow-wrap:anywhere}
+#cols44 canvas{width:100%;display:block;image-rendering:pixelated;margin:10px 0;outline:1px solid #466160}
+#overlay44{margin-top:7px}#target44{width:63%}#map44{cursor:crosshair}#pair44{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#diff44{width:100%;border-collapse:collapse;font:12px monospace;margin:10px 0}#diff44 td{border-bottom:1px solid #345352;padding:4px 2px}
+#diff44 .different,#summary44,#window44{color:#ffdc91}#summary44{margin:8px 0}
+#edges44{max-height:270px;overflow:auto;margin:9px 0}
+#edges44 button{display:block;width:100%;text-align:left;margin:3px 0;padding:8px;background:#0b2025;border:1px solid #294842;color:#d4e5cf;font:13px/1.5 monospace}
+#edges44 button:disabled{opacity:1;cursor:default}#edges44 button:enabled:hover{border-color:#f7d388}
+#edges44 i{display:block;height:4px;background:#84ccab;margin-top:6px}
+#range44,#note44{border-left:2px solid #edba6d;padding-left:9px}#foot44{border-top:1px solid #3b5f59;padding-top:9px}
+@media(max-width:980px){#cols44{display:block}#cols44>div{margin:16px auto}#pair44{max-width:470px}}
+#field45{padding:16px;margin:12px 0;background:#112c2a;color:#cde2d2;border:1px solid #718268;border-radius:6px;font:13px/1.5 monospace}
+#field45 h2,#field45 h3{margin:0;color:#ffdc91;font:bold 26px Georgia}#field45 h3{font:italic 22px Georgia;margin:5px 0 10px;overflow-wrap:anywhere}
+#cols45,#answer45{display:grid;grid-template-columns:1.12fr .9fr 1.12fr;gap:22px;padding:14px 0;border-top:1px solid #45655b;margin-top:12px}
+#cols45>div,#answer45>div{min-width:0}#field45 select{max-width:100%}#field45 b,#progress45,#legend45{color:#ffdc91}
+#story45 p{border-left:2px solid #729884;padding-left:9px}#test45,#prediction45{padding:10px;background:#0b2124;color:#f5e4bd;margin:10px 0}
+#art45{display:block;width:100%;max-width:288px;image-rendering:pixelated;margin:0 auto 6px}
+#artLabel45{text-align:center;color:#abc9ba;margin-bottom:10px}
+#notes45{max-height:144px;overflow:auto;margin-top:6px}#notes45 button{display:block;border:0;border-bottom:1px solid #355449;width:100%;text-align:left;background:#0c2222;padding:7px;font:12px monospace}#notes45 button:hover{background:#355951}
+#answer45{grid-template-columns:1fr 1fr}#plot45{width:100%;display:block}#progress45{margin:9px 0}
+#historic45{line-height:1.6;margin:10px 0;white-space:pre-line}#library45 .row{margin-top:10px}#field45 summary{color:#b4cfb0}#field45 details,#results45{padding-top:10px;border-top:1px solid #45655b}
+@media(max-width:980px){#cols45,#answer45{display:block}#cols45>div,#answer45>div{margin:12px auto}#field45 .pair{max-width:100%}}
+#academy46{margin:12px 0;padding:16px;border:1px solid #947f57;background:#11272c;color:#cee1d8;font:13px/1.53 monospace;border-radius:6px}
+#academy46 h2,#academy46 h3{margin:0;color:#ffdf99;font:italic 22px Georgia}#academy46 h2{font:bold 28px Georgia}
+#academy46 b,#academy46 summary,#status46,#saved46{color:#ffdc91}#academy46 .pair{margin:6px 0;max-width:100%}
+#faculty46{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}
+#faculty46 button{display:flex;align-items:center;text-align:left;background:#1a393b;gap:8px;padding:7px;line-height:1.55}
+#faculty46 button[aria-pressed=true]{background:#37453c;border-color:#ffc969}#faculty46 canvas{width:37%;max-width:90px;image-rendering:pixelated}
+#faculty46 span{font:12px/1.45 monospace}#faculty46 strong{display:block;color:#ffdc91;font:17px Georgia}#faculty46 em{display:block;font:12px monospace;color:#8fd7c2;margin-top:5px}
+#desk46,#reading46{display:grid;grid-template-columns:1fr 1.32fr;gap:18px;border-top:1px solid #436061;padding:13px 0}
+#academy46 select,#academy46 input{min-width:0;max-width:100%}#academy46 button,#academy46 label,#academy46 div{min-width:0;overflow-wrap:anywhere}
+#view46{margin:10px 0}#debate46,#plan46{padding:10px;background:#0a1f24;border-left:2px solid #d5ab64;white-space:pre-line}
+#settings46{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:8px 0}
+#settings46 select,#settings46 input{display:block;width:100%}
+#shelf46{border-top:1px solid #957d52;padding-top:10px}
+#reading46{grid-template-columns:1fr 2.4fr}#list46{max-height:300px;overflow:auto;margin-top:8px}
+#list46 button{display:block;width:100%;font:13px/1.5 monospace;padding:8px;color:#c5dace;text-align:left;border-radius:0;border:0;border-bottom:1px solid #2e4a4b;background:#0c2027}
+#list46 button:hover,#list46 button[aria-pressed=true]{background:#365653;color:#ffdf99}
+#body46{max-height:330px;overflow:auto}#body46 p{margin:8px 0}#body46 table{width:100%;font:12px monospace;border-collapse:collapse;min-width:560px}#body46 td,#body46 th{padding:6px;border-bottom:1px solid #375559;text-align:right}
+#body46 td:first-child,#body46 th:first-child{text-align:left}#body46 .pos{color:#8ee5ba}#body46 .neg{color:#ffa798}#note46{flex:1}
+@media(max-width:1090px){#faculty46 button{display:block;text-align:center}#faculty46 canvas{width:70%}#desk46,#reading46{grid-template-columns:1fr}}
+@media(max-width:660px){#faculty46{grid-template-columns:repeat(2,1fr)}#faculty46 button:last-child{grid-column:span 2}#settings46{grid-template-columns:1fr}#academy46 .pair{gap:4px}#academy46 label{max-width:100%}}
+#gallery47,#lens47{margin:12px 0;padding:16px;border:1px solid #96825f;background:#10292e;color:#cedecc;font:13px/1.53 monospace;border-radius:6px}
+#gallery47 h2,#gallery47 h3{margin:0;color:#ffdd97;font:italic 22px Georgia;overflow-wrap:anywhere}#gallery47 h2{font:bold 28px Georgia}
+#gallery47 .pair{margin:7px 0;gap:6px}#gallery47 select{max-width:100%}#gallery47 small,#place47,#gallery47 summary{color:#ebc681}
+#rooms47{border-top:1px solid #476461;padding-top:12px}#rooms47 button{flex:1;min-width:145px}#rooms47 button[aria-pressed=true]{background:#e8c785;color:#1b292c}
+#space47{display:grid;grid-template-columns:2.55fr 1fr;gap:17px;margin-bottom:12px}
+#space47>div{min-width:0}#space47>div+div{padding:10px;background:#0b2126;border:1px solid #3a554e}
+#gallery47 canvas{image-rendering:pixelated;display:block;width:100%;margin:7px auto;outline:1px solid #826e50}
+#hall47{cursor:pointer;touch-action:manipulation}#hall47:focus{outline:2px solid #ffdc91!important}
+#object47{max-width:300px;cursor:zoom-in}#pick47{width:100%;margin:7px 0}
+#facts47,#legend47{white-space:pre-line;overflow-wrap:anywhere}
+#lens47{margin:auto;width:min(94vw,800px);max-height:94vh}#lens47::backdrop{background:#020c13db}
+#lens47 canvas{max-height:60vh;object-fit:contain}
+@media(max-width:900px){#space47{grid-template-columns:1fr}#gallery47{padding:9px}#rooms47 button{min-width:125px}}
+</style>
+<body><main><header><div class="title"><canvas id="badge" width="23" height="23"></canvas><div><h1>Ecotono</h1><small>LABORATORIO DI ECOLOGIA</small></div></div><div class="pair"><button id="open40" hidden>Traguardi</button><span id="clock"></span><button id="go">▶ Avvia</button><button id="one">+1 giorno</button><select id="speed" aria-label="Velocità"><option value="1">1×</option><option value="4">4×</option><option value="12">12×</option></select></div></header>
+<div id="regionBuilder" class="row" style="margin-bottom:12px">
+<div class="pair"><b>Nuova riserva</b><select id="geography" aria-label="Geografia"><option value="guideRidge">Enciclopedia · montagne</option><option value="guideCoast">Enciclopedia · mare</option><option value="guideIsles">Enciclopedia · arcipelago</option><option value="herbRidge">Erbario · montagne</option><option value="herbCoast">Erbario · mare</option><option value="herbIsles">Erbario · arcipelago</option><option value="treeRidge">Filogenesi · montagne</option><option value="treeCoast">Filogenesi · mare</option><option value="treeIsles">Filogenesi · arcipelago</option><option value="museumRidge">Museo · montagne</option><option value="museumCoast">Museo · mare</option><option value="museumIsles">Museo · arcipelago</option><option value="divRidge">Speciazione · montagne</option><option value="divCoast">Speciazione · mare</option><option value="divIsles">Speciazione · arcipelago</option><option value="rangeRidge">Biogeografia · montagne</option><option value="rangeCoast">Biogeografia · mare</option><option value="rangeIsles">Biogeografia · arcipelago</option><option value="planetRidge">Pianeta · montagne</option><option value="planetCoast">Pianeta · mare</option><option value="planetIsles">Pianeta · arcipelago</option><option value="strataRidge">Strati · montagne</option><option value="strataCoast">Strati · mare</option><option value="strataIsles">Strati · arcipelago</option><option value="archiveRidge">Memoria · montagne</option><option value="archiveCoast">Memoria · mare</option><option value="archiveIsles">Memoria · arcipelago</option><option value="crisisRidge">Fragilità · montagne</option><option value="crisisCoast">Fragilità · mare</option><option value="crisisIsles">Fragilità · arcipelago</option><option value="mosaicRidge">Economie · montagne</option><option value="mosaicCoast">Economie · mare</option><option value="mosaicIsles">Economie · arcipelago</option><option value="herdRidge">Melari · montagne</option><option value="herdCoast">Melari · mare</option><option value="herdIsles">Melari · arcipelago</option><option value="nicheRidge">Nicchie · montagne</option><option value="nicheCoast">Nicchie · mare</option><option value="nicheIsles">Nicchie · arcipelago</option><option value="guildRidge">Officine · montagne</option><option value="guildCoast">Officine · mare</option><option value="guildIsles">Officine · arcipelago</option><option value="clanRidge">Clan · montagne</option><option value="clanCoast">Clan · mare</option><option value="clanIsles">Clan · arcipelago</option><option value="civicRidge">Società · montagne</option><option value="civicCoast">Società · mare</option><option value="civicIsles">Società · arcipelago</option><option value="teamRidge">Collettività · montagne</option><option value="teamCoast">Collettività · mare</option><option value="teamIsles">Collettività · isole</option><option value="talkRidge">Richiami · montagne</option><option value="talkCoast">Richiami · mare</option><option value="talkIsles">Richiami · isole</option><option value="cultRidge">Cultura · montagne</option><option value="cultCoast">Cultura · mare</option><option value="cultIsles">Cultura · isole</option><option value="behRidge">Etologia · montagne</option><option value="behCoast">Etologia · mare</option><option value="behIsles">Etologia · isole</option><option value="ontoRidge">Ontogenesi · montagne</option><option value="ontoCoast">Ontogenesi · mare</option><option value="ontoIsles">Ontogenesi · isole</option><option value="devRidge">Sviluppo · montagne</option><option value="devCoast">Sviluppo · mare</option><option value="devIsles">Sviluppo · isole</option><option value="morphRidge">Genoma · montagne</option><option value="morphCoast">Genoma · mare</option><option value="morphIsles">Genoma · isole</option><option selected value="bioRidge">Editor · montagne</option><option value="bioCoast">Editor · mare</option><option value="bioIsles">Editor · isole</option><option value="ecoRidge">Coevoluzione · montagne</option><option value="ecoCoast">Coevoluzione · mare</option><option value="ecoIsles">Coevoluzione · isole</option><option value="ridge">Continente · cintura montuosa</option><option value="coast">Continente · cintura marina</option><option value="isles">Radiazione · arcipelago</option><option value="inland">Terraferma e laghi</option><option value="arch">Arcipelago evolutivo</option><option value="island">Isola e mare</option></select><select id="sizeWorld" aria-label="Dimensione della riserva"><option value="4">160 × 100</option><option selected value="6">240 × 150</option><option value="8">320 × 200</option><option value="10">400 × 250</option><option value="12">480 × 300</option></select><label id="countLabel39" hidden>Placche <select id="count39"><option value="0">Automatiche</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label id="preLabel40" hidden>Generazioni isolate <select id="epochs40"><option>0</option><option>6</option><option selected>24</option><option>64</option></select></label><button id="generateReserve">Genera riserva</button><button id="shuffleIsles" title="Sostituisce la prova corrente con un arcipelago dal seme casuale">Arcipelago casuale</button></div>
+<small id="surface"></small></div>
+<div id="lab21" hidden>
+<div class="row"><div class="pair"><button id="open21" class="em">Editor delle specie</button><button id="show21">Osserva il mondo ↓</button></div><small id="live21"></small></div>
+<section id="lab22" class="box" hidden>
+<div class="row"><h2>Atlante delle mutazioni</h2><div class="pair"><select id="sp22" aria-label="Specie osservata"></select><button id="next22" class="em">+10 giorni</button><button id="month22">+30 giorni</button><button id="csv22">Registro CSV</button></div></div>
+<div class="row"><div class="pair"><label>Mutazione alla nascita <select id="rate22"><option>0</option><option>5</option><option>12</option><option>36</option><option>65</option><option>100</option></select> %</label><select id="mode22" aria-label="Selezione anatomica"><option>Selezione attiva</option><option>Anatomia neutra</option></select></div><small id="stats22"></small></div>
+<div id="dev23" hidden>
+<div class="row"><label>Crossing-over per coppia <select id="cross23"><option>0</option><option>25</option><option>50</option><option>75</option><option>100</option></select> %</label><div class="pair"><button id="mother23">Madre</button><button id="father23">Padre</button><button id="before23" title="Ricostruzione dello stesso individuo senza la nuova mutazione">Senza mutazione</button><button id="freeze23">Ferma posa</button></div><small id="population23"></small></div>
+</div>
+<section id="gallery47" hidden>
+<div class="row"><div><small id="date47"></small><h2>Museo di storia naturale</h2></div><div class="pair"><button id="week47">+6 giorni</button><button id="month47">+30 giorni</button><button id="hallPNG47">Sala PNG</button></div></div>
+<div class="toolbar" id="rooms47"><button>I · Zoologia</button><button>II · Erbario</button><button>III · Fossili</button><button>IV · Mondi perduti</button></div>
+<div id="space47"><div>
+<canvas id="hall47" width="480" height="246" tabindex="0" aria-label="Sala del museo. Frecce per camminare, Invio per esaminare la teca."></canvas>
+<div class="row"><button id="prev47">◀ Indietro</button><span id="place47"></span><button id="next47">Avanti ▶</button></div>
+<div class="sub">Tocca una teca o una porta. Con la sala selezionata usa ← → per camminare, Invio per ingrandire. Ogni sala continua nelle pagine successive.</div>
+</div>
+<div><small id="tag47"></small><h3 id="title47"></h3>
+<select id="pick47" aria-label="Scegli un reperto"></select>
+<div id="period47" hidden><div class="pair"><label>Da <select id="from47"></select></label><label>A <select id="to47"></select></label></div>
+<label><input type="checkbox" id="lost47"> Solo habitat scomparsi localmente</label></div>
+<canvas id="object47" width="176" height="112" aria-label="Dettaglio della teca"></canvas>
+<div id="facts47"></div><div class="pair"><button id="inspect47">Ingrandisci</button><button id="flip47">Confronta</button><button id="go47">Scheda</button><button id="png47">Tavola PNG</button></div>
+</div></div>
+<details><summary>Come leggere le collezioni</summary>
+Le sale mostrano i rappresentanti dei rami, compresi quelli assenti, e i fossili maturi conservati. I diorami ricostruiscono settori di 10 × 10 celle. Un habitat è segnalato come scomparso localmente se occupava almeno otto celle e non ne occupa più nessuna nel secondo rilievo. Se più coperture soddisfano la soglia è indicata quella inizialmente più estesa. La scomparsa può essere stagionale. I fiori e gli animali nei plastici sono simboli delle presenze registrate. Le date disponibili seguono i rilievi dell’enciclopedia.</details>
+<dialog id="lens47"><div class="row"><h3 id="caption47"></h3><button id="close47">Chiudi ×</button></div><canvas id="big47"></canvas><div id="legend47"></div><div class="pair"><button id="swap47">Confronta</button><button id="save47">Tavola PNG</button></div></dialog>
+</section>
+<section id="academy46" hidden>
+<div class="row"><div><small id="date46"></small><h2>Istituto di storia naturale</h2></div>
+<div class="pair"><button id="week46">+6 giorni</button><button id="month46">+30 giorni</button><button id="books46">Biblioteca ↓</button></div></div>
+<div id="faculty46"></div>
+<div id="desk46">
+<div><h3 id="author46"></h3><div id="view46"></div><p id="debate46"></p><button id="folio46">Apri monografia ↓</button></div>
+<div><h3>Campagna di ricerca</h3>
+<div id="settings46">
+<label>Ramo animale<select id="fauna46"></select></label><label>Ramo vegetale<select id="flora46"></select></label>
+<label>Programma<select id="team46"><option value="01234">Tutto l’istituto</option><option value="03">Fauna e territorio</option><option value="12">Flora e diversità</option><option value="04">Fauna e fossili</option><option value="single">Solo specialista scelto</option></select></label>
+<label>Titolo<input id="name46" maxlength="58" placeholder="Indagine sul campo"></label></div>
+<div class="pair"><label>Durata <select id="days46"><option>6</option><option>12</option><option>18</option><option>30</option><option>60</option><option>120</option></select> g</label>
+<label>Coppie <select id="reps46"><option>1</option><option>3</option><option>5</option></select></label>
+<button class="em" id="run46">Avvia su copie</button><button disabled id="stop46">Ferma</button></div>
+<div id="status46" role="status"></div>
+<details><summary id="method46"></summary><div id="plan46"></div>
+La prima coppia usa lo stato corrente. Le successive cambiano il flusso casuale mantenendo la geografia. Ogni prova fissa un solo fattore globale. I giudizi descrivono la direzione finale, senza test di significatività. Le serie conservano anche i giorni intermedi.</details>
+</div></div>
+<div id="shelf46"><div class="row"><h3>Biblioteca delle scoperte</h3>
+<div class="pair"><input type="search" id="search46" placeholder="Cerca nel testo" aria-label="Cerca nelle pubblicazioni"><select id="type46" aria-label="Tipo di pubblicazione"><option value="">Tutte le opere</option><option>Scoperte</option><option>Atti</option><option>Campagne</option><option>Monografie</option><option>Prove</option><option>Preferiti</option></select><button id="index46">Indice CSV</button></div></div>
+<div id="reading46"><div><b id="found46"></b><div id="list46"></div></div>
+<div id="volume46"><div class="row"><h3 id="title46"></h3><div class="pair"><button id="source46" hidden>Verbale originale</button><button id="mark46">☆</button><button id="md46">Testo ↓</button><button id="csv46">Serie CSV</button></div></div>
+<div id="body46"></div><div class="pair"><input id="note46" maxlength="240" placeholder="Nota di ricerca" aria-label="Nota di ricerca"><button id="annotate46">Salva nota</button><span id="saved46"></span></div></div></div>
+</div></section>
+<section id="field45" hidden>
+<div class="row"><h2>Il taccuino del naturalista</h2><div class="pair"><button id="week45">+6 giorni</button><button id="month45">+30 giorni</button><button id="text45">Monografia ↓</button><button id="log45">Diario CSV</button></div></div>
+<div id="cols45">
+<div><small>01 / MONOGRAFIA</small>
+<h3 id="title45"></h3><select id="tax45" aria-label="Ramo da studiare"></select>
+<div id="story45"></div><button id="guideLink45">Areale e anatomia ↓</button>
+</div>
+<div><small>02 / DIARIO DI CAMPO</small>
+<h3 id="date45"></h3><canvas id="art45"></canvas><div id="artLabel45"></div>
+<div class="row"><b id="count45"></b><label><input id="filter45" type="checkbox"> Solo ramo</label></div>
+<div id="notes45"></div>
+</div>
+<div><small>03 / METODO SPERIMENTALE</small><h3>Ipotesi da verificare</h3>
+<select id="factor45" aria-label="Fattore sperimentale"></select>
+<p id="why45"></p><div id="test45"></div>
+<div class="pair"><label>Durata <select id="days45"><option value="6">6 g</option><option value="12" selected>12 g</option><option value="30">30 g</option><option value="60">60 g</option><option value="120">120 g</option></select></label>
+<label>Coppie <select id="reps45"><option>1</option><option>3</option><option>5</option></select></label></div>
+<p id="prediction45"></p>
+<div class="pair"><button id="run45" class="em">Prova su copie</button><button id="stop45" disabled>Interrompi</button></div>
+<div id="progress45" role="status"></div><div class="sub">La prima coppia riparte dallo stato attuale. Le successive variano il flusso casuale condiviso nella coppia. Il mondo osservato resta separato.</div>
+</div></div>
+<details id="library45"><summary id="caption45">Monografie automatiche</summary><div class="row"><select id="edition45" aria-label="Edizione storica"></select><button id="review45">Rivedi ipotesi oggi</button><button id="download45">Scarica edizione</button></div><div id="historic45"></div></details>
+<div id="results45" hidden><div class="row"><h3>Registro delle prove</h3><select id="archive45" aria-label="Esperimenti completati"></select><button id="data45">Serie CSV</button><button id="paper45">Relazione ↓</button></div>
+<div id="answer45"><div><canvas id="plot45" width="600" height="152"></canvas><div id="legend45"></div></div><div><b id="verdict45"></b><p id="evidence45"></p><div id="pairs45"></div></div></div></div>
+<details><summary>Come lavora il naturalista</summary>
+Il diario rileva prime presenze, assenze, ritorni e variazioni di almeno il 25% fra due rilievi, con almeno 10 individui iniziali e una differenza di almeno 5 per le variazioni. Le monografie usano le interazioni degli ultimi 30 giorni. Le ipotesi sono proposte da regole esplicite. Ogni prova misura i viventi del ramo alla fine del periodo. Il parametro scelto è fissato a livello globale nei due mondi. Le differenze possono comprendere effetti indiretti e oscillazioni casuali.</details>
+</section>
+<section id="guide44" hidden>
+<div class="row"><h2>Enciclopedia naturalistica</h2><div class="pair"><button id="step44">+6 giorni</button><button id="month44">+30 giorni</button><button id="export44">Interazioni CSV</button><button id="places44">Areali CSV</button></div></div>
+<div class="row"><label>Specie <select id="tax44"></select></label><button id="back45">Monografia ↑</button><button id="catalog44">Scheda ↓</button><label>Da <select id="from44"></select></label><label>A <select id="to44"></select></label><button id="latest44">Ultimo rilievo</button></div>
+<div id="cols44">
+<div><h3>Areale storico</h3>
+<div class="pair"><select id="layer44" aria-label="Tipo di carta"><option>Variazione fra le date</option><option>Presenza iniziale</option><option>Presenza finale</option><option>Sovrapposizione fra specie</option></select><button id="png44">Carta PNG</button></div>
+<div id="overlay44" hidden><select id="target44" aria-label="Ramo sulla carta"></select> <select id="grain44" aria-label="Unità spaziale"><option value="1">1 cella</option><option value="5" selected>5 × 5</option><option value="10">10 × 10</option></select></div>
+<canvas id="map44" aria-label="Presenze sulla carta storica"></canvas>
+<div id="key44"></div><input id="time44" type="range" min="0" max="0" aria-label="Data finale">
+<div id="cell44"></div><p id="range44"></p></div>
+<div><h3>Relazioni osservate</h3>
+<div id="window44"></div><div id="edges44"></div><p id="note44"></p>
+<div class="sub">Le frecce seguono l’azione. Gli eventi di pascolo contano i pasti. Polline e dispersione sono registrati alla germinazione. Seleziona un ramo per seguirne i legami.</div></div>
+<div><h3>Anatomia comparata</h3>
+<select id="versus44" aria-label="Secondo ramo"></select>
+<label><input id="early44" type="checkbox"> Secondo campione alla data iniziale</label><div id="pair44"><div><canvas id="left44"></canvas><span id="labelA44"></span></div><div><canvas id="right44"></canvas><span id="labelB44"></span></div></div>
+<table id="diff44"></table><div id="summary44"></div>
+<div class="pair"><button id="parent44">Confronta antenato</button><button id="self44">Stesso ramo</button></div></div>
+</div>
+<div class="sub" id="foot44"></div>
+</section>
+<section id="catalog43" hidden>
+<h2>Catalogo delle specie osservate</h2>
+<div id="totals43"></div>
+<div class="row"><input type="search" id="query43" placeholder="Nome, famiglia o codice" aria-label="Cerca nel catalogo">
+<select id="group43" aria-label="Gruppo"><option value="">Tutti i gruppi</option><option>Animali</option><option>Erbacee</option><option>Legnose</option></select>
+<select id="state43" aria-label="Presenza"><option value="">Ogni stato</option><option value="live">Presenti</option><option value="gone">Scomparsi</option><option value="new">Rami derivati</option></select>
+<select id="sort43" aria-label="Ordine"><option value="date">Scoperta</option><option value="name">Nome</option><option value="n">Più numerosi</option><option value="peak">Picco maggiore</option></select>
+<button id="export43">Esporta selezione CSV</button></div>
+<div id="guide43">
+<div><b id="found43"></b><div id="list43"></div></div>
+<div id="portrait43"><h3 id="tax43"></h3><span id="rank43"></span><canvas id="sample43"></canvas><div id="caption43"></div><div class="row"><button id="open44" hidden>Enciclopedia ↑</button><button id="branchOpen43">Apri ramo</button><button id="origin43">Antenato</button></div></div>
+<div id="numbers43"><b id="pop43"></b><canvas id="plot43" width="460" height="100" aria-label="Abbondanza nel tempo"></canvas><div id="date43"></div><div id="facts43"></div><div id="events43"></div></div>
+</div><details id="guilds43"><summary>Altre popolazioni osservate · Auree, bombi, arvicole e uccelli</summary>
+<div id="roles43"></div><button id="aurea43">Apri le linee delle Auree</button></details></section>
+<section id="lab43" hidden>
+<h2>Erbario delle terre emerse</h2>
+<div class="row"><button id="fork43">Crea controllo</button><button id="six43">+6 giorni</button><button id="thirty43">+30 giorni</button><button id="season43">+120 giorni</button><button id="csv43">Individui CSV</button><button id="days43">Censimenti CSV</button><button id="nwk43">Rami Newick</button><button id="animal43">Albero animale ↓</button></div>
+<div id="stats43"></div>
+<div id="cols43">
+<div><h3 id="title43"></h3><span id="common43"></span>
+<canvas id="plate43" width="224" height="160"></canvas>
+<div class="row"><label><input id="field43" type="checkbox"> Fase osservata</label><label><input id="wind43" type="checkbox" checked> Brezza</label><button id="png43">Tavola PNG</button></div>
+<div id="stage43"></div>
+<div class="row"><input id="name43" placeholder="Nome del ramo" maxlength="38"><button id="christen43">Battezza</button><button id="undo43">Ripristina</button></div><div id="msg43"></div></div>
+<div><h3>Discendenza materna</h3>
+<select id="pick43" aria-label="Ramo vegetale"></select>
+<div id="scroll43"><canvas id="tree43" width="440"></canvas></div>
+<div id="branch43"></div>
+</div>
+<div><h3 id="id43"></h3><span id="detail43"></span>
+<div id="dna43"></div>
+<div class="row"><button id="mom43">Madre</button><button id="dad43">Polline</button><button id="rep43">Rappresentante</button><button id="visit43">Localizza</button></div>
+<b>Ultimo esemplare registrato</b>
+<div class="row"><button id="mut43">Mutazione</button><button id="bee43">Da bombo</button><button id="bird43">Da uccello</button><button id="wood43">Legnosa</button></div>
+<span id="hint43"></span></div></div>
+<div class="row"><label>Mutazione per seme <select id="mutation43"><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="35">35%</option><option value="100">100%</option></select></label>
+<label>Bombi <select id="bees43"><option>0</option><option>6</option><option>12</option><option>24</option></select></label>
+<label><input type="checkbox" id="match43"> Preferenza cromatica</label><label><input type="checkbox" id="selection43"> Effetti di stagione e aridità dei nuovi geni</label></div>
+Il tronco di ogni linea parte dal primo riscontro. Una nuova combinazione di portamento e foglia forma un ramo se si ripete in madre e figlia. Forme convergenti possono condividere il ramo. Le interruzioni indicano assenza di piante vive.
+</section>
+
+<section id="lab42" hidden>
+<div class="row"><h2>Albero della vita</h2><div class="pair"><button id="png42">Albero PNG</button><button id="nwk42">Newick</button><button id="csv42">Taxa CSV</button><button id="six42">+6 giorni</button><button id="eighteen42" class="em">+18 giorni</button></div></div>
+<div class="row"><div id="status42"></div><div class="pair"><button id="find42">Ultima scoperta</button><button id="demo42">Nuova prova · isole isolate</button></div></div>
+<div id="cols42">
+<div><div class="row"><b>CRONOLOGIA DEI RAMI</b><label>Confronta <select id="compare42"></select></label></div>
+<div id="scroll42"><canvas id="tree42" aria-label="Albero cronologico, seleziona un ramo"></canvas></div>
+<small>Oro · selezione　 Verde · vivente　 † · scomparso　 ◇ · compatibilità potenziale</small>
+<p id="ancestor42"></p><div id="journal42"></div></div>
+<div><select id="pick42" aria-label="Ramo da osservare"></select><h3 id="title42"></h3><canvas id="art42" width="176" height="112" aria-label="Esemplare reale del ramo nella simulazione"></canvas>
+<div class="pair"><button id="first42">Alla scoperta</button><button id="last42">Ultimo censimento</button></div>
+<p id="specimen42"></p></div>
+<div><b>REGISTRO TASSONOMICO</b><p id="rank42"></p><div id="label42"><label>Nome comune <input id="name42" maxlength="40" placeholder="Scegli un nome"></label><div class="pair"><button class="em" id="christen42">Battezza</button><button id="undo42">Ripristina</button></div></div>
+<div id="message42" role="status"></div><p id="evidence42"></p>
+<div class="pair"><button id="parent42">Ramo madre</button><button id="book42">Genealogia ↓</button><button id="museum42">Museo ↓</button></div></div>
+</div>
+<small>Ogni radice corrisponde a una specie censita. Le biforcazioni sono ipotesi del modello basate su tre censimenti consecutivi. La nuova prova sostituisce la riserva corrente.</small>
+</section>
+<section id="lab41" hidden>
+<div class="row"><h2>Museo di storia naturale</h2><div class="pair"><button id="plate41">Tavola PNG</button><button id="csv41">Catalogo CSV</button><button id="fork41">Crea controllo</button><button id="six41">+6 giorni</button><button id="thirty41" class="em">+30 giorni</button></div></div>
+<div class="row"><div class="pair"><label>Collezione <select id="filter41"><option>Tutte le specie</option><option>Presenti</option><option>Scomparse</option><option>Con fossili</option></select></label><select id="species41" aria-label="Scheda della specie"></select><select id="lineage42" aria-label="Taxon della collezione" hidden></select></div><div class="pair"><button id="prev41">←</button><select id="epoch41" aria-label="Censimento storico"></select><button id="next41">→</button><button id="now41">Ultima presenza</button></div></div>
+<div id="empty41" hidden></div>
+<div id="sheet41">
+<div id="grid41">
+<div><small id="tax41"></small><h3 id="name41"></h3><canvas id="art41" width="176" height="112" aria-label="Esemplare censito"></canvas><div class="pair"><button id="live41">In vita</button><button id="fossil41">Reperto</button><button id="freeze41">Ferma posa</button><button id="gene41">Genealogia ↓</button></div><p id="animal41"></p></div>
+<div><b id="region41"></b><canvas id="map41" aria-label="Distribuzione delle osservazioni storiche"></canvas><div id="ecology41"></div><canvas id="plot41" width="320" height="62" aria-label="Consistenza della popolazione nel tempo"></canvas><small>Oro · popolazione　 Lilla · controllo</small></div>
+<div><div class="pair"><b>Discendenza</b><select id="treeMode41" aria-label="Tipo di albero"><option>Antenati</option><option>Gruppi riproduttivi</option></select></div><canvas id="tree41" width="320" height="172" aria-label="Albero della discendenza"></canvas><div id="legend41"></div><p id="record41"></p><div class="pair"><button id="atlas41">Sito nell’atlante ↓</button><button id="bone41">Strato ↓</button></div></div>
+</div>
+<div id="notes41"></div>
+<div class="pair"><label>Didascalia <input id="tag41" maxlength="90" placeholder="Nota per questa tavola"></label><button id="saveTag41">Conserva nota</button><small id="status41"></small></div><div id="comparison41"></div>
+</div>
+</section>
+<section id="lab40" hidden>
+<div class="row"><h2>Speciazione · contatto secondario</h2><div class="pair"><button id="fork40">Crea controllo</button><button id="export40">Incroci CSV</button><button id="data40">Distanze CSV</button><button id="six40">+6 giorni</button><button id="sixty40" class="em">+60 giorni</button></div></div>
+<div class="row"><label>Barriera genetica <select id="barrier40"><option>0</option><option>25</option><option>50</option><option>75</option><option>100</option><option>150</option><option>250</option></select> %</label><label>Riduzione fertilità <select id="sterility40"><option>0</option><option>25</option><option>50</option><option>75</option><option>100</option></select> %</label><small id="intro40"></small></div>
+<div id="cols40">
+<div><b>DIVERGENZA DELLE POPOLAZIONI</b><div><select id="pair40" aria-label="Popolazioni"></select></div><canvas id="graph40" width="320" height="80" aria-label="Distanza fra frequenze alleliche"></canvas><div id="gap40"></div></div>
+<div><b>REGISTRO RIPRODUTTIVO</b><div class="pair"><select id="filter40" aria-label="Tentativi"><option>Origini diverse</option><option>Tutti</option><option>Barriera</option><option>Ipofertilità</option><option>Con figli</option></select><select id="trial40" aria-label="Coppia"></select></div><canvas id="dna40" width="320" height="65" aria-label="Marcatori ereditari dei due genitori"></canvas><div id="outcome40"></div><div class="pair"><button id="mom40">Madre ↓</button><button id="dad40">Padre ↓</button><button id="child40">Figlio ↓</button></div></div>
+<div><b>ISOLAMENTO RIPRODUTTIVO</b><p id="candidate40"></p><small>La distanza misura 15 marcatori diploidi. Il saggio virtuale confronta gli adulti senza spostarli. Tre censimenti senza collegamenti compatibili indicano una scissione teorica.</small><p class="pair"><button id="demo40">Nuova prova · isole isolate</button><button id="strong40">Nuova prova · barriera forte</button></p><small>Sostituisce la riserva con il seme 9.</small></div>
+</div><div id="summary40"></div><div id="control40"></div>
+</section>
+<section id="lab39" hidden>
+<div class="row"><h2>Biogeografia · rotte e rifugi</h2><div class="pair"><button id="fork39">Crea controllo</button><button id="events39">Eventi CSV</button><button id="csv39">Censimenti CSV</button><button id="six39">+6 giorni</button><button id="ice39" class="em">+42 giorni</button><button id="summer39">+48 giorni</button></div></div>
+<div class="row"><div id="scale39"></div><label><input id="seek39" type="checkbox"> Ricerca dei rifugi</label><label><input id="travel39" type="checkbox"> Orientamento verso i ponti</label></div>
+<div id="cols39">
+<div><div class="row"><b id="date39"></b><div class="pair"><button id="prev39">←</button><button id="next39">→</button><button id="now39">Ultima carta</button></div></div><canvas id="map39" aria-label="Rotte, terre d’origine e rifugi climatici"></canvas><small style="color:#ffdc81">■ Ponti</small>　<small style="color:#77f9d1">■ Rifugi</small>　<small style="color:#ff9184">■ Transiti</small>　<small>Numeri · terre iniziali</small></div>
+<div><b>CRONACA DELLE POPOLAZIONI</b><div class="pair"><select id="type39" aria-label="Tipo di evento"><option>Ponti</option><option>Transiti</option><option>Grandi spostamenti</option><option>Primi contatti</option><option>Nascite miste</option><option>Flussi migratori</option></select><select id="record39" aria-label="Evento osservato"></select></div>
+<p id="info39"></p><div class="pair"><button id="jump39">Apri nell’atlante ↓</button><button id="gene39">Genealogia ↓</button></div>
+<p id="stats39"></p><div id="control39"></div></div>
+<div><b>COME LEGGERE LA CARTA</b><p>Un ponte collega due terre inizialmente separate. Il transito richiede che un animale arrivi sull’altra terra. Un contatto richiede vicinanza fra individui della stessa specie con origini materne diverse.</p><p>Durante la fase glaciale un rifugio deve restare accessibile, sopra zero, con poco ghiaccio e cibo per almeno quattro giorni.</p><button id="demo39">Nuova prova · arcipelago 160 × 100</button><small> Sostituisce la riserva corrente.</small></div>
+</div><div id="balance39"></div>
+</section>
+<section id="lab38" hidden>
+<div class="row"><h2>Atlante del pianeta</h2><div class="pair"><button id="fork38">Crea controllo</button><button id="csv38">Epoche CSV</button><button id="local38">Sito CSV</button><button id="six38">+6 giorni</button><button id="thirty38" class="em">+30 giorni</button><button id="full38">+96 giorni</button></div></div>
+<div class="row"><label>Deriva <select id="drift38"><option value="0">Ferma</option><option value="50">Lenta</option><option value="100">Normale</option><option value="200">Rapida</option></select></label>
+<label>Clima <select id="climate38"><option value="-1">Ciclo di 96 giorni</option><option value="0">Temperato</option><option value="1">Glaciale</option><option value="2">Interglaciale</option><option value="3">Caldo</option></select></label>
+<label>Livello di base <select id="level38"><option value="-240">−240 m</option><option value="-120">−120 m</option><option value="0">0 m</option><option value="120">+120 m</option><option value="240">+240 m</option></select></label>
+<label><input id="volcano38" type="checkbox"> Vulcanismo ogni 30 giorni</label></div>
+<div id="status38"></div>
+<div class="row"><div class="pair"><label>Carta <select id="mode38"><option>Paesaggio</option><option>Placche e moto</option><option>Variazioni di quota</option><option>Ghiaccio e neve</option></select></label><button id="swap38">Scambia A e B</button><button id="last38">Segui presente</button></div><small id="legend38"></small></div>
+<div id="grid38">
+<div><div class="row"><b id="a38"></b><select id="from38" aria-label="Epoca A"></select></div><canvas id="left38" aria-label="Carta dell'epoca A"></canvas><div id="infoA38"></div></div>
+<div><div class="row"><b id="b38"></b><select id="to38" aria-label="Epoca B"></select></div><canvas id="right38" aria-label="Carta dell'epoca B"></canvas><div id="infoB38"></div></div>
+<div><b>DIARIO DEL SITO</b><div id="point38"></div><canvas id="profile38" width="270" height="76" aria-label="Profilo della latitudine selezionata"></canvas><small>Sezione O–E · A oro · B turchese</small><div id="path38"></div><div class="pair"><button id="visit38">Visita ↓</button><button id="dig38">Carota ↓</button><button id="fire38">Eruzione qui</button></div></div>
+</div>
+<div id="diff38"></div>
+<div class="row"><label>Cronologia <select id="measure38"><option value="land">Terra emersa</option><option value="ice">Ghiaccio</option><option value="temp">Temperatura</option><option value="sea">Livello marino</option><option value="forest">Bosco</option><option value="alive">Animali</option><option value="fossils">Fossili</option><option value="sites">Rovine</option></select></label><small id="range38"></small></div>
+<canvas id="trend38" width="1000" height="80" aria-label="Serie storica, clicca un giorno per selezionare B"></canvas>
+<div class="row"><div class="pair"><b>Taccuino</b><input id="note38" maxlength="160" placeholder="Osservazione sul sito in B" aria-label="Osservazione sul sito in B"><button id="add38">Annota</button></div><div class="pair"><select id="notes38" aria-label="Appunti della riserva"></select><button id="read38">Rivedi sito</button></div></div>
+<div id="memo38"></div>
+
+<div class="row"><div class="pair"><b>Enciclopedia</b><select id="filter38" aria-label="Argomento"><option>Tutte le voci</option><option>Clima e coste</option><option>Placche e vulcani</option><option>Fauna ed estinzioni</option><option>Fossili e rovine</option></select><select id="entry38" aria-label="Voce storica"></select></div><button id="jump38">Confronta col periodo precedente</button></div>
+<div id="text38"></div><div id="control38"></div>
+</section>
+<section id="lab37" hidden>
+<div class="row"><h2>Paleontologia · tempo profondo</h2><div class="pair"><button id="fork37">Crea controllo</button><button id="csv37">Resti CSV</button><button id="stock37">Strati CSV</button><button id="events37">Eruzioni CSV</button><button id="day37">+1 giorno</button><button id="twenty37">+20 giorni</button><button id="sixty37">+60 giorni</button></div></div>
+<div class="row"><div class="pair"><label>Mortalità attesa <input id="severity37" type="number" min="0" max="100" value="80" style="width:5em"> %</label><label>tra <input id="delay37" type="number" min="1" max="500" value="1" style="width:5em"> giorni</label><button id="pulse37" class="em">Programma eruzione</button><button id="cancel37">Annulla</button></div><label><input id="deposit37" type="checkbox"> Deposizione</label><label><input id="erosion37" type="checkbox"> Erosione</label></div>
+<div id="rules37"></div>
+<div id="cols37">
+<div><small id="head37"></small><canvas id="play37" width="176" height="112" aria-label="Ricostruzione schematica del reperto"></canvas><div class="pair"><button id="prev37">←</button><button id="next37">→</button><button id="life37">In vita</button><button id="book37">Genealogia</button><button id="visit37">Sito ↓</button></div><p id="entry37"></p></div>
+<div><small>CAROTA LOCALE · SUPERFICIE IN ALTO</small><canvas id="core37" width="260" height="164" aria-label="Strati locali selezionabili"></canvas><div id="timeline37"></div><p id="details37"></p></div>
+<div><small>SITI FOSSILIFERI · SCEGLI UNA CELLA</small><canvas id="map37" aria-label="Distribuzione dei fossili"></canvas><div class="pair"><button id="back37">←</button><b id="event37"></b><button id="forward37">→</button></div><p id="loss37"></p></div>
+</div><div id="summary37"></div><div id="comparison37"></div>
+</section>
+<section id="lab36" hidden>
+<div class="row"><h2>Archeologia degli insediamenti</h2><div class="pair"><button id="fork36">Crea controllo</button><button id="csv36">Siti CSV</button><button id="wild36">Melari CSV</button><button id="seed36">Semi CSV</button><button id="stock36">Bilanci CSV</button><button id="day36">+1 giorno</button><button id="ten36">+10 giorni</button><button id="sixty36">+60 giorni</button></div></div>
+<div class="row"><label><input id="reuse36" type="checkbox"> Recupero dei materiali</label><label><input id="relics36" type="checkbox"> Ripristino delle opere</label><label><input id="feral36" type="checkbox"> Fuga dei melari</label><label><input id="volunteer36" type="checkbox"> Colture spontanee</label></div>
+<div id="cols36">
+<div><small id="head36"></small><canvas id="play36" width="224" height="128" aria-label="Ricostruzione illustrativa del sito"></canvas><div class="pair"><button id="before36">Abitato</button><button id="after36">Rovine</button><button id="again36">Recupero</button></div></div>
+<div><div class="pair"><select id="type36" aria-label="Registro storico"><option value="ruins">Siti perduti</option><option value="reuse">Recuperi</option><option value="works">Opere ripristinate</option><option value="wild">Melari liberi</option><option value="patch">Piante spontanee</option><option value="resown">Risemine</option></select><button id="prev36">←</button><button id="next36">→</button></div><p id="entry36"></p><div id="timeline36"></div><p id="details36"></p><div class="pair"><button id="founder36">Fondatore</button><button id="artisan36">Artefice</button></div></div>
+<div><small>CARTA DEI RESTI · SELEZIONA UN SITO</small><canvas id="map36" aria-label="Carta archeologica"></canvas><small style="color:#ffdc78">■ Rovine</small>　<small style="color:#78edd2">■ Recuperi</small><p id="line36"></p><div class="pair"><button id="visit36">Origine ↓</button><button id="target36">Destinazione ↓</button></div></div>
+</div><div id="summary36"></div><div id="comparison36"></div>
+</section>
+<section id="lab35" hidden>
+<div class="row"><h2>Fragilità degli insediamenti</h2><div class="pair"><button id="fork35">Crea controllo</button><button id="csv35">Siti CSV</button><button id="stock35">Bilanci CSV</button><button id="day35">+1 giorno</button><button id="ten35">+10 giorni</button></div></div>
+<div class="row"><div class="pair"><select id="type35" aria-label="Crisi"><option value="3">Crisi combinata</option><option value="1">Perdita di vegetazione</option><option value="2">Blocco delle rotte</option></select><select id="area35" aria-label="Area"><option value="-1">Tutta la riserva</option><option value="0">Solo centro selezionato</option><option value="8">Raggio 8 celle</option><option value="24">Raggio 24 celle</option></select><label>Giorni <input id="duration35" type="number" min="1" max="120" value="10"></label><button id="start35">Avvia crisi</button><button id="stop35">Interrompi</button></div><label><input id="buffer35" type="checkbox"> Trattieni 3 razioni prima di esportare</label></div>
+<p id="notice35"></p>
+<div id="cols35">
+<div><small>ECONOMIE LOCALI · SELEZIONA UN SITO</small><canvas id="map35" aria-label="Stato degli insediamenti e carovane"></canvas><div id="legend35"></div></div>
+<div><div class="pair"><select id="filter35" aria-label="Stato"><option value="-1">Tutti i siti</option><option value="2">Carestia</option><option value="3">Collasso</option><option value="1">Scarsità</option><option value="0">Stabili</option><option value="4">Inattivi</option></select><button id="prev35">←</button><button id="next35">→</button></div><p id="entry35"></p><canvas id="plot35" width="270" height="96" aria-label="Scorte e importazioni recenti"></canvas><small id="range35"></small><p id="details35"></p><p id="exposure35"></p><button id="supply35">Trova dipendenza alta</button><button id="visit35">Visita ↓</button></div>
+<div><small>CRONACA · ULTIMI CAMBIAMENTI</small><div id="events35"></div><p id="routes35"></p><button id="trip35">Traccia carovana</button><p id="cargo35"></p></div>
+</div><div id="summary35"></div><div id="comparison35"></div>
+</section>
+<section id="lab34" hidden>
+<div class="row"><h2>Campi, arnie e carovane</h2><div class="pair"><button id="fork34">Crea controllo</button><button id="crop34">Varietà CSV</button><button id="fly34">Voli CSV</button><button id="road34">Viaggi CSV</button><button id="stock34">Bilanci CSV</button><button id="day34">+1 giorno</button><button id="ten34">+10 giorni</button></div></div>
+<div class="row"><label><input id="apiary34" type="checkbox"> Bombi allevati</label><label><input id="pack3434" type="checkbox"> Dorselli da soma</label><label><input id="seed3434" type="checkbox"> Selezione vegetale</label><label>Obiettivo <select id="goal34"><option value="-1">Usanze locali</option><option value="0">Resa</option><option value="1">Tolleranza alla siccità</option><option value="2">Nettare</option></select></label></div>
+<div id="cols34">
+<div><small id="head34"></small><canvas id="play34" width="224" height="128" aria-label="Ricostruzione animata di campi e carovane"></canvas><div id="loc34"></div></div>
+<div><div class="pair"><select id="type34" aria-label="Registro"><option value="visits">Impollinazione</option><option value="routes">Carovane</option><option value="cross">Incroci</option><option value="all">Varietà</option></select><button id="prev34">←</button><button id="next34">→</button></div><p id="entry34"></p><p id="details34"></p><div class="pair"><button id="visit34">Origine ↓</button><button id="target34">Destinazione ↓</button></div></div>
+<div><small id="plant34"></small><div id="traits34"></div><div id="parents34"></div><p id="stores34"></p></div>
+</div><div id="summary34"></div><div id="comparison34"></div>
+</section>
+<section id="lab33" hidden>
+<div class="row"><h2>Domesticazione · Il melario</h2><div class="pair"><button id="fork33">Crea controllo</button><button id="csv33">Pedigree CSV</button><button id="stock33">Censimenti CSV</button><button id="log33">Scelte CSV</button><button id="day33">+1 giorno</button><button id="ten33">+10 giorni</button></div></div>
+<div class="row"><label><input id="husbandry33" type="checkbox"> Allevamento</label><label><input id="breed33" type="checkbox"> Selezione artificiale</label><label><input id="tutor33" type="checkbox"> Tradizioni</label><label><input id="reward33" type="checkbox"> Ritorno energetico</label><label>Obiettivo <select id="goal33"><option value="-1">Preferenze locali</option><option value="0">Più melata</option><option value="1">Più docilità</option></select></label></div>
+<div id="cols33">
+<div><small id="head33"></small><canvas id="play33" width="208" height="120" aria-label="Melario in ingrandimento"></canvas><div id="traits33"></div></div>
+<div><div class="pair"><select id="type33" aria-label="Colonie"><option value="all">Tutte le colonie</option><option value="managed">Allevate</option><option value="wild">Senza custode</option><option value="learned">Tradizione appresa</option></select><button id="prev33">←</button><button id="next33">→</button></div><p id="entry33"></p><div id="parents33"></div><p id="care33"></p><div class="pair"><button id="keeper33">Custode</button><button id="visit33">Visita ↓</button></div></div>
+<div><small>CARATTERI EREDITABILI · MEDIA DEI VIVI</small><canvas id="plot33" width="240" height="100" aria-label="Evoluzione dei caratteri nel tempo"></canvas><span style="color:#ffdc78">■ Melata</span>　<span style="color:#78edd2">■ Docilità</span>　<span style="color:#f19eb5">■ Cura</span><p id="stats33"></p></div>
+</div><div id="summary33"></div><div id="comparison33"></div>
+</section>
+<section id="lab32" hidden>
+<div class="row"><h2>Paesaggio costruito</h2><div class="pair"><button id="fork32">Crea controllo</button><button id="csv32">Opere CSV</button><button id="stock32">Bilanci CSV</button><button id="day32">+1 giorno</button><button id="ten32">+10 giorni</button></div></div>
+<div class="row"><label><input id="farm32" type="checkbox"> Coltivazioni</label><label><input id="ditch32" type="checkbox"> Canali</label><label><input id="trail32" type="checkbox"> Sentieri</label><label><input id="depot32" type="checkbox"> Depositi</label><label><input id="fence32" type="checkbox"> Palizzate</label></div>
+<div id="cols32">
+<div><small>TERRENO ATTUALE · SELEZIONA UNA CELLA</small><canvas id="play32" width="176" height="112" aria-label="Opere e copertura del terreno"></canvas><div id="loc32"></div></div>
+<div><div class="pair"><select id="type32" aria-label="Tipo di opera"><option value="farm">Campi</option><option value="ditch">Canali</option><option value="trail">Sentieri</option><option value="depot">Depositi</option><option value="fence">Palizzate</option></select><button id="prev32">←</button><button id="next32">→</button></div><button id="best32">Trova il più produttivo</button><p id="entry32"></p><p id="effect32"></p><div class="pair"><button id="maker32">Costruttore</button><button id="visit32">Visita ↓</button></div></div>
+<div><small>IMPRONTA SUL TERRITORIO · OGGI</small><div id="jobs32"></div><p id="cost32"></p></div>
+</div><div id="summary32"></div><div id="comparison32"></div>
+</section>
+<section id="lab31" hidden>
+<div class="row"><h2>Officine e scambi</h2><div class="pair"><button id="fork31">Crea controllo</button><button id="csv31">Cronaca CSV</button><button id="stock31">Bilanci CSV</button><button id="day31">+1 giorno</button><button id="ten31">+10 giorni</button></div></div>
+<div class="row"><label><input id="invent31" type="checkbox"> Innovazione</label><label><input id="teach31" type="checkbox"> Insegnamento</label><label><input id="skill31" type="checkbox"> Esperienza sul lavoro</label><label><input id="trade31" type="checkbox"> Baratto</label></div>
+<div id="cols31">
+<div><small id="date31"></small><canvas id="play31" width="240" height="128" aria-label="Ricostruzione animata di un incontro"></canvas><div id="stores31"></div></div>
+<div><div class="pair"><select id="type31" aria-label="Attività"><option value="trade">Baratto</option><option value="invent">Scoperta</option><option value="teach">Lezione</option><option value="foreign">Tra insediamenti</option><option value="next">Nuova generazione</option><option value="legacy">Oltre l’inventore</option><option value="advanced">Dispensa ventilata</option></select><button id="prev31">←</button><button id="next31">→</button></div><p id="entry31"></p><div id="actors31"></div><p id="origin31"></p><div id="ideas31"></div></div>
+<div><small id="head31"></small><div id="jobs31"></div><p id="know31"></p><div class="pair"><button id="visit31">Visita il sito ↓</button><button id="follow31">Segui individuo ↓</button></div></div>
+</div><div id="summary31"></div><div id="comparison31"></div>
+</section>
+<section id="lab30" hidden>
+<div class="row"><h2>Clan e insediamenti</h2><div class="pair"><button id="fork30">Crea controllo</button><button id="csv30">Cronaca CSV</button><button id="paths30">Percorsi CSV</button><button id="day30">+1 giorno</button><button id="ten30">+10 giorni</button></div></div>
+<div class="row"><label><input id="kin30" type="checkbox"> Coesione familiare</label><label><input id="dynasty30" type="checkbox"> Preferenza dinastica</label><label><input id="split30" type="checkbox"> Scissioni e migrazioni</label><label><input id="village30" type="checkbox"> Insediamenti</label></div>
+<div id="cols30">
+<div><small id="time30"></small><canvas id="play30" width="240" height="144" aria-label="Ricostruzione delle migrazioni"></canvas><small id="legend30"></small></div>
+<div><div class="pair"><select id="type30" aria-label="Cronaca dei clan"><option>Fondazione</option><option>Dinastia</option><option>Scissione</option><option>Fallimento</option><option>Insediamento</option></select><button id="prev30">←</button><button id="next30">→</button></div>
+<p id="entry30"></p><div id="actors30"></div><p id="details30"></p><button id="visit30">Localizza sulla carta ↓</button></div>
+<div><small id="head30"></small><p id="family30"></p><div id="tree30"></div><p id="line30"></p><p id="origin30"></p></div>
+</div><div id="summary30"></div><div id="comparison30"></div>
+</section>
+<section id="lab29" hidden>
+<div class="row"><h2>Società animali</h2><div class="pair"><button id="fork29">Crea controllo</button><button id="csv29">Diario CSV</button><button id="day29">+1 giorno</button><button id="ten29">+10 giorni</button></div></div>
+<div class="row"><label><input id="leaders29" type="checkbox"> Leadership</label><label><input id="esteem29" type="checkbox"> Reputazione</label><label><input id="returns29" type="checkbox"> Reciprocità</label><label><input id="pacts29" type="checkbox"> Alleanze</label><label><input id="strife29" type="checkbox"> Conflitti</label></div>
+<div id="cols29">
+<div><small>RIFUGI VICINI · SELEZIONA UN GRUPPO</small><canvas id="atlas29" width="192" height="112" aria-label="Rete locale dei rifugi"></canvas><span style="color:#78edd2">━━ Alleanza</span>　<span style="color:#ff8966">━━ Rivalità</span>　<span style="color:#ffdc78">■ Gruppo</span></div>
+<div><div class="pair"><select id="type29" aria-label="Tipo di evento"><option>Alleanza</option><option>Conflitto</option><option>Restituzione</option><option>Successione</option><option>Dono</option></select><button id="prev29">←</button><button id="next29">→</button></div><p id="entry29"></p><div id="actors29" class="pair"></div><p id="network29"></p></div>
+<div><small id="head29"></small><div id="list29"></div><p id="stats29"></p><button id="follow29">Segui individuo ↓</button></div>
+</div><div id="summary29"></div><div id="comparison29"></div>
+</section>
+<section id="lab28" hidden>
+<div class="row"><h2>Vita collettiva</h2><div class="pair"><button id="fork28">Crea controllo</button><button id="csv28">Censimenti CSV</button><button id="hunts28">Battute CSV</button><button id="roles28">Ruoli CSV</button><button id="day28">+1 giorno</button></div></div>
+<div class="row" id="rules28"><label><input id="pack28" type="checkbox"> Caccia coordinata</label><label><input id="build28" type="checkbox"> Rifugi</label><label><input id="border28" type="checkbox"> Territorialità</label><small id="members28"></small></div>
+<div id="cols28">
+<div><small>DOMINI E RIFUGI · SELEZIONA SULLA CARTA</small><canvas id="atlas28" aria-label="Carta interattiva dei territori"></canvas><div id="den28"></div><div class="pair"><button id="next28">Altro rifugio</button><button id="visit28">Visita ↓</button></div></div>
+<div><div class="pair"><button id="hunt28">Battuta</button><button id="shelter28">Rifugio</button><button id="back28">←</button><button id="forward28">→</button></div>
+<canvas id="play28" width="192" height="112" aria-label="Ricostruzione animata della battuta o del rifugio"></canvas><div id="event28"></div></div>
+<div><small id="agent28"></small><div id="jobs28"></div><div id="people28"></div><div class="pair"><button id="follow28">Segui individuo ↓</button><button id="role28">Trova polivalente</button></div></div>
+</div>
+<div id="summary28"></div><div id="comparison28"></div>
+<details><summary>Come leggere la vita collettiva</summary>Il colore identifica il rifugio che ha lasciato la marcatura. I punti chiari indicano ripari completi. Le marcature si indeboliscono ogni giorno e i gruppi rivali possono sostituirle. I ruoli contano azioni compiute nella vita, senza incarichi fissi. La battuta è una ricostruzione delle posizioni relative al momento dell’attacco. Il giallo indica chi attacca, l’azzurro chi blocca, il rosa la preda. Le probabilità usano lo stesso sorteggio. Un piano conta come attacco coordinato solo con un compagno in posizione. Disattivare Rifugi sospende costruzione e protezione, azzera le marcature al turno successivo e lascia decadere i ripari.</details>
+</section>
+<section id="lab27" hidden>
+<div class="row"><h2>Voci dell’arcipelago</h2><div class="pair"><button id="fork27">Crea controllo</button><button id="csv27">Ascolti CSV</button><button id="day27">+1 giorno</button></div></div>
+<div class="row" id="rules27"><label><input id="sound27" type="checkbox"> Richiami</label><label><input id="associate27" type="checkbox"> Apprendimento vocale</label><label><input id="conform27" type="checkbox"> Conformismo</label><label><input id="deceit27" type="checkbox"> Falsi allarmi</label><label><input id="aid27" type="checkbox"> Soccorso</label></div>
+<div id="cols27">
+<div><small id="head27"></small><div id="sounds27"></div><div id="lex27"></div></div>
+<div><div class="row"><small>DIALETTI LOCALI</small><select id="context27" aria-label="Contesto dei dialetti"><option>Allarme</option><option>Cibo</option><option>Aiuto</option></select></div><div id="dialects27"></div><div id="caption27"></div></div>
+<div><div class="row"><small>REGISTRO</small><select id="filter27" aria-label="Tipo di richiamo"><option>Tutti</option><option>Allarmi veri</option><option>Cibo</option><option>Richieste di aiuto</option><option>Falsi allarmi</option><option>Depistaggi riusciti</option><option>Aiuti ricevuti</option></select></div><div id="event27"></div><div class="pair"><button id="older27">← Prima</button><button id="newer27">Dopo →</button><button id="latest27">Ultimo</button></div></div>
+</div>
+<div id="stats27"></div><div id="comparison27"></div>
+<details><summary>Come leggere i richiami</summary>I tre suoni sono sintetici. Premili per ascoltarli. Ogni individuo inizia senza dizionario. Dopo l’ascolto associa il suono alla situazione verificata. Il conformismo dà un peso aggiuntivo alla frequenza dei suoni uditi dai vicini nello stesso contesto. La fiducia diminuisce quando il mittente simula un allarme davanti al cibo. I suoni possono avere significati diversi per animali diversi. Le barre confrontano i richiami sinceri della specie scelta dall’inizio della prova. Un depistaggio indica un cambio della destinazione prevista per effetto di un falso allarme interpretato come pericolo. Non garantisce un guadagno al mittente. I dati giornalieri includono tutte le specie. Il canale a distanza della sezione Tradizioni riguarda solo le tecniche alimentari.</details>
+</section>
+<section id="lab26" hidden>
+<div class="row"><h2>Atlante delle tradizioni</h2><div class="pair"><label><input id="imitate26" type="checkbox"> Imitazione</label><label><input id="hierarchy26" type="checkbox"> Gerarchia</label><label><input id="bridge26" type="checkbox"> Contatto a distanza</label><button id="fork26">Crea controllo</button><button id="csv26">Territori CSV</button><button id="nodes26">Trasmissioni CSV</button></div></div>
+<div id="cols26">
+<div><small id="head26"></small><canvas id="geo26" aria-label="Mappa delle tecniche locali"></canvas><div id="legend26"></div></div>
+<div><small>TECNICHE PER TERRITORIO · VIVI</small><div id="zones26"></div><div id="dist26"></div></div>
+<div><small id="who26"></small><div id="rank26"></div><div class="pair"><button id="pupil26">Trova allievo</button><button id="chief26">Primo in classifica</button></div><div id="chain26"></div><details><summary>Classifica locale</summary><div id="top26"></div></details></div>
+</div>
+<div class="row"><small id="today26"></small><button id="jump26">Segui sul campo ↓</button></div>
+<details><summary>Come nasce una tradizione</summary>Gli animali cominciano senza tecnica. Dopo un pasto possono sperimentarne una. Ronda privilegia le celle inesplorate di recente, Ritorno il luogo dell’ultimo pasto, Seguito i vicini della stessa specie. Di norma si imitano solo conspecifici adiacenti che hanno mangiato oggi. Il contatto a distanza prova a sostituire il maestro locale in metà delle occasioni con un dimostratore di un altro territorio. Non sposta animali. Il rango cresce o cala con i confronti fra adulti e influenza la scelta del maestro. Senza gerarchia la classifica si congela e non influenza le scelte. La mappa usa le terre connesse iniziali, diagonali incluse. Seleziona un territorio per osservare chi vi abita. La distanza è la media delle differenze fra le distribuzioni delle tre tecniche, da 0% a 100%, nelle zone con almeno dieci praticanti. I campioni piccoli restano visibili ma sono esclusi dal calcolo.</details>
+</section>
+<section id="eth25" hidden>
+<div class="row"><h2>Etologia sul campo</h2><div class="pair"><button id="fork25">Crea controllo</button><button id="log25">Dati CSV</button><button id="one25">+1 giorno</button></div></div>
+<div class="row" id="rules25"><label><input id="learn25" type="checkbox"> Apprendimento</label><label><input id="court25" type="checkbox"> Corteggiamento</label><label><input id="care25" type="checkbox"> Cure parentali</label><label><input id="group25" type="checkbox"> Gregarietà</label></div>
+<div id="cols25">
+<div><small id="subject25"></small><canvas id="scene25" width="192" height="112" aria-label="Zona dell'individuo e traccia degli ultimi dodici passi"></canvas><div class="pair"><button id="pin25">Fissa individuo</button><button id="map25">Sulla mappa</button></div></div>
+<div><small>ISTINTI · MADRE / PADRE</small><div id="traits25"></div><small>MEMORIA · RENDIMENTO STIMATO</small><div id="memory25"></div></div>
+<div><small>INCONTRI INDIVIDUALI</small><div id="events25"></div><div class="pair"><button id="lover25">Trova parata</button><button id="family25">Trova cure</button></div><div id="social25"></div></div>
+</div>
+<div id="pop25"></div><div id="compare25"></div>
+<div class="row"><label>Media dei vivi <select id="mean25"><option>Gregarietà</option><option>Prudenza</option><option>Plasticità</option><option selected>Parata</option><option>Cura</option></select></label><small id="range25"></small></div>
+<canvas id="chart25" width="1040" height="84" style="width:100%;height:84px;display:block;margin:6px 0" aria-label="Media del tratto per giorno, giallo prova e azzurro controllo"></canvas>
+<details><summary>Come leggere il comportamento</summary>Il grafico usa una scala verticale adattiva. Il giallo mostra la prova e l’azzurro il controllo. Le medie aggregano tutte le specie e possono cambiare anche per effetto di nascite, morti e rilasci. Il riquadro mostra la zona attuale, la traccia dorata degli ultimi 12 punti e in azzurro i genitori e figli. Per gli estinti resta la traccia sull’ambiente odierno. Le due copie ereditarie sono indipendenti dall’esperienza. Nei fondatori sono estratte a caso. I punteggi degli habitat si aggiornano dopo pasti e incontri pericolosi. Spegnere l’apprendimento sospende sia l’aggiornamento sia l’uso dei ricordi. Senza parata vale la scelta del partner vicino della v24. Senza cure cessano la ricerca dei familiari e la cessione di energia. Senza gregarietà resta la socialità di base dell’editor. Un gruppo comprende almeno tre conspecifici in celle contigue, incluse le diagonali. Le statistiche giornaliere comprendono tutte le specie animali dell’editor.</details>
+</section>
+<section id="life24" hidden>
+<div class="row"><b id="stage24"></b><div class="pair"><button id="age24">Confronta età</button><button id="sex24">Confronta sessi</button><button id="inside24" aria-pressed="false">Vista interna</button><button id="now24">Età attuale</button><button id="csv24">Crescita CSV</button></div></div>
+<div id="strip24"></div>
+<div class="pair"><input id="slider24" type="range" min="0" aria-label="Età nel confronto"><small id="status24"></small></div>
+<div id="organs24"></div><div id="inner24" hidden></div>
+<details><summary>Come leggere le età</summary>Le età con * sono stime o proiezioni. La vista interna è schematica. Il cursore mostra la maturazione ricostruita dalle riserve giornaliere. Prima dell’ingresso e dopo l’ultima osservazione si ipotizzano riserve piene. Le proiezioni ignorano mortalità e disponibilità di cibo. I ritratti usano i parametri correnti della specie. Il confronto tra sessi mantiene identici genoma, età e crescita. Le barre dei caratteri ereditari descrivono il genoma espresso prima delle trasformazioni con l’età.</details>
+</section>
+<div id="plates22">
+<div><small id="labelA22"></small><canvas id="adult22" width="112" height="60"></canvas><div id="codeA22"></div></div>
+<div><small id="labelB22"></small><canvas id="young22" width="112" height="60"></canvas><div id="codeB22"></div></div>
+<div><small>CARATTERI EREDITARI</small><div id="genes22"></div></div>
+</div>
+<div class="row"><strong id="delta22"></strong><div class="pair"><input id="id22" type="number" min="1" placeholder="ID" aria-label="Numero individuo" style="width:82px"><button id="look22">Cerca</button><button id="prev22">←</button><select id="pick22" aria-label="Individuo"></select><button id="more22">→</button><button id="follow22">Segui sulla mappa</button></div></div>
+<div id="line22" class="pair"></div>
+<div class="sub" id="info22"></div>
+<div id="panel23" hidden>
+<div class="row"><b id="summary23"></b><small>ORIGINE DEGLI ALLELI · I / II / III</small></div>
+<div id="pair23"></div>
+<div id="reg23"></div>
+<details><summary>Come leggere lo sviluppo</summary>Ogni cromosoma contiene cinque loci. La riga superiore viene dalla madre, quella inferiore dal padre. Verde e viola identificano i due omologhi di ciascun genitore. Il cambio di colore dentro un gruppo indica un crossing-over. L’oro segnala una nuova mutazione. Seleziona un allele per leggerne l’effetto. Nei primi nove loci domina il numero minore. Arti, torace e mole usano la media arrotondata. Gli ultimi tre regolatori richiedono due copie uguali per alterare lo sviluppo. I fondatori portano varianti nascoste. La riproduzione richiede un partner adulto della stessa specie entro otto passi terrestri. In modalità neutra vale la forma della fondatrice materna. Le barre mostrano le frequenze dei tratti visibili tra i vivi.</details>
+</div>
+<details id="help22"><summary>Come leggere l’esperimento</summary>Ogni nato copia un solo genitore. La percentuale regola la probabilità di cambiare un carattere a caso. Arti alti favoriscono la fuga in prato e la ostacolano nel bosco. Mole e torace modificano massa, consumi e caccia. Colori, manto e coda sono neutri. In modalità neutra la simulazione usa l’anatomia del fondatore per tutti i discendenti. La bozza dell’editor definisce i moduli dei futuri fondatori. I parametri vitali e la dieta della specie restano condivisi. Le frequenze riguardano i vivi della specie scelta.</details>
+</section>
+<div class="box" id="work21">
+<div class="row"><div class="pair"><h2 style="margin:0">Officina delle specie</h2><select id="species21" aria-label="Specie da modificare"></select><button id="new21">+ Nuova specie</button><button id="clone21">Duplica</button></div>
+<div class="pair"><button id="export21">Esporta catalogo</button><label class="file">Importa catalogo<input type="file" id="import21" accept=".json" hidden></label><button id="undo21">Scarta modifiche</button></div></div>
+<div id="columns21">
+<div>
+<canvas id="preview21" width="112" height="60" aria-label="Esemplare animato"></canvas>
+<div class="row"><button id="gait21">Fermo</button><small id="cost21"></small></div>
+<div class="controls21"><label>Nome<input maxlength="26" id="name21"></label><label>Classe energetica<select id="class21"><option value="0">Piccola</option><option value="1">Grande</option></select></label></div>
+<div class="toolbar"><button id="random21">Varia anatomia</button><button id="find21">Trova esemplare</button></div>
+</div>
+<div>
+<div class="pair"><button id="form21" class="on">Anatomia</button><button id="life21">Fisiologia e comportamento</button></div>
+<div id="anatomy21"><div class="controls21" id="parts21"></div><div id="swatches21"></div></div>
+<div id="vitals21" class="controls21" hidden></div>
+</div>
+<div>
+<div class="row"><h2>Immissione</h2><small id="point21"></small></div>
+<div class="controls21"><label>Fondatori<input id="count21" type="number" min="1" max="5000" value="36"></label><label>Raggio in celle<input id="range21" type="number" min="0" max="480" value="12"></label></div>
+<div class="sub">Usa Osserva sulla mappa per scegliere il centro. Gli animali entrano il giorno successivo.</div>
+<p><label><input id="paired21" type="checkbox" checked> Crea controllo se manca</label></p>
+<div class="toolbar"><button class="em" id="release21">Applica e libera</button><button id="apply21">Applica senza liberare</button><button id="step21">+1 giorno</button><button id="ten21">+10 giorni</button></div>
+<div id="note21" role="status"></div>
+</div></div>
+<div class="row"><h2 style="margin:0">Rete alimentare</h2><div class="pair"><button id="links21" class="on">Pesi</button><button id="meals21">Consumi · 10 giorni</button><button id="csv21">Flussi CSV</button></div></div>
+<p id="help21" class="sub"></p>
+<div style="overflow:auto"><table id="network21"></table></div>
+<details class="sub"><summary>Effetti delle parti e regole del modello</summary>
+<p>Il muso lungo favorisce il pascolo, il becco i frutti, le zanne e gli artigli la caccia. Corna, aculei e corazza riducono la vulnerabilità. Le orecchie lunghe aumentano la percezione. Massa, dorso, andatura e sensi incidono sui consumi. Colori, disegni e coda sono estetici.</p>
+<p>La classe stabilisce riserva e costo della riproduzione. La dieta dipende dalle celle della matrice. Piccoli e grandi sono classi energetiche indipendenti dalla dieta. Per analizzare chi mangia cosa usa Consumi e Flussi CSV. I pesi stabiliscono opportunità e preferenze, senza obbligo di somma. Sono ammessi cicli e cannibalismo.</p>
+<p>Applica aggiorna tutte le specie della bozza, inclusi gli adulti. I valori iniziali di forma, dieta e fiuto si applicano ai nuovi fondatori. I discendenti ereditano questi tratti con mutazioni. Salva la prova prima di sostituire la riserva. Esporta catalogo conserva anche le modifiche in bozza.</p></details>
+</div></div>
+<div class="grid"><section><div class="row"><div id="views" class="pair"></div><div class="pair"><small id="world"></small><button id="atlasDemo" title="Genera un nuovo mondo esteso e sostituisce la prova corrente">Nuovo atlante</button></div></div>
+<div class="stats"><div><small>LEPRI</small><b class="hares" id="hares"></b></div><div><small>VOLPI</small><b class="foxes" id="foxes"></b></div><div><small>ARVICOLE</small><b style="color:#e8bc83" id="voles"></b></div><div><small>FORAGGIO</small><b class="food" id="food"></b></div><div><small>VIGILANZA</small><b id="vigilance"></b></div><div><small>LEPRI PRESE</small><b id="kills"></b></div></div>
+<canvas id="scene" width="640" height="400" aria-label="Ecosistema sperimentale in pixel art"></canvas>
+<div class="box" id="ecoPanel" hidden style="margin-top:12px">
+<div class="row"><h2>Coevoluzione</h2><small id="ecoStatus"></small></div>
+<div class="toolbar"><button id="ecoNext" class="em">+10 giorni</button><button id="ecoMonth">+30 giorni</button><button id="ecoFork">Crea controllo</button><button id="ecoReplay">Ripeti prova</button><button id="ecoExport">Dati CSV</button></div>
+<div style="overflow:auto"><table id="traits20"><thead><tr><th>Specie</th><th>Vivi</th><th>Δ vivi</th><th>Forma</th><th>Dieta</th><th>Gen.</th><th>Risorsa prevalente · 10 g</th><th>Nicchie A / M / B</th></tr></thead><tbody id="ecoRows"></tbody></table></div>
+<div class="row"><select id="ecoMeasure" aria-label="Misura evolutiva"><option value="shape">Morfologia media</option><option value="diet">Specializzazione media</option><option value="n">Popolazione</option><option value="forest">Presenza nel bosco</option><option value="gene">Vigilanza o fiuto</option></select><span id="ecoLegend" class="sub"></span></div>
+<canvas id="ecoPlot" width="800" height="160" style="width:100%;display:block"></canvas>
+<div id="ecoDelta" class="sub"></div><p class="sub" id="ecoLocal" style="color:#ffda90"></p>
+<div id="niche21" hidden class="sub">A · sottobosco, frutti o arvicole. B · prato o animali del catalogo. M · dieta mista. Conta l'energia dei pasti recenti, con almeno il 75% per una specializzazione. Gli individui con pochi dati sono esclusi.</div><details id="help20" class="sub"><summary>Quali tratti si trasmettono?</summary>
+<p>Forma da 0 a 100% · dal corpo compatto per il bosco alle zampe lunghe per gli spazi aperti. Il predatore ha più successo se la sua forma corrisponde a quella della preda. Gli estremi comportano un costo energetico.</p>
+<p>Dieta da 0 a 100% · per gli erbivori dal sottobosco al prato, per i predatori dalle arvicole agli erbivori più grandi. La tabella riporta invece ciò che hanno consumato, in unità di energia potenziale per i predatori. Le medie comprendono tutti gli individui vivi. Il grafico mostra gli ultimi 180 giorni, il controllo è tratteggiato.</p>
+<p>Nicchie osservate · A indica almeno il 75% di risorse da sottobosco o arvicole, B almeno il 75% da prato o grandi erbivori, M una dieta mista. Il calcolo individuale dà più peso ai pasti recenti ed esclude chi ha mangiato troppo poco. I frutti entrano solo nella risorsa prevalente.</p><p>Le specie introdotte usano uno dei due ruoli trofici. Il nome identifica la popolazione e la sua discendenza. Le statistiche generali di lepri e volpi aggregano tutte le specie del rispettivo ruolo. L’introduzione e la modifica diretta dei tratti possono spostare le medie anche senza selezione.</p></details>
+</div>
+<div class="box" id="radPanel" hidden style="margin-top:12px">
+<div class="row"><h2>Radiazione delle Auree</h2><small id="radTotals"></small></div>
+<div class="toolbar"><button id="radOne">+1 generazione</button><button id="radTen" class="em">+10 generazioni</button><button id="radReset">Riparti</button><button id="radCSV">Eventi CSV</button><button id="radTreeCSV">Filogenesi CSV</button></div>
+<div class="row"><b>Albero filogenetico</b><small id="radStatus"></small></div>
+<canvas id="radTree" width="840" height="180" style="width:100%;cursor:pointer" aria-label="Albero delle linee clonali. Seleziona un ramo per osservarne la discendenza."></canvas>
+<div class="sub" id="radBranch"></div>
+<p class="sub">Asse orizzontale in generazioni · Ogni punto segna una mutazione. Le punte mostrano le linee vive più numerose e fino a tre linee scomparse, indicate da una croce.</p>
+<div id="radEvents" class="sub"></div></div>
+<div class="box" id="speciesPanel" hidden style="margin-top:12px">
+<div class="row"><h2>Isolamento riproduttivo</h2><small id="cladeCount"></small></div>
+<div class="specGrid"><div>
+<div id="compatGrid"></div>
+<div class="sub">Compatibilità media · % di incontri accettati. Scegli una casella. La diagonale misura gli incontri interni.</div>
+</div><div>
+<div id="cladeList"></div>
+<p class="sub" id="pairInfo"></p>
+<div class="toolbar"><button id="untilSplit" class="em">Cerca una separazione</button><button id="pairCSV">CSV delle coppie</button></div>
+<div class="sub" id="splitHistory"></div>
+</div></div>
+<details class="sub"><summary>Quando compaiono specie candidate?</summary>
+<p>Ogni farfalla eredita dai genitori due alleli del segnale di corteggiamento. La temperatura locale favorisce certi valori. Una differenza di segnale riduce la probabilità di accettazione in base alla selettività impostata. Le macchie alari indicano il segnale espresso.</p>
+<p>Registriamo una barriera dopo cinque generazioni consecutive con compatibilità fra popolazioni inferiore al 5% e interna superiore al 65% su entrambe le isole. Finché esiste una catena di popolazioni che le collega, due isole restano nello stesso gruppo. I gruppi possono riunirsi. La classificazione è una convenzione del modello.</p>
+<p>La ricerca avanza tutta la simulazione fino al prossimo aumento del numero di gruppi o per 60 generazioni. Puoi interromperla con Pausa. La matrice valuta ogni coppia possibile anche quando le isole sono separate. Gli incontri effettivi dipendono dal cursore degli scambi.</p></details></div>
+<div id="morphs" hidden><div><canvas width="32" height="32" id="morph0"></canvas><span>Viola uniforme<b id="num0"></b></span></div><div><canvas width="32" height="32" id="morph1"></canvas><span>Viola macchiato<b id="num1"></b></span></div><div><canvas width="32" height="32" id="morph2"></canvas><span>Oro uniforme<b id="num2"></b></span></div><div><canvas width="32" height="32" id="morph3"></canvas><span>Oro macchiato<b id="num3"></b></span></div></div><div id="sectionView" hidden><div class="row" style="margin:9px 0 4px"><small id="depth"></small><span class="sub">Ocra · lettiera　Bruno · humus　Oro · minerali</span></div><canvas id="profile" width="640" height="78" style="width:100%;image-rendering:pixelated" aria-label="Sezione del terreno"></canvas></div>
+<div class="toolbar" id="tools"></div><div id="read"></div><button hidden id="grass43">Erbacea nel sito</button> <button hidden id="trunk43">Legnosa nel sito</button>
+<div class="box" id="plantTree" hidden><div class="row"><h2>Genealogia vegetale</h2><button id="returnPlant">Torna alla pianta</button></div>
+<div id="nodes" class="toolbar"></div><div id="nodeInfo" class="sub"></div></div>
+<div class="box" id="lineage"><div class="row"><h2>Diario di campo</h2><div class="pair"><button id="leading">Segui la famiglia più numerosa di lepri</button><button id="clearTrack">Libera</button></div></div>
+<div id="bio" class="sub"></div><div id="ancestry" class="toolbar"></div>
+<div id="kin" class="sub"></div></div>
+<div class="box"><div class="row"><h2>Serie temporale</h2><select id="metric" aria-label="Indicatore"><option value="hares">Lepri</option><option value="foxes">Volpi</option><option value="voles">Arvicole</option><option value="caught">Arvicole catturate</option><option value="activeNests">Nidi attivi</option><option value="nestReserve">Scorte totali</option><option value="reserve0">Riserva A</option><option value="reserve1">Riserva B</option><option value="reserve2">Riserva C</option><option value="freight">Nettare in viaggio</option><option value="meanTrip">Distanza media visite</option><option value="westMoist">Umidità ovest</option><option value="eastMoist">Umidità est</option><option value="dryCells">Celle aride</option><option value="snowPack">Neve accumulata</option><option value="seaOut">Deflusso terminale</option><option value="melt">Fusione nivale</option><option value="canopy">Alberi adulti</option><option value="colonists">Nuovi adulti</option><option value="groves">Nuovi boschi isolati</option><option value="youngTrees">Giovani alberi</option><option value="remoteTrees">Adulti lontani</option><option value="treeSeeds">Semi arborei</option><option value="fruitEaten">Frutti mangiati</option><option value="bees">Bombi vivi</option><option value="beeEnergy">Energia media bombi</option><option value="nectar">Scorte nei fiori</option><option value="harvest">Nettare raccolto</option><option value="meanReward">Offerta ereditaria media</option><option value="visits">Visite ai fiori</option><option value="deliveries">Consegne di polline</option><option value="beeSeeds">Semi da bombi</option><option value="farSeeds">Semi da fiori distanti</option><option value="plants">Piante vive</option><option value="tolerance">Tolleranza alla siccità</option><option value="seeds">Semi nel suolo</option><option value="blooms">Piante in fiore</option><option value="germinated">Germinazioni cumulative</option><option value="mineral">Minerali disponibili</option><option value="litter">Lettiera</option><option value="humus">Humus</option><option value="recycled">Minerali riciclati cumulativi</option><option value="carcasses">Apporto cumulativo da carcasse</option><option value="mismatch">Tratti discordanti · quota</option><option value="alleleT">Frequenza allele T</option><option value="heterozygotes">Eterozigoti Tt</option><option value="gap">Divario fra frequenze T</option><option value="westT">Frequenza T a ovest</option><option value="eastT">Frequenza T a est</option><option value="startW">Apertura media ovest</option><option value="startE">Apertura media est</option><option value="meanDuration">Durata media</option><option value="beeBias">Preferenza media bombi</option><option value="hybridSeeds">Semi fra origini pure</option><option value="mixed">Piante di origine mista</option><option value="hybridBorn">Germinazioni da incroci diretti</option><option value="incompatible">Coppie TT × tt fra valli</option><option value="food">Foraggio</option><option value="vigilance">Vigilanza delle lepri</option><option value="families">Famiglie di lepri</option><option value="effective">Famiglie effettive</option><option value="spread">Deviazione standard vigilanza</option><option value="kills">Lepri catturate</option></select></div>
+<canvas id="graph" width="820" height="130"></canvas><div class="row sub"><span id="range"></span><span id="key">Verde · esperimento</span></div></div><div class="box"><div class="row"><h2>Distribuzione dei tratti</h2><select id="trait" aria-label="Tratto"><option>Vigilanza delle lepri</option><option>Fiuto delle volpi</option><option>Tolleranza alla siccità</option></select></div>
+<canvas id="bins" width="820" height="155" style="width:100%"></canvas><div id="sample" class="sub"></div></div></section>
+<aside><div id="atlasBox" class="box" hidden>
+<div class="row"><h2>Atlante</h2><small id="extent"></small></div>
+<canvas id="mini" width="320" height="200" style="width:100%;image-rendering:pixelated;touch-action:none;cursor:crosshair" aria-label="Mappa completa, tocca o trascina per spostare la finestra"></canvas>
+<div class="row"><small id="coords"></small><div class="pair"><button id="minus" aria-label="Riduci">−</button><b id="magnify"></b><button id="plus" aria-label="Ingrandisci">+</button></div></div>
+<div class="sub">Tocca la mappa o trascina il paesaggio con Osserva. Frecce per muoverti, rotella per lo zoom. Lepri in avorio, volpi in arancio.</div>
+<div class="toolbar"><button id="homeMap">Centro</button><button id="seekFox">Trova volpe</button><button id="markMap">Segna luogo</button></div>
+<div class="toolbar" id="bookmarks"></div>
+<div class="sub" id="localStats"></div>
+</div>
+<div class="box" id="ecoSide" hidden>
+<div class="row"><h2>Interventi esterni</h2><small id="eventCount"></small></div>
+<div class="toolbar"><button id="evPreset" title="Aggiungi tre interventi al calendario">Esempio · Lince e siccità</button></div><div id="eventForm">
+<select id="evtype" aria-label="Intervento"></select>
+<div class="evGrid">
+<label><span id="evunit"></span><input type="number" id="evvalue"></label>
+<label>Ambiente<select id="evhabitat"><option value="all">Tutti</option><option value="wood">Bosco</option><option value="grass">Prato</option></select></label>
+</div>
+<div id="evAnimals"><label>Popolazione<select id="evtarget"></select></label></div>
+<div id="evRelease">
+<div class="evGrid" id="evNew"><label>Nome<input id="evname" maxlength="26" value="Lince"></label><label>Ruolo<select id="evk"><option value="1">Predatore</option><option value="0">Erbivoro</option></select></label></div>
+<div class="evGrid"><label>Forma %<input type="number" id="evshape" min="0" max="100" value="28"></label><label>Dieta %<input type="number" id="evdiet" min="0" max="100" value="78"></label><label>Vigilanza / fiuto %<input type="number" id="evgene" min="0" max="100" value="70"></label></div>
+</div>
+<div id="evAges" class="evGrid"><label>Età minima<input type="number" id="evminAge" min="0" max="300" value="0"></label><label>Età massima<input type="number" id="evmaxAge" min="0" max="300" value="300"></label></div>
+<div class="evGrid"><label>Estensione<select id="evarea"><option value="disk">Cerchio</option><option value="rect">Rettangolo</option><option value="all">Intero mondo</option></select></label><label>Copertura %<input type="number" id="evcoverage" min="1" max="100" value="100"></label></div>
+<div id="evCenter"><div class="evGrid"><label>X<input type="number" id="evx" min="0"></label><label>Y<input type="number" id="evy" min="0"></label><label><span id="evradius">Raggio</span><input type="number" min="0" max="480" id="evrx" value="12"></label><label id="evHeight">Semialtezza<input type="number" min="0" max="300" id="evry" value="8"></label></div>
+<div class="sub">Tocca la scena con Osserva per centrare. Raggio zero per una cella.</div></div>
+<details><summary>Quota e campionamento</summary><div class="evGrid"><label>Quota min. m<input type="number" id="evlow" min="0" max="6000" value="0"></label><label>Quota max. m<input type="number" id="evhigh" min="0" max="6000" value="6000"></label><label>Seme locale<input type="number" min="0" max="4294967295" id="evseed" value="73"></label></div></details>
+<div class="evGrid"><label>Fra giorni<input type="number" id="evdelay" min="1" max="10000" value="1"></label><label>Durata (g)<input type="number" id="evduration" min="1" max="1000" value="1"></label><label>Ripetizioni<input type="number" id="evrepeat" min="1" max="100" value="1"></label><label>Intervallo (g)<input type="number" id="evinterval" min="1" max="10000" value="30"></label></div>
+</div>
+<label><input id="evMask" type="checkbox" onchange="updateEvent()"> Evidenzia area</label><div class="sub" id="evPreview"></div>
+<label class="sub"><input type="checkbox" id="autoControl" checked> Crea controllo se manca</label>
+<div class="toolbar"><button class="em" id="evAdd">Programma</button><button id="evRun">+1 giorno</button></div>
+<div id="evNotice" role="status" style="color:#ffcb78;font-size:13px"></div>
+<div id="evList"></div>
+<div class="toolbar"><button id="evSave">Protocollo</button><label class="file">Importa<input id="evOpen" type="file" accept=".json" hidden></label><button id="evLog">Registro CSV</button></div>
+<div class="sub">I valori si applicano ogni giorno della durata. Gli eventi simultanei seguono l’ordine in elenco. L’anteprima esclude acqua e margini protetti.</div>
+</div>
+<div class="box" id="radSide" hidden>
+<div class="row"><h2>Stazioni di campo</h2><small id="radCount"></small></div>
+<div class="sub">Tocca una stazione per raggiungerla. Le ali mostrano la linea dominante.</div>
+<div id="radSites" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:9px 0"></div>
+<div id="radLocal" class="sub"></div>
+<div id="radInputs"></div>
+<details class="sub"><summary>Da una fondatrice a molte linee</summary><p>Le Auree sono insetti immaginari a riproduzione clonale. Ogni cinque giorni il ricambio dipende da risorse, temperatura e disturbi. Una covata può raggiungere una stazione vuota. Più è lontana, meno è probabile l’arrivo.</p><p>Il freddo favorisce le tinte verso il viola e le ali tonde. Il caldo favorisce le tinte calde e le ali affusolate. Il disegno è neutro. Una nuova linea registra una mutazione, anche se il suo aspetto è già comparso altrove. Una stazione può essere ricolonizzata dopo un’estinzione locale.</p></details>
+</div>
+<div class="box" id="archBox" hidden>
+<div class="row"><h2>Farfalle delle isole</h2><small id="generation"></small></div>
+<div class="sub">64 adulti per isola · Tocca un nome per esplorare.</div>
+<div id="isleRows"></div>
+<canvas id="isleGraph" width="560" height="148" style="width:100%;display:block" aria-label="Frequenza dell’allele scuro nelle popolazioni"></canvas>
+<div class="sub" id="neutral"></div>
+<div class="toolbar"><button id="nextGen" class="em">+1 generazione</button><button id="tenGen">+10 gen.</button></div>
+<label class="row" for="flow">Incontri tra isole <output id="flowVal"></output></label>
+<input id="flow" type="range" min="0" max="100">
+<label class="row" for="selection">Selezione termica <output id="selectionVal"></output></label>
+<input id="selection" type="range" min="0" max="95" step="5">
+<div id="signalOptions">
+<label class="row" for="specmutation">Mutazione del segnale <output id="specmutationVal"></output></label>
+<input id="specmutation" type="range" min="0" max="100">
+<label class="row" for="specchoice">Selettività <output id="specchoiceVal"></output></label>
+<input id="specchoice" type="range" min="0" max="100">
+<div class="sub" id="courtReport"></div>
+</div><div class="toolbar"><button id="rejoin">Confronta con 25% di incontri</button><button id="isleCSV">CSV genetico</button><button id="isleReset">Riparti</button></div>
+<details class="sub"><summary>Come leggere le differenze</summary>
+<p>D è l’allele scuro. Le ali sono ambra (dd), viola (Dd) o blu (DD). Sotto 11 °C la selezione favorisce D, sopra 11 °C favorisce d. La temperatura di riferimento usa quota e latitudine più il riscaldamento impostato. A selezione zero resta la deriva.</p>
+<p>H è la quota osservata di eterozigoti su sette marcatori neutri. FST misura la differenziazione fra isole su questi marcatori. Zero indica frequenze uguali. Il trattino indica assenza di variabilità totale.</p>
+<p>Ogni 30 giorni nasce una nuova generazione. La percentuale di incontri regola la probabilità di incontrare un partner esterno. Un rifiuto porta a una nuova scelta locale. Il confronto crea un nuovo controllo allo stato attuale, lo isola e imposta il 25% nella prova. Riparti torna alla separazione dei due rami. Salva prima di sostituire una prova.</p></details>
+</div>
+<div id="surveyPanel" hidden class="box">
+<div class="row"><h2>Osservatorio</h2><small id="habitat"></small></div>
+<div class="toolbar"><button id="surveyMonth">+30 giorni</button><button id="surveyYear">+120</button><button id="surveyReset">Riparti</button></div>
+<p class="row"><b id="snapDay"></b><label><input id="changes" type="checkbox"> Variazioni</label></p>
+<canvas id="archive" width="320" height="200" style="width:100%;image-rendering:pixelated;cursor:crosshair" aria-label="Carta del censimento. Tocca per centrare la vista attuale."></canvas>
+<input type="range" min="0" max="0" value="0" id="snap" aria-label="Data del censimento">
+<div class="sub" id="snapKey"></div>
+<p id="snapInfo"></p>
+<div class="toolbar"><button id="previousSnap">Precedente</button><button id="latestSnap">Ultimo</button><button id="surveyCsv">CSV</button></div>
+<details><summary>Confronta i censimenti</summary><p class="sub">Una carta ogni 30 giorni. L’archivio conserva il giorno zero e le 40 carte più recenti. Tocca una posizione nella carta storica per esplorarla nel presente. La simulazione continua durante la consultazione.</p></details>
+</div>
+<div id="climateBox" class="box" hidden>
+<div class="row"><h2>Spartiacque</h2><select id="layer" aria-label="Carta del continente"><option value="0">Paesaggio</option><option value="8">Altitudine</option><option value="9">Temperatura</option><option value="10">Deflusso</option></select></div>
+<div class="sub" id="climateKey"></div>
+<canvas id="ridge" width="320" height="68" style="width:100%;image-rendering:pixelated" aria-label="Profilo da ovest a est, altezza del terreno e umidità"></canvas>
+<div class="sub" id="ridgeLabel"></div>
+<div class="toolbar"><button id="summit">Vetta</button><button id="outlet">Foce</button><button id="stepDown">A valle</button><button id="dryZone">Zona arida</button></div>
+<p id="climatePair"></p>
+<label class="row" for="wind">Vento<select id="wind"><option value="1">Da ovest →</option><option value="-1">Da est ←</option></select></label>
+<label class="row" for="heat">Variazione termica <output id="heatVal"></output></label>
+<input id="heat" type="range" min="-8" max="8">
+<div class="toolbar"><button id="climateMonth">+30 giorni</button><button id="climateReset">Riparti</button></div>
+<p class="sub" id="waterBudget"></p>
+</div>
+<div id="forestBox" class="box" hidden>
+<div class="row"><h2>Il viaggio dei semi</h2><small id="forestDay"></small></div>
+<p id="forestCounts"></p>
+<canvas id="succession" width="360" height="90" style="width:100%" aria-label="Nuovi alberi adulti nel tempo, verde esperimento e arancio controllo"></canvas>
+<div id="forestPair" class="sub"></div>
+<p id="groveCount"></p>
+<div class="toolbar"><button id="ripe">Frutti maturi</button><button id="forestYear">+120 giorni</button><button id="forestFive">+600</button><button id="forestReset">Riparti</button></div>
+<p><label><input id="disperse" type="checkbox"> Deposita alla fine del volo</label></p>
+<label class="row" for="delay">Durata del trasporto <output id="delayVal"></output></label>
+<input id="delay" type="range" min="1" max="14">
+<label class="row" for="threshold">Umidità per germinare <output id="thresholdVal"></output></label>
+<input id="threshold" type="range" min="0" max="100">
+<p class="sub"><span id="forestRule">Nel controllo ogni seme cade vicino alla madre. </span>In Flora il verde scuro indica gli alberi iniziali, il verde chiaro quelli locali e l’ambra quelli nati ad almeno quattro celle dalla madre.</p>
+<div class="toolbar"><button id="traceSeed">Segui un albero lontano</button><button id="forestCSV">CSV semi</button></div>
+<p id="routeInfo" class="sub"></p>
+</div>
+<div id="nestBox" class="box" hidden>
+<div class="row"><h2>Le tre colonie</h2><small id="nestDay"></small></div>
+<div class="toolbar" id="homes"></div>
+<canvas id="cutaway" width="176" height="88" style="width:100%;image-rendering:pixelated" aria-label="Sezione del nido selezionato con operaie presenti e vasi di nettare"></canvas>
+<div id="nestInfo"></div>
+<p class="sub" id="nestBudget"></p>
+<div class="toolbar"><button id="hMonth">+30 giorni</button><button id="hYear">Fine anno</button><button id="hReset">Riparti</button></div>
+<p id="nestCompare"></p>
+<label class="row" for="radius">Raggio di raccolta <output id="radiusVal"></output></label>
+<input id="radius" type="range" min="1" max="12">
+<label class="row" for="winter">Consumo invernale per nido <output id="winterVal"></output></label>
+<input id="winter" type="range" min="0" max="6">
+<label><input id="exclusive" type="checkbox"> Fiori riservati al nido più vicino</label>
+<p class="sub">In Voli il tratteggio delimita il territorio selezionato. Rientro dal giorno 53, inverno dal 65. Ogni 24 unità rimaste al giorno 119 nasce un’operaia, fino a otto per nido.</p>
+<button id="hView">Mostra territori</button>
+</div>
+<div id="nectarBox" class="box" hidden>
+<div class="row"><h2>Il prezzo del nettare</h2><small id="nectarDay"></small></div>
+<p id="nCompare"></p>
+<div id="soloBees"><canvas id="honey" width="176" height="43" style="width:100%;image-rendering:pixelated" aria-label="Riserve individuali dei bombi, fino a 24 individui"></canvas>
+<div class="sub">Una cella per bombo · 42 unità per discendente al giorno 65. Il bordo indica la preferenza cromatica.</div>
+</div><p id="nLedger"></p>
+<div class="toolbar"><button id="nMonth">+30 giorni</button><button id="nYear">Fine anno</button><button id="nReset">Riparti</button></div>
+<p><label><input id="nCarry" type="checkbox"> Trasporta polline</label></p>
+<label class="row" for="supply">Produzione di nettare <output id="supplyVal"></output></label>
+<input id="supply" type="range" min="0" max="200" step="5">
+<label class="row" for="local">Ricorso al polline locale <output id="localVal"></output></label>
+<input id="local" type="range" min="0" max="100">
+<label><input id="empty" type="checkbox"> Visita anche i fiori vuoti</label>
+<div id="nRestart"><p class="sub">Le modifiche valgono per il solo esperimento. Per cambiare la produzione iniziale in entrambi i mondi, riavvia la coppia.</p>
+<div class="toolbar"><button id="rich">Riavvia al 100%</button><button id="poor">Riavvia al 25%</button></div></div>
+</div>
+<div class="box" id="pheno" hidden>
+<h2 id="seasonTitle">Due primavere</h2>
+<div class="sub" id="regime"></div>
+<p id="precoci"></p>
+<div class="row"><b style="color:#ffcb78">Origine ovest</b><b style="color:#83dafa">Origine est</b></div>
+<canvas id="calendar" width="360" height="84" style="width:100%;image-rendering:pixelated" aria-label="Fiori per giorno delle due origini pure, ovest sopra ed est sotto"></canvas>
+<div class="sub" id="period"></div>
+<p id="comparison"></p>
+<div class="toolbar"><button id="seasonYear">+120 giorni</button><button id="seasonReset">Riparti</button></div>
+<p><label><input type="checkbox" id="sync"> Sincronizza anche l’esperimento</label></p>
+<div id="evoControls" hidden>
+<canvas id="evoPlot" width="370" height="90" style="width:100%;image-rendering:pixelated" aria-label="Distribuzione delle date e delle durate ereditarie per valle"></canvas>
+<div class="sub">Apertura da 0 a 36 → · Durata da 14 a 28 ↑<br>Ambra a ovest, azzurro a est. La luminosità cresce con il numero di piante.</div>
+<p id="beeTrend"></p>
+<label class="row" for="drift">Mutazione per tratto <output id="driftVal"></output></label>
+<input id="drift" type="range" min="0" max="100">
+<label><input id="preference" type="checkbox"> Preferenze cromatiche dei bombi</label>
+<p class="sub">Le modifiche valgono dal prossimo giorno nel solo esperimento. La sincronizzazione centra i fiori sul giorno 32 conservando le durate.</p>
+</div>
+<div class="sub" id="fixedSeason">Fioriture di 32 giorni. Precoci dal giorno 0, tardive dal 32. La sincronizzazione anticipa o ritarda l’apertura al giorno 16 e conserva il carattere ereditato.</div>
+<div id="restartIsolation"><p>Ripeti l’isolamento con stagioni favorevoli</p>
+<div class="toolbar"><button id="opposite">Opposte</button><button id="equal">Entrambe precoci</button></div></div>
+</div>
+<div class="box" id="contact" hidden>
+<h2>Le due valli</h2>
+<div class="sub">Ovest in ambra · Est in azzurro · Discendenza mista in rosa. La barriera ferma semi e polline. Gli animali possono attraversarla.</div>
+<p id="valleys"></p>
+<label class="row" for="west">Pioggia ovest rispetto a est <output id="westVal"></output></label>
+<input id="west" type="range" min="0" max="150">
+<div class="toolbar"><button id="barrier"></button><button id="contactYear">+120 giorni</button><button id="contactReset">Riparti</button></div>
+<label><input type="checkbox" id="filterCross"> Impedisci TT × tt</label>
+<p id="plantFlow" class="sub"></p>
+<div class="toolbar"><button id="findMix">Trova un discendente misto</button><button id="treeCSV">CSV genealogia</button></div>
+<div class="sub">Seleziona una pianta con Osserva per risalire ai genitori. La quota est è la media genealogica dei genitori.</div>
+</div><div class="box" id="mendel" hidden><h2>Due geni sullo stesso cromosoma</h2>
+<div class="sub">T dà tolleranza alta e petali dorati. C dà macchie scure. Basta una copia di ciascun allele. Sono discordanti i fiori viola macchiati e quelli dorati uniformi.</div>
+<div class="row"><label for="cross">Ricombinazione</label><output id="crossVal"></output></div><input id="cross" type="range" min="0" max="50">
+<div id="liveGenes" class="sub"></div>
+<div class="toolbar"><button id="genMonth">+30 giorni</button><button id="genYear">+120 giorni</button><button id="genReset">Riparti</button></div>
+<h2>Incrocio previsto</h2><div class="pair"><select id="mother" aria-label="Pianta ricevente"></select> × <select id="father" aria-label="Donatore di polline"></select></div>
+<table id="punnett" aria-label="Probabilità degli incroci tra gameti"></table><div id="prediction" class="sub"></div>
+<div class="sub">Ogni casella combina due gameti. ● indica i petali macchiati. La previsione precede germinazione e selezione.</div>
+<div class="toolbar"><button id="brushGene">Pianta il primo genotipo</button><button id="exportGenes">CSV piante</button></div></div><div class="box"><h2>Ciclo dei nutrienti</h2>
+<div id="soilStats" class="sub"></div>
+<div class="toolbar"><button id="activate">Attiva suolo</button><button id="halt">Ferma riciclo</button><button id="resume">Riciclo pieno</button></div>
+<label for="decay" class="row">Decomposizione <output id="decayVal"></output></label><input id="decay" type="range" min="0" max="100">
+<div class="sub" id="soilCompare"></div>
+</div>
+<div class="box"><div class="row"><h2>Volo dei bombi</h2><small id="swarm"></small></div>
+<div class="toolbar"><button id="six">6 bombi</button><button id="many">24 bombi</button><button id="none">Ritira</button></div>
+<label><input id="carry" type="checkbox" checked> Trasporta polline tra fiori</label>
+<p class="sub" id="visits"></p><div class="sub">In vista Voli, le scie azzurre mostrano gli ultimi sei passi. L’oro diventa più chiaro con le visite. I punti viola sono fiori aperti.</div></div>
+<div class="box"><h2>Prato in fiore</h2>
+<div id="floraStats" class="sub"></div>
+<div class="toolbar"><button id="sow">Pianta varietà miste</button><button id="noPollen">Ferma il polline</button><button id="lowRain">Pioggia al 55%</button></div>
+<div class="sub">Oro · tolleranza alta, meno semi. Viola · tolleranza bassa, più semi. Nella vista Flora il punto bianco indica un seme nel suolo. Usa Osserva per leggere il tratto.</div></div>
+<div class="box"><h2>Ambiente e selezione</h2><div class="toolbar"><button class="em" id="colonize">Introduci colonie</button></div><label><input id="huntVoles" type="checkbox" checked> Le volpi cacciano le arvicole</label><p class="sub" id="balance"></p><p class="sub">Le arvicole competono per il pascolo e alimentano le volpi. Ogni tana ospita fino a otto individui. In vista Colonie, il giallo indica la massima densità.</p><div id="controls"></div><div class="toolbar"><button id="dry">Siccità</button><button id="wet">Piogge intense</button><button id="exclude">Rimuovi volpi</button><button id="fruit">Frutti al 100%</button><button id="normal">Valori iniziali</button></div><div id="note" role="status"></div></div>
+<div class="box"><h2>Esperimento appaiato</h2><div class="sub">Crea un controllo prima di intervenire. Il controllo prosegue con lo stesso meteo e i parametri attuali.</div><div class="toolbar"><button id="fork" class="em">Crea controllo</button><button id="rewind" disabled>Riparti</button></div><div class="toolbar"><button id="ten">+10 giorni</button><button id="month">+30 giorni</button><button id="year">+120 giorni</button><button id="years">+600 giorni</button></div><div id="compare"></div><div class="toolbar"><button id="csv">Esporta CSV</button><button id="save">Salva prova</button><label class="file">Apri<input id="open" type="file" accept=".json" hidden></label></div></div>
+<div class="box"><div class="row"><h2>Genealogie</h2><small id="families"></small></div>
+<div class="sub" id="diversity"></div><div class="toolbar"><button id="bottle">Collo di bottiglia</button><button id="pedigree">CSV individui</button></div>
+<div class="sub">Rimuove il 75% delle lepri, arrotondato per difetto. Crea prima un controllo per confrontare il recupero.</div></div>
+<div class="box"><h2>Nuovo mondo</h2><div class="pair"><select id="map" aria-label="Territorio"><option>Meandri</option><option>Due laghi</option><option>Estuario</option></select><label>Seme <input type="number" id="seed" min="0" max="4294967295" value="1789"></label><select aria-label="Dimensioni del nuovo mondo" id="scale"><option value="1">40 × 25</option><option value="2">80 × 50</option><option value="4">160 × 100</option><option value="6">240 × 150</option><option value="8">320 × 200</option><option value="10">400 × 250</option><option value="12">480 × 300</option></select><button id="new">Genera</button><button id="bioDemo21">Editor delle specie</button><button id="ecoDemo">Coevoluzione</button><button id="radDemo">Radiazione · Continente</button><button id="archDemo">Arcipelago evolutivo</button><button id="surveyDemo">Osservatorio · Terraferma</button><button id="geoDemo">Continente · Spartiacque</button><button id="wideDemo">Atlante popolato</button><button id="forestDemo">Scenario · Il viaggio dei semi</button><button id="hDemo">Scenario · Le tre colonie</button><button id="nDemo">Scenario · Il prezzo del nettare</button><button id="evoDemo">Scenario · Calendari in evoluzione</button><button id="seasonDemo">Scenario · Due primavere</button><button id="contactDemo">Scenario · Le due valli</button><button id="genDemo">Scenario · Eredità</button><button id="soilDemo">Scenario · Suolo vivo</button><button id="islands">Scenario · Fiori isolati</button><button id="meadow">Scenario · Prato in fiore</button><button id="river">Scenario · Tre specie</button><button id="random">Seme casuale</button></div><p class="sub">Genera e Scenario sostituiscono la prova corrente. Salvala prima se vuoi conservarla.</p>
+<details><summary>Come leggere il modello</summary><p class="sub">Un giorno equivale a un turno. Le lepri scelgono il pascolo evitando le volpi. La vigilanza ereditaria migliora la fuga e costa energia. Le volpi seguono le prede. Il bosco riduce il successo della caccia e rallenta la crescita dell’erba. La mutazione interviene alla nascita. Con i frutti attivi, le volpi cercano anche il bosco e consumano parte della risorsa vegetale fino a 24 unità di energia. Per riprodursi devono superare 38. Un anno dura 120 giorni. L’acqua non è attraversabile. Gli interventi sul terreno coprono fino a 9 celle. Il fuoco blocca la crescita per 18 giorni.</p><p class="sub">Quantità in unità interne. Modello didattico originale, privo di calibrazione sul campo. La serie mostra fino a 180 giorni, il CSV comprende l’intera prova.</p></details></div>
+<div class="box"><h2>Repliche su 30 semi</h2><p class="sub">Prove su 40 × 25 indipendenti dalla partita, con il territorio selezionato e i valori iniziali. Semi da 1 a 30. Intervento al giorno 30, osservazione per 120 giorni.</p>
+<select id="protocol" aria-label="Protocollo"><option value="imbuto">Collo di bottiglia</option><option selected value="siccita">Pioggia al 35%</option><option value="senza_volpi">Esclusione delle volpi</option><option value="caccia">Caccia al 60%</option><option value="senza_mutazioni">Mutazione allo 0%</option></select>
+<div class="toolbar"><button id="runBatch">Esegui</button><button id="downloadBatch" disabled>CSV repliche</button></div><div class="sub" id="outcome" role="status"></div></div></aside></div></main>
+<button id="toast40" hidden aria-live="polite"></button>
+<dialog id="museum40" aria-labelledby="galleryTitle40"><div class="row"><h2 id="galleryTitle40">Gabinetto delle scoperte</h2><button id="close40">Chiudi ×</button></div><div class="row"><div id="total40"></div><div class="pair"><select id="theme40" aria-label="Categoria"><option>Tutte le categorie</option></select><label><input id="unlocked40" type="checkbox"> Solo sbloccati</label></div></div><progress id="progress40" max="64"></progress><div id="gallery40"></div></dialog>
+<script id="engine45">
+__MODEL__
+/* END_MODEL_45 */
+__ART__
+__BATCH__
+__ATLAS__
+__MEDALS__
+__APP__
+</script></body></html>

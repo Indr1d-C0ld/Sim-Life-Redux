@@ -1,0 +1,16 @@
+seme,ambiente,inizio,durata,fattore,base,prova,coppia,delta_animali,delta_piante,delta_genotipi,delta_aree,delta_fossili,verdetto
+6,ridge,18,18,attack,26,0,1,94,0,0,1,-6,Direzione prevista
+6,ridge,18,18,bees43,24,0,1,0,0,0,0,0,Parità finale
+6,ridge,18,18,mutation43,12,35,1,0,0,27,0,0,Direzione prevista
+6,ridge,18,18,rain,100,35,1,4,0,0,-9,-1,Direzione prevista
+6,ridge,18,18,deposit37,true,false,1,0,0,0,0,-16,Direzione prevista
+3,coast,18,6,attack,26,0,1,34,0,0,-4,0,Direzione prevista
+3,coast,18,6,bees43,24,0,1,0,0,0,0,0,Parità finale
+3,coast,18,6,mutation43,12,35,1,0,0,14,0,0,Direzione prevista
+3,coast,18,6,rain,100,35,1,10,-4,0,-1,0,Direzione prevista
+3,coast,18,6,deposit37,true,false,1,0,0,0,0,-2,Direzione prevista
+9,isles,18,6,attack,26,0,1,49,0,0,8,0,Direzione prevista
+9,isles,18,6,bees43,24,0,1,0,0,0,0,0,Parità finale
+9,isles,18,6,mutation43,12,35,1,0,0,4,0,0,Direzione prevista
+9,isles,18,6,rain,100,35,1,1,0,0,11,-2,Direzione opposta
+9,isles,18,6,deposit37,true,false,1,0,0,0,0,-3,Direzione prevista

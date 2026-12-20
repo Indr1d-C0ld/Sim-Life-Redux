@@ -1,0 +1,12 @@
+const {guideWorld,forecast45,advance}=require('../src/modello')
+const assert=require('node:assert/strict')
+const world=guideWorld(6,1,4)
+while(world.t<18)advance(world)
+const t=world.natural.papers.at(-1),code=t.report.code
+assert.equal(code,'V2')
+assert.equal(t.plan.key,'bees43')
+assert.equal(t.days,30)
+const {runs,verdict,mean}=forecast45({world,code,plan:t.plan,days:t.days,reps:3})
+console.log('giorno,coppia,stato_casuale,bombi_24,bombi_0,differenza')
+runs.forEach((r,j)=>r.series.forEach(([a,b],d)=>console.log([18+d,j+1,r.rng,a,b,b-a].join(','))))
+console.error(verdict,mean,runs.map(r=>r.series.at(-1)))

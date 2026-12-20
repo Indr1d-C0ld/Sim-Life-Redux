@@ -1,0 +1,10 @@
+inizio,fine,ramo,evento,prima,dopo
+12,18,V4,Espansione,241,345
+12,18,V2,Espansione,750,1071
+18,24,V8,Prima osservazione,0,2
+18,24,V4,Espansione,345,451
+18,24,V2,Espansione,1071,1366
+24,30,V9,Prima osservazione,0,1
+24,30,V11,Prima osservazione,0,1
+24,30,V12,Prima osservazione,0,1
+24,30,V10,Prima osservazione,0,5

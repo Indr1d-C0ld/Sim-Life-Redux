@@ -1,0 +1,157 @@
+{
+  "format": "ecotono21",
+  "catalog": [
+    {
+      "name": "Lepre",
+      "k": 0
+    },
+    {
+      "name": "Volpe",
+      "k": 1
+    },
+    {
+      "name": "Silvano",
+      "k": 0
+    },
+    {
+      "name": "Vespera",
+      "k": 1
+    }
+  ],
+  "bodies": [
+    {
+      "body": 0,
+      "head": 0,
+      "ears": 1,
+      "feet": 1,
+      "tail": 0,
+      "back": 0,
+      "coat": 0,
+      "pigment": 7,
+      "accent": 5,
+      "mass": 90,
+      "burn": 100,
+      "sight": 55,
+      "pace": 100,
+      "social": 0,
+      "woods": 50,
+      "maturity": 14,
+      "life": 115,
+      "litter": 1,
+      "gene": 50,
+      "shape": 50,
+      "diet": 50
+    },
+    {
+      "body": 0,
+      "head": 1,
+      "ears": 2,
+      "feet": 1,
+      "tail": 1,
+      "back": 0,
+      "coat": 0,
+      "pigment": 6,
+      "accent": 2,
+      "mass": 108,
+      "burn": 100,
+      "sight": 55,
+      "pace": 100,
+      "social": 0,
+      "woods": 50,
+      "maturity": 34,
+      "life": 220,
+      "litter": 1,
+      "gene": 50,
+      "shape": 50,
+      "diet": 50
+    },
+    {
+      "body": 1,
+      "head": 2,
+      "ears": 3,
+      "feet": 2,
+      "tail": 3,
+      "back": 1,
+      "coat": 1,
+      "pigment": 14,
+      "accent": 12,
+      "mass": 116,
+      "burn": 86,
+      "sight": 70,
+      "pace": 84,
+      "social": 28,
+      "woods": 68,
+      "maturity": 14,
+      "life": 115,
+      "litter": 1,
+      "gene": 50,
+      "shape": 46,
+      "diet": 55
+    },
+    {
+      "body": 0,
+      "head": 3,
+      "ears": 2,
+      "feet": 2,
+      "tail": 2,
+      "back": 3,
+      "coat": 2,
+      "pigment": 9,
+      "accent": 5,
+      "mass": 128,
+      "burn": 85,
+      "sight": 95,
+      "pace": 95,
+      "social": -20,
+      "woods": 72,
+      "maturity": 34,
+      "life": 220,
+      "litter": 1,
+      "gene": 50,
+      "shape": 62,
+      "diet": 88
+    }
+  ],
+  "links": [
+    [
+      100,
+      100,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      95,
+      100,
+      0,
+      60,
+      0
+    ],
+    [
+      45,
+      85,
+      100,
+      35,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      35,
+      80,
+      40,
+      100,
+      0
+    ]
+  ]
+}

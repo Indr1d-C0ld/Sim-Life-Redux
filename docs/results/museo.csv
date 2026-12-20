@@ -1,0 +1,13 @@
+seme,ambiente,evento,specie,nome,primo,ultimo,picco,giorno_picco,scomparsa,fossili
+6,ridge,0,0,Saltoropsis varius,0,48,784,14,,61
+6,ridge,0,1,Silvavella argenteus,0,48,103,45,,0
+6,ridge,100,0,Saltoropsis varius,0,24,784,14,25,636
+6,ridge,100,1,Silvavella argenteus,0,24,98,22,25,84
+3,coast,0,0,Sylvaniscus longipes,0,48,782,13,,61
+3,coast,0,1,Ferravopsis borealis,0,48,101,43,,0
+3,coast,100,0,Sylvaniscus longipes,0,24,782,13,25,617
+3,coast,100,1,Ferravopsis borealis,0,24,97,23,25,73
+9,isles,0,0,Saltoropsis rubescens,0,48,704,0,,109
+9,isles,0,1,Silvavella umbratilis,0,48,115,41,,1
+9,isles,100,0,Saltoropsis rubescens,0,24,704,0,25,514
+9,isles,100,1,Silvavella umbratilis,0,24,105,23,25,93
