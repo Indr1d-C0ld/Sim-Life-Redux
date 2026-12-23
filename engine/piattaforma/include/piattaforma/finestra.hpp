@@ -18,6 +18,7 @@ class Finestra {
   Finestra& operator=(const Finestra&) = delete;
   void presenta(const gra::Tela& t, const gra::Tavolozza& p);
   void schermo_intero(bool si);
+  void scrittura(bool si);                         // le lettere arrivano come testo, con gli accenti
   bool intero() const { return intero_; }
   void cambia_nitidezza() { nitida_ = !nitida_; }
   bool nitida() const { return nitida_; }

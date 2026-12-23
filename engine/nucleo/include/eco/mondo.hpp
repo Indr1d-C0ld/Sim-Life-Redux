@@ -5,6 +5,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -36,7 +37,7 @@ struct Caso {
   bool prova(float p) { return uno() < p; }
   float normale() { float q = 0; for (int i = 0; i < 6; ++i) q += uno(); return (q - 3.0f) * 1.41421356f; }
 };
-enum class Uso : std::uint32_t { Clima = 1, Suolo, Alberi, Semi, Fiori, Bombi, Arvicole, Mente, Passo, Caccia, Nascita, Genoma, Morbo, Societa, Lavoro, Cultura, Lingua, Tecnica, Scambio, Fuoco, Evento, Fondazione, Fossili, Nomi, Raccolto };
+enum class Uso : std::uint32_t { Clima = 1, Suolo, Alberi, Semi, Fiori, Bombi, Arvicole, Mente, Passo, Caccia, Nascita, Genoma, Morbo, Societa, Lavoro, Cultura, Lingua, Tecnica, Scambio, Fuoco, Evento, Fondazione, Fossili, Nomi, Raccolto, Geologia, Strati, Voci };
 
 // un valore per cella, su heap: copiare un mondo resta una semplice assegnazione
 template <class T> struct Campo {
@@ -59,8 +60,10 @@ struct Fiore {                       // pianta erbacea diploide, un individuo pe
   std::uint16_t eta = 0, gen = 0;
   std::uint8_t cromo[2] = {0, 0};    // aplotipi: bit 0-1 colore, 2 macchie, 3 tolleranza | 4-5 calendario, 6-7 nettare
   float salute = 0;
+  std::uint32_t id = 0, madre = 0, padre = 0;      // dalla 49: chi è, chi l'ha portata, chi ha dato il polline
+  std::uint16_t ramo = 0, riserva_ = 0;            // ramo dell'erbario
 };
-struct SemeFiore { std::uint8_t vivo = 0, attesa = 0; std::uint8_t cromo[2] = {0, 0}; std::uint16_t gen = 0; };
+struct SemeFiore { std::uint8_t vivo = 0, attesa = 0; std::uint8_t cromo[2] = {0, 0}; std::uint16_t gen = 0; std::uint32_t madre = 0, padre = 0; };
 
 struct Clima {
   float temperatura = 12, pioggia = 0, vento = 0.3f, direzione = 0;
@@ -108,6 +111,11 @@ extern const char* const NOME_COSTUME[NTRATTI];
 constexpr int NPAROLE = 6;                 // significati nominati da ogni parlante
 extern const char* const NOME_SIGNIFICATO[NPAROLE];
 constexpr int NLEGAMI = 6;
+// Voci degli animali selvatici: tre timbri senza significato fissato, tre contesti. Ognuno impara la sua corrispondenza.
+constexpr int NCONTESTI = 3, NTIMBRI = 3, NCREDITI = 4;
+enum Contesto : std::uint8_t { PERICOLO, BISOGNO, CIBO };
+extern const char* const NOME_CONTESTO[NCONTESTI];
+extern const char* const NOME_TIMBRO[NTIMBRI];
 
 struct Legame { std::uint32_t id = 0; float forza = 0; };
 
@@ -139,6 +147,14 @@ struct Animale {
   Legame legame[NLEGAMI];
   std::int16_t bersaglio = -1;            // cella di lavoro del giorno, per il disegno
   float donato = 0, ricevuto = 0;
+  // dalla versione 49: voci, crescita, luogo di nascita
+  float sviluppo = 0;                     // 0 neonato, 1 adulto: con la legge «Crescita dal cibo» dipende da quanto ha mangiato
+  std::uint32_t noto_a[NCREDITI] = {};    // di chi si ricorda i richiami…
+  std::uint8_t credito[NCREDITI] = {};    // …e quanto gli crede, in centesimi
+  std::uint8_t voce[NCONTESTI][NTIMBRI] = {};      // quanto un timbro richiama un contesto
+  std::uint8_t spavento = 0, natale = 0, aiuti = 0;      // pericoli vissuti; terra in cui è nato; volte che ha soccorso
+  std::int16_t culla = 0;                 // cella di nascita
+  std::uint16_t sviato = 0, mentito = 0;  // falsi allarmi creduti e lanciati
 };
 
 // ---------------------------------------------------------------- villaggi
@@ -148,15 +164,17 @@ extern const SchedaTecnica TECNICHE[NTECNICHE];
 
 enum class Opera : std::uint8_t { Casa, Granaio, Campo, Pozzo, Arnia, Officina, Menhir, Mercato, Archivio, Mulino, Tomba, N };
 extern const char* const NOME_OPERA[int(Opera::N)];
-struct Edificio {
+struct Edificio {                         // i vuoti fra i campi sono scritti: due salvataggi dello stesso mondo sono uguali byte per byte
   Opera tipo = Opera::Casa;
+  std::uint8_t vuoto_a = 0;
   std::int16_t cella = 0, villaggio = 0;
   std::int16_t nato = 0;
   float integro = 1;                      // sotto zero diventa rudere
-  std::uint8_t rudere = 0, variante = 0;
+  std::uint8_t rudere = 0, variante = 0, vuoto_b[2] = {};
   float crescita = 0;                     // campi: 0-1; arnie: miele
-  std::uint8_t resa = 128, arido = 128;   // carattere delle sementi, selezionato dal raccolto
+  std::uint8_t resa = 128, arido = 128, vuoto_c[2] = {};   // carattere delle sementi, selezionato dal raccolto
 };
+static_assert(sizeof(Edificio) == 24);
 
 struct Villaggio {
   std::string nome;
@@ -174,7 +192,7 @@ struct Villaggio {
   std::uint32_t noto = 0;                 // tecniche disponibili oggi
   std::uint32_t perse = 0;                // tecniche dimenticate
 };
-struct Rapporto { float fiducia = 0; std::int16_t scambi = 0, liti = 0, ultimo = 0; std::uint8_t patto = 0; };
+struct Rapporto { float fiducia = 0; std::int16_t scambi = 0, liti = 0, ultimo = 0; std::uint8_t patto = 0, vuoto_ = 0; };
 
 struct Carovana {
   std::int16_t da = 0, a = 0, partita = 0;
@@ -185,11 +203,64 @@ struct Carovana {
   float punto = 0, prima = 0;             // posizione lungo la via, oggi e ieri
 };
 
-struct Bombo { std::int16_t cella = 0, nido = 0; std::int16_t orma[PASSI + 1] = {}; std::uint8_t polline = 0, carico = 0, col = 0, ha = 0; std::uint32_t id = 0; };
-struct Nido { std::int16_t cella = 0; float miele = 0; std::uint8_t vivo = 1; std::int16_t arnia = -1; };
+struct Bombo { std::int16_t cella = 0, nido = 0; std::int16_t orma[PASSI + 1] = {}; std::uint8_t polline = 0, carico = 0, col = 0, ha = 0; std::uint32_t id = 0, donatore = 0; };
+struct Nido { std::int16_t cella = 0, vuoto_a = 0; float miele = 0; std::uint8_t vivo = 1, vuoto_b = 0; std::int16_t arnia = -1; };      // i vuoti sono dichiarati: così un salvataggio è riproducibile byte per byte
+
+// ---------------------------------------------------------------- memoria della terra
+constexpr int LATO = 10, SL = L / LATO, SA = A / LATO, NSETTORI = SL * SA;      // settori di 10 × 10 celle
+inline int settore(int i) { return cx(i) / LATO + cy(i) / LATO * SL; }
+enum class Roccia : std::uint8_t { Sabbia, Limo, Argilla, Torba, Calcare, Cenere, N };
+extern const char* const NOME_ROCCIA[int(Roccia::N)];
+struct Strato { std::int32_t dal = 0, al = 0; Roccia tipo = Roccia::Limo; std::uint8_t umido = 0; std::uint16_t spesso = 0; };      // spesso: decimi di millimetro
+constexpr int NSTRATI = 24;
+struct Colonna { Strato s[NSTRATI]; std::int32_t n = 0; };                       // dal più antico al più recente
+
+struct Resto {                       // ciò che resta di un corpo: esposto, sepolto, fossile
+  std::uint32_t id = 0;
+  std::int32_t morto = 0, sepolto = -1, fossile = -1;
+  std::int16_t cella = 0, specie = 0, eta = 0;
+  std::uint8_t causa = 0, femmina = 0, stato = 0, qualita = 0, civile = 0, sviluppo = 0;
+  Genoma g;
+};
+struct Esemplare { std::uint32_t id = 0; std::int32_t giorno = -1; std::int16_t specie = 0, cella = 0, eta = 0; std::uint8_t femmina = 0, civile = 0; Genoma g; };      // il primo e l'ultimo di ogni ramo
+
+struct Placca { float x = 0, y = 0, vx = 0, vy = 0; };                           // centro e moto, in celle e celle l'anno
+struct Geologia { float mare = .235f, calore = 0, gelo = 0; std::int32_t moti = 0, eruzioni = 0, ultima = -1; };
+struct Epoca { const char* nome; float calore, mare, gelo; };
+extern const Epoca EPOCHE[4];
+constexpr int GIORNI_EPOCA = 240;    // due anni per fase, otto per l'intero ciclo
+
+enum class Manto : std::uint8_t { Mare, Lago, Fiume, Rupe, Neve, Nudo, Prato, Quercia, Pino, Betulla, Salice, Giovane, Campo, Villaggio, Cenere, N };
+extern const char* const NOME_MANTO[int(Manto::N)];
+
+struct Passaggio { enum Tipo : std::uint8_t { Ponte, Distacco, Traversata, Contatto } tipo = Ponte; std::uint8_t a = 0, b = 0, vuoto_ = 0; std::int16_t cella = -1, specie = -1; std::int32_t giorno = 0; };
+std::string nome_terra(std::uint32_t seme, int terra);
+
+// ---------------------------------------------------------------- erbario
+struct Pianta { std::uint32_t id = 0, madre = 0, padre = 0; std::int32_t nata = 0, morta = -1; std::int16_t cella = 0; std::uint16_t ramo = 0; std::uint8_t cromo[2] = {0, 0}; std::uint16_t gen = 0; };
+struct Ramo {
+  std::uint16_t madre = 0;           // indice del ramo d'origine + 1, 0 se fondatore
+  std::uint8_t forma = 0, cromo[2] = {0, 0}, genere = 0;
+  std::int32_t nato = 0, estinto = -1, vive = 0, massimo = 0, nate = 0;
+  std::uint32_t tipo = 0;            // l'esemplare su cui è descritto
+  std::int16_t cella = 0;
+  char nome[34] = {};
+};
+
+// ---------------------------------------------------------------- chi incontra chi
+enum class Legami : std::uint8_t { Preda, Erba, Germogli, Frutti, Fiori, Visita, Polline, Carogna, Soccorso, Contagio, N };
+extern const char* const NOME_RELAZIONE[int(Legami::N)];
+struct Relazione { std::int16_t a = -1, b = -1; Legami tipo = Legami::Preda; std::uint8_t piena = 0, vuoto_[2] = {}; std::int32_t n = 0, prima = 0, ultima = 0; };
+
+// ---------------------------------------------------------------- istituto
+constexpr int NATURALISTI = 5;
+struct Naturalista { const char* nome; const char* cognome; const char* materia; const char* misura; const char* motto; };
+extern const Naturalista ISTITUTO[NATURALISTI];
+struct Scritto { int giorno = 0; std::uint8_t autore = 0, campagna = 0; std::string titolo, testo; };
+struct Volume { std::shared_ptr<const Scritto> scritto; std::uint8_t preferito = 0; std::string nota; };
 
 // ---------------------------------------------------------------- cronaca e misure
-enum class Fatto : std::uint8_t { Mondo, Nascita, Morte, Estinzione, Specie, Villaggio, Rovina, Tecnica, Perdita, Patto, Lite, Scambio, Morbo, Clima, Fuoco, Capo, Scoperta, Lingua, Intervento, N };
+enum class Fatto : std::uint8_t { Mondo, Nascita, Morte, Estinzione, Specie, Villaggio, Rovina, Tecnica, Perdita, Patto, Lite, Scambio, Morbo, Clima, Fuoco, Capo, Scoperta, Lingua, Intervento, Terra, Ramo, Istituto, N };
 struct Evento { int giorno = 0; Fatto tipo = Fatto::Mondo; std::int16_t cella = -1; std::string testo; };
 
 struct Campione {                         // una riga di statistiche al giorno
@@ -201,6 +272,18 @@ struct Campione {                         // una riga di statistiche al giorno
   float scorte = 0, gini = 0, diversita = 0, eterozigosi = 0, diversita_culturale = 0, omofilia = 0, distanza_lingue = 0, fiducia = 0, cooperazione = 0, specializzazione = 0;
   std::array<std::int16_t, 12> per_specie{};       // le prime dodici del catalogo
   std::array<std::int16_t, 6> per_piano{};         // lepri, caprioli, cinghiali, volpi, lupi, castori con tutti i loro rami
+  // dalla versione 49
+  int gridi = 0, falsi = 0, sviati = 0, aiuti = 0;
+  int fossili = 0, rami = 0, genotipi = 0, terre = 0, viaggiatori = 0, miste = 0;
+  float mare = 0, ghiaccio = 0, intesa = 0;        // intesa: quanto i vicini danno lo stesso senso allo stesso timbro
+};
+
+// Rilievo: la fotografia di un giorno. È immutabile e le copie del mondo la condividono.
+struct Presenza { std::int16_t cella = 0, chi = 0; };
+struct Rilievo {
+  Campione misure; Geologia geo; std::uint8_t epoca = 0;
+  std::vector<std::uint8_t> quota, manto, placca, massa;      // uno per cella
+  std::vector<Presenza> animali, piante;           // chi: specie, oppure ramo dell'erbario
 };
 
 struct Regole {                           // leggi naturali e sociali regolabili, in percentuale salvo diversa indicazione
@@ -211,13 +294,16 @@ struct Regole {                           // leggi naturali e sociali regolabili
   float ospitalita = -1;
   float eredita = 100;                    // quota dei beni che passa ai figli
   float migranti = 0;                    // arrivi dai confini quando una specie del luogo sta per sparire
+  // dalla versione 49
+  float voci = 100, ontogenesi = 100, deriva = 0, ciclo = 0, deposito = 100, erosione = 100;
 };
 struct Legge { const char* chiave; const char* nome; const char* unita; const char* spiega; float Regole::* campo; float min, max, passo; };
 extern const std::vector<Legge> LEGGI;
 
 // Piccoli avvenimenti del giorno, per i segni che si vedono sulla mappa. Non fanno parte dello stato salvato.
-enum class Segno : std::uint8_t { Fame, Vecchiaia, Predato, Malattia, Nascita, Amore, Idea, Lezione, Scambio, Lite, Dono, Parola, Raccolto };
+enum class Segno : std::uint8_t { Fame, Vecchiaia, Predato, Malattia, Nascita, Amore, Idea, Lezione, Scambio, Lite, Dono, Parola, Raccolto, Trillo, Fischio, Battito, Inganno, Soccorso };
 struct Indizio { std::int16_t cella; Segno tipo; };
+struct Grido { std::uint32_t chi = 0; std::int16_t cella = 0, specie = 0; Contesto contesto = PERICOLO; std::uint8_t timbro = 0, falso = 0; };
 
 struct Scoperta { std::uint8_t id = 0; int giorno = 0; std::int16_t cella = -1; std::string prova; };
 
@@ -263,6 +349,23 @@ struct Mondo {
   std::vector<Indizio> segni;
   Campione oggi;
   double aggiunti = 0, tolti = 0;          // nutrienti entrati e usciti dal sistema per intervento
+
+  // dalla versione 49: la terra, l'erbario, le voci, l'istituto
+  Geologia geo;
+  std::vector<Placca> placche;
+  Campo<std::uint8_t> placca{}, massa{};   // massa: la terra emersa a cui la cella appartiene, 0 se troppo piccola
+  std::vector<Colonna> colonne;            // una per settore
+  std::vector<Resto> resti;
+  std::vector<Esemplare> primi, ultimi;    // per specie
+  std::vector<Passaggio> passaggi;
+  std::vector<Ramo> rami;
+  std::vector<Pianta> piante;              // registro: chi è nata da chi, in ordine di id
+  std::uint32_t uid_pianta = 0;
+  std::vector<Relazione> relazioni;        // tabella a indirizzo, vedi incontra()
+  std::vector<Grido> gridi;                // i richiami di oggi: si vedono e si sentono, non si salvano
+  std::vector<std::shared_ptr<const Rilievo>> rilievi;
+  std::vector<Volume> biblioteca;
+  bool in_prova = false;                   // copia del laboratorio: niente rilievi, resti e scritti
 };
 
 inline Caso caso(const Mondo& m, Uso u, std::uint64_t chi = 0) {
@@ -280,10 +383,13 @@ struct Avvio { std::string scenario = "riserva"; std::uint32_t seme = 1; };
 struct Scenario { const char* chiave; const char* nome; const char* domanda; const char* testo; };
 extern const std::vector<Scenario> SCENARI;
 Mondo crea(const Avvio& a);
+Regole regole_di(const std::string& scenario);     // le leggi con cui nasce uno scenario
 void avanza(Mondo& m);                     // un giorno
 void sgombera(Mondo& m);                   // toglie i morti e riconta le specie
 void misura(Mondo& m);                     // riempie m.oggi e aggiorna la storia
+constexpr size_t CRONACA_MASSIMO = 4000, CRONACA_TAGLIO = 800;      // oltre il massimo si dimenticano i fatti più vecchi, tutti insieme
 void annota(Mondo& m, Fatto f, int cella, std::string testo);
+inline void segui_cronaca(const Mondo& m, size_t& visti) { if (visti > m.cronaca.size()) visti = std::min(m.cronaca.size(), visti > CRONACA_TAGLIO ? visti - CRONACA_TAGLIO : 0); }      // dopo un taglio, il segno torna al posto giusto
 std::uint64_t impronta(const Mondo& m);    // riassunto dello stato, per le prove di determinismo
 double nutrienti(const Mondo& m);          // totale di azoto e simili: si conserva, salvo aggiunti e tolti
 
@@ -316,6 +422,8 @@ void muore(Mondo& m, Animale& a, int causa);   // 0 fame, 1 vecchiaia, 2 predazi
 Animale* trova(Mondo& m, std::uint32_t id);
 const Animale* trova(const Mondo& m, std::uint32_t id);
 float capienza(const Tratti& t);
+inline bool adulto(const Animale& a) { return a.sviluppo >= 1; }
+inline float vecchiaia(const Animale& a) { return limita((float(a.eta) / a.t.vita - .76f) / .24f); }
 void contagia(Mondo& m, Animale& a, std::uint8_t ceppo);
 void riclassifica(Mondo& m, const Animale& x, const Animale& y);   // speciazione secondo SimLife 1.03
 float preda_di(const Mondo& m, const Tratti& a, const Tratti& b);  // 0-1 attitudine di a a cacciare b
@@ -347,7 +455,62 @@ struct SchedaScoperta { const char* nome; const char* spiega; const char* fonte;
 extern const std::vector<SchedaScoperta> SCHEDE;
 void giorno_scoperte(Mondo& m);
 
+// geologia.cpp
+void prepara_terra(Mondo& m);              // placche, colonne e terre emerse di un mondo appena nato
+void giorno_terra(Mondo& m);               // moto delle placche, eruzioni, ciclo del clima, livello del mare
+void giorno_strati(Mondo& m);              // depositi, erosione, sepolture, fossili
+void lascia_resti(Mondo& m, const Animale& a, int causa);
+void bocca(Mondo& m, int cella, float forza);      // un vulcano: cono, cenere, uno strato datato
+void riconosci_terre(Mondo& m);            // dà un nome stabile a ogni terra emersa e annota ponti e distacchi
+inline int epoca(const Mondo& m) { return m.regole.ciclo > 0 ? m.giorno / GIORNI_EPOCA % 4 : 0; }
+float profondita(const Mondo& m, const Resto& r);  // centimetri sotto la superficie
+int strato_di(const Mondo& m, const Resto& r);     // indice nella colonna del suo settore, −1 se non è sepolto o se l'erosione l'ha raggiunto
+bool sommerge(Mondo& m, int i, Acqua che); // la cella diventa acqua: ciò che conteneva esce dal bilancio
+inline float metri(float quota) { return (quota - .235f) * 1800; }
+
+// erbario.cpp
+int forma_di(const std::uint8_t cromo[2]);         // 0-17: colore, macchie, stagione
+std::string descrivi_forma(int forma);
+void germoglia(Mondo& m, int i, const SemeFiore& s);       // la pianta nella cella i riceve identità e ramo
+void iscrivi_fondatrici(Mondo& m);                 // dà un ramo a ogni pianta che non ne ha
+void giorno_erbario(Mondo& m);
+const Pianta* pianta(const Mondo& m, std::uint32_t id);
+std::string newick(const Mondo& m);
+bool battezza_ramo(Mondo& m, int ramo, const std::string& nome);     // un nome scelto dal giocatore: falso se è vuoto o già preso
+std::string erbario_csv(const Mondo& m);
+int genotipi(const Mondo& m);
+
+// voci.cpp
+struct Udito { int n = 0; struct { std::int16_t grido, cella; Contesto senso; float fede; } v[3]; };
+void mattino_voci(Mondo& m, const std::vector<std::vector<float>>& paura);
+const Udito& udito(size_t k);              // ciò che ha sentito stamattina l'animale k: vale fino a sera, nello stesso filo
+void sera_voci(Mondo& m);
+void impara_voce(Mondo& m, Animale& a, const Animale* madre);
+Contesto senso(const Animale& a, int timbro);
+float fiducia_in(const Animale& a, std::uint32_t id);
+float intesa(const Animale& a, const Animale& b);  // 0-1 timbri letti allo stesso modo
+
+// enciclopedia.cpp
+void incontra(Mondo& m, Legami tipo, int a, int b, int quanti = 1);
+Manto manto(const Mondo& m, int i);
+void rileva(Mondo& m);                     // aggiunge un rilievo e sfoltisce i più vecchi
+struct Areale { int persi = 0, nuovi = 0, comuni = 0; std::vector<std::uint8_t> cella; };      // cella: 1 persa, 2 nuova, 3 comune
+Areale areale(const Rilievo& a, const Rilievo& b, bool piante, int chi, int raggio = 0);       // chi < 0: il piano corporeo −1−chi
+std::vector<std::uint8_t> presenza(const Rilievo& r, bool piante, int chi, int scala, const std::vector<Specie>& s);
+float sovrapposti(const Rilievo& r, int a, int b, int scala);      // indice di Jaccard fra due specie su quadrati di `scala` celle
+struct Perduto { std::int16_t settore = 0; Manto manto = Manto::Prato; std::int16_t celle = 0; std::int16_t specie = -1; };
+std::vector<Perduto> mondi_perduti(const Rilievo& a, const std::vector<const Rilievo*>& dopo);      // assenti in tutti i rilievi dati: un inverno non è una perdita
+std::vector<Perduto> mondi_perduti(const Mondo& m);        // dal primo rilievo all'ultimo anno intero
+
+// istituto.cpp
+struct Ipotesi { std::uint8_t autore; const char* titolo; const char* domanda; const char* fattore; float controllo, trattamento; const char* esito; int segno; const char* perche; };
+extern const std::vector<Ipotesi> IPOTESI;
+float misura_di(const Rilievo& r, int naturalista);        // il numero che ognuno segue
+void giorno_istituto(Mondo& m);
+void archivia(Mondo& m, Scritto s);
+
 // archivio.cpp
+void completa(Mondo& m);                   // riempie ciò che un salvataggio più vecchio non conosceva
 std::vector<std::uint8_t> imballa(const Mondo& m);
 bool sballa(const std::vector<std::uint8_t>& dati, Mondo& m, std::string& errore);
 bool salva(const Mondo& m, const std::string& file, std::string& errore);

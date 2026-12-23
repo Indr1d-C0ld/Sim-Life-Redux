@@ -29,7 +29,7 @@ const std::vector<Esito> ESITI = {
 const std::vector<Fattore>& fattori() {
   static const std::vector<Fattore> F = [] {
     std::vector<Fattore> f;
-    const auto scegli = [](const Legge& l) { const std::string k = l.chiave; return k == "calore" ? 4.f : k == "mutazione" ? 20.f : k == "soglia" ? 16.f : k == "tributo" ? 60.f : k == "misura" ? 80.f : k == "ospitalita" ? 0.f : 0.f; };
+    const auto scegli = [](const Legge& l) { const std::string k = l.chiave; return k == "calore" ? 4.f : k == "mutazione" ? 20.f : k == "soglia" ? 16.f : k == "tributo" ? 60.f : k == "misura" ? 80.f : k == "deriva" ? 200.f : k == "ciclo" ? 100.f : 0.f; };
     const Regole base;
     for (size_t k = 0; k < LEGGI.size(); ++k) f.push_back({LEGGI[k].chiave, LEGGI[k].nome, LEGGI[k].spiega, int(k), base.*(LEGGI[k].campo), scegli(LEGGI[k]), nullptr});
     auto togli = [](Mondo& m, auto quale) { for (auto& a : m.animali) if (quale(m.specie[size_t(a.specie)])) { m.tolti += double(a.riserva) + a.beni; a.vivo = 0; } sgombera(m); };
@@ -85,6 +85,7 @@ Verbale esegui(const Mondo& base, const Protocollo& p, std::atomic<int>* fatti, 
       m.sale = std::uint32_t(mescola(std::uint64_t(base.sale) * 1315423911ull + std::uint64_t(coppia) + 1));      // la coppia condivide il caso
       m.regole.migranti = 0;                                  // gli arrivi coprirebbero gli effetti
       m.storia.assign(1, m.oggi); m.cronaca.clear();
+      m.in_prova = true; m.rilievi.clear(); m.resti.clear(); m.biblioteca.clear(); m.piante.clear(); m.piante.shrink_to_fit();      // l'archivio non entra nelle prove
       if (f.legge >= 0) applica_legge(m, LEGGI[size_t(f.legge)], tratta ? p.trattamento : p.controllo); else if (tratta) f.azione(m);
       for (int g = 0; g < p.giorni; ++g) { avanza(m); if (fatti) ++*fatti; if (ferma && *ferma) return; }
       storie[size_t(k)] = std::move(m.storia);

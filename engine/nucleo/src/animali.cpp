@@ -7,7 +7,15 @@ const char* const NOME_ATTO[19] = {"riposa", "cammina", "bruca", "beve", "caccia
 constexpr size_t TETTO = 5200;
 
 float capienza(const Tratti& t) { return 1 + 6 * std::pow(t.massa, .8f); }
-static float cresciuto(const Animale& a) { return .35f + .65f * limita(float(a.eta) / a.t.maturita); }
+static float cresciuto(const Animale& a) { return .35f + .65f * a.sviluppo; }
+// Crescita dal cibo: con la legge a zero conta soltanto l'età, come nella versione 48.
+static void cresce(Animale& a, float legge) {
+  const float eta = limita(float(a.eta) / a.t.maturita);
+  if (legge <= 0) { a.sviluppo = eta; return; }
+  if (a.sviluppo <= 0 && a.eta > 1) { a.sviluppo = eta; return; }
+  const float cibo = limita(.35f + 1.1f * a.energia / capienza(a.t), .35f, 1.2f);
+  a.sviluppo = std::min(1.f, a.sviluppo + (1 + (cibo - 1) * std::min(1.f, legge)) / a.t.maturita);
+}
 
 Animale* trova(Mondo& m, std::uint32_t id) {        // gli animali restano in ordine di id: ricerca binaria
   auto k = std::lower_bound(m.animali.begin(), m.animali.end(), id, [](const Animale& a, std::uint32_t q) { return a.id < q; });
@@ -27,11 +35,13 @@ Animale* nuovo_animale(Mondo& m, int sp, int cella, const Genoma* g, const Anima
   a.femmina = std::uint8_t(c.u32() >> 31);
   a.verso = c.prova(.5f) ? 1 : -1;
   a.energia = capienza(a.t) * .6f;
+  a.culla = a.cella; a.natale = m.massa[cella];
   if (madre) { a.madre = madre->id; a.radice = madre->radice; a.gen = std::int16_t(madre->gen + 1); a.villaggio = madre->villaggio; }
   // costumi e parole: chi cresce vicino parte da abitudini simili
   const std::uint64_t zona = std::uint64_t(cx(cella) / 27 + 10 * (cy(cella) / 23)) * 97 + m.seme * 131ull;
   for (int k = 0; k < NTRATTI; ++k) a.costume[k] = std::uint8_t(madre ? madre->costume[k] : c.prova(.35f) ? c.intero(NVALORI) : int(mescola(zona + std::uint64_t(k)) % NVALORI));
   for (int k = 0; k < NPAROLE; ++k) a.parola[k] = std::uint8_t(madre ? madre->parola[k] : c.prova(.3f) ? c.intero(256) : int(mescola(zona + 40 + std::uint64_t(k)) % 256));
+  impara_voce(m, a, madre);
   m.animali.push_back(a);
   return &m.animali.back();
 }
@@ -39,6 +49,7 @@ Animale* nuovo_animale(Mondo& m, int sp, int cella, const Genoma* g, const Anima
 void muore(Mondo& m, Animale& a, int causa) {
   if (!a.vivo) return;
   a.vivo = 0;
+  lascia_resti(m, a, causa);
   ++m.oggi.morti; ++m.specie[size_t(a.specie)].morti;
   if (causa == 0) ++m.oggi.fame; else if (causa == 1) ++m.oggi.vecchiaia; else if (causa == 2) ++m.oggi.predati; else if (causa == 3) ++m.oggi.malati;
   m.segni.push_back({a.cella, causa == 0 ? Segno::Fame : causa == 1 ? Segno::Vecchiaia : causa == 3 ? Segno::Malattia : Segno::Predato});
@@ -67,7 +78,11 @@ float preda_di(const Mondo&, const Tratti& a, const Tratti& b) {
 }
 
 // Forza di SimLife 1.03 (0x247F6): salute × (64 + arma) × taglia.
-static float forza(const Animale& a) { return a.salute * (64 + 128 * a.t.arma) / 64 * a.t.massa * cresciuto(a); }
+// Dalla 49 contano anche il sesso (maschi un poco più pesanti) e la vecchiaia, dopo tre quarti della vita.
+static float forza(const Mondo& m, const Animale& a) {
+  const float o = std::min(1.f, m.regole.ontogenesi / 100), corpo = 1 + (a.femmina ? -.03f : .09f) * o;
+  return a.salute * (64 + 128 * a.t.arma) / 64 * a.t.massa * cresciuto(a) * corpo * (1 - .35f * o * vecchiaia(a));
+}
 
 // ---------------------------------------------------------------- malattia
 namespace {
@@ -254,6 +269,7 @@ void decide(Mondo& m, Banco& b, size_t k) {
   const bool giovane = float(a.eta) > a.t.maturita * .7f && float(a.eta) < a.t.maturita * 2.2f;
   const std::uint64_t rotta = mescola(a.id * 31ull + std::uint64_t(a.eta / 9));
   const int casa = a.villaggio >= 0 ? m.villaggi[size_t(a.villaggio)].cella : -1;
+  const Udito& u = udito(k); bool allarme = false;               // i richiami sentiti stamattina
   for (int corona = 0; corona < 3; ++corona) {
     const int r = corona == 0 ? 0 : corona == 1 ? (raggio + 1) / 2 : raggio;
     if (corona == 2 && r == (raggio + 1) / 2) break;
@@ -271,12 +287,17 @@ void decide(Mondo& m, Banco& b, size_t k) {
       p -= .35f * m.neve[j] * (1 - .5f * a.t.pelo) + 1.4f * std::max(0.f, m.quota[j] - .60f);
       if (giovane && d) p += .20f * ((int(rotta & 7) + 1 == d) ? 1.f : 0.f);
       if (casa >= 0) { const float dd = distanza(j, casa); p -= .09f * std::max(0.f, dd - 3.5f) * (1.15f - fame); }
+      for (int z = 0; z < u.n; ++z) {                             // si dà ascolto secondo la fiducia, e secondo il senso che si attribuisce al timbro
+        if (u.v[z].fede < .24f) continue;
+        const float q = u.v[z].fede / (1 + .5f * distanza(j, u.v[z].cella));
+        if (u.v[z].senso == PERICOLO) { p -= 1.1f * q; allarme = true; } else if (u.v[z].senso == CIBO) p += .55f * q * (.3f + fame);
+      }
       p += .30f * c.uno();
       if (p > meglio) { meglio = p; meta = j; }
     }
   }
   b.meta[k] = meta;
-  a.atto = meta != i && pericolo > .55f ? Atto::Fugge : meta == i && fame < .12f ? Atto::Riposa : Atto::Bruca;
+  a.atto = meta != i && (pericolo > .55f || allarme) ? Atto::Fugge : meta == i && fame < .12f ? Atto::Riposa : Atto::Bruca;
 }
 
 int un_passo(const Mondo& m, int i, int meta, Caso& c) {
@@ -304,26 +325,27 @@ void pascola(Mondo& m, Animale& a, float muso, float quota_giorno) {
   const float bocca = quota_giorno / PASSI;                     // nutrienti ingeribili in un passo
   float presi = 0, resa = 0;
   if (a.t.dieta > .3f) {
-    if (m.carogna[i] > .01f) { const float q = std::min(m.carogna[i], bocca * 1.5f); m.carogna[i] -= q; m.lettiera[i] += q; resa += q * ENERGIA * 3.2f * a.t.dieta; }
+    if (m.carogna[i] > .01f) { const float q = std::min(m.carogna[i], bocca * 1.5f); m.carogna[i] -= q; m.lettiera[i] += q; incontra(m, Legami::Carogna, a.specie, -1); resa += q * ENERGIA * 3.2f * a.t.dieta; }
     if (m.arvicole[i] && resa < spazio) {
       Caso c = caso(m, Uso::Caccia, a.id * 8ull + std::uint64_t(a.eta));
       if (c.prova(limita(.10f * float(m.arvicole[i]) * a.t.dieta * (.5f + a.t.fiuto) * limita(1.6f / a.t.massa, .3f, 1)))) { --m.arvicole[i]; resa += .82f; a.atto = Atto::Caccia; }
     }
   }
-  if (m.frutti[i] && resa < spazio && a.t.massa * bocca > .02f) { --m.frutti[i]; presi += N_FRUTTO; resa += N_FRUTTO * ENERGIA * 1.5f; }
+  if (m.frutti[i] && resa < spazio && a.t.massa * bocca > .02f) { --m.frutti[i]; presi += N_FRUTTO; resa += N_FRUTTO * ENERGIA * 1.5f; incontra(m, Legami::Frutti, a.specie, Quercia); }
   const float erbivoro = std::max(.02f, 1 - a.t.dieta * (.75f + .35f * a.t.dieta));
   if (a.t.dieta < .7f && resa < spazio) {
     const float effi = (m.albero[i] ? .78f + .4f * muso : 1.12f - .4f * muso) * erbivoro;
     const float vuole = std::min(bocca, (spazio - resa) / (ENERGIA * effi));
     float f = std::min(vuole, std::max(0.f, m.erba[i] - .03f) * .55f);
-    if (f > 0) { m.erba[i] -= f; presi += f; resa += f * ENERGIA * effi; }
+    if (f > 0) { if (a.cella == a.orma[0]) incontra(m, Legami::Erba, a.specie, -1); m.erba[i] -= f; presi += f; resa += f * ENERGIA * effi; }
     // germogli: i brucatori di taglia li preferiscono all'erba magra
     if (m.albero[i] && m.vigore[i] < 70 && a.t.massa > .7f && muso > .3f && resa < spazio && (m.erba[i] < .12f || (m.giorno + a.id) % 3 == 0)) {
       const int n = std::min<int>(m.vigore[i], 1 + (m.erba[i] < .12f));
+      incontra(m, Legami::Germogli, a.specie, m.albero[i]);
       m.vigore[i] = std::uint8_t(m.vigore[i] - n); presi += N_ALBERO * float(n) / 255; resa += N_ALBERO * float(n) / 255 * ENERGIA * 1.4f;
       if (!m.vigore[i]) { m.albero[i] = 0; m.eta_albero[i] = 0; }
     }
-    if (m.fiore[i].vivo && a.t.massa > .7f && m.erba[i] < .15f) { m.lettiera[i] += N_FIORE; m.fiore[i] = Fiore{}; }
+    if (m.fiore[i].vivo && a.t.massa > .7f && m.erba[i] < .15f) { if (!m.in_prova) incontra(m, Legami::Fiori, a.specie, m.fiore[i].ramo); if (m.fiore[i].salute > .34f) { m.fiore[i].salute -= .34f; m.fiore[i].bocciolo = 0; } else { m.lettiera[i] += N_FIORE; m.fiore[i] = Fiore{}; } }      // il morso toglie il fiore, non sempre la radice
   }
   a.energia = std::min(cap, a.energia + resa);
   const float tiene = std::min(presi * TRATTIENE, std::max(0.f, a.t.massa * 1.2f - a.riserva));
@@ -335,9 +357,9 @@ bool assale(Mondo& m, Banco& b, size_t k, size_t q, int passo) {
   Animale &a = m.animali[k], &p = m.animali[q];
   Caso c = caso(m, Uso::Caccia, a.id * 64ull + std::uint64_t(passo));
   // il branco: chi insegue la stessa preda a due celle o meno
-  float fa = forza(a);
+  float fa = forza(m, a);
   std::vector<size_t> branco{k};
-  if (a.t.gregario > .4f) disco(p.cella, 2, [&](int j) { for (int z = b.testa[size_t(j)]; z >= 0; z = b.segue[size_t(z)]) { const Animale& w = m.animali[size_t(z)]; if (size_t(z) != k && w.vivo && w.specie == a.specie && branco.size() < 7) { fa += forza(w) * (b.preda[size_t(z)] == int(q) ? 1 : .55f); branco.push_back(size_t(z)); } } });
+  if (a.t.gregario > .4f) disco(p.cella, 2, [&](int j) { for (int z = b.testa[size_t(j)]; z >= 0; z = b.segue[size_t(z)]) { const Animale& w = m.animali[size_t(z)]; if (size_t(z) != k && w.vivo && w.specie == a.specie && branco.size() < 7) { fa += forza(m, w) * (b.preda[size_t(z)] == int(q) ? 1 : .55f); branco.push_back(size_t(z)); } } });
   const int i = p.cella;
   // Prima bisogna raggiungerla: velocità, sorpresa, copertura, mimetismo.
   const float chiaro = valore(p.g, CHIARO), fondo = m.neve[i] > .3f ? .95f : m.albero[i] ? .28f : .52f, visibile = limita(std::abs(chiaro - fondo) * 1.6f);
@@ -348,10 +370,11 @@ bool assale(Mondo& m, Banco& b, size_t k, size_t q, int passo) {
     if (m.terra_di[i] == p.villaggio) fuga += .24f + ((v.noto >> PALIZZATA) & 1 ? .22f : 0) + .05f * std::min(4.f, float(v.case_));
   }
   if (c.prova(limita(fuga, .05f, .95f))) { p.atto = Atto::Fugge; return false; }
-  const float r = fa / std::max(.05f, forza(p));                 // soglie di SimLife 1.03: 2 e 8
+  const float r = fa / std::max(.05f, forza(m, p));                 // soglie di SimLife 1.03: 2 e 8
   if (r < 2) return false;
   if (r < 8 && !c.prova(limita(.26f + .095f * r) * limita(m.regole.predazione / 100, 0, 2))) { a.salute = limita(a.salute - .22f / r, .05f, 1); p.salute = limita(p.salute - .05f * r, .05f, 1); return false; }
   float carne = 8.5f * p.t.massa * cresciuto(p);
+  incontra(m, Legami::Preda, a.specie, p.specie);
   muore(m, p, 2);
   const float totale = carne;
   for (const size_t z : branco) { Animale& w = m.animali[z]; const float s = std::min(capienza(w.t) - w.energia, totale / float(branco.size()) * 1.15f); if (s > 0) { w.energia += std::min(s, carne); carne = std::max(0.f, carne - s); } b.preda[z] = -1; w.atto = Atto::Caccia; }
@@ -389,6 +412,7 @@ void giorno_animali(Mondo& m) {
     Animale& a = m.animali[k];
     if (!a.vivo) continue;
     ++a.eta;
+    cresce(a, m.regole.ontogenesi / 100);
     a.orma[0] = a.cella;
     const float t = temperatura(m, a.cella), mt = std::pow(a.t.massa * cresciuto(a), .75f);
     float spesa = .25f * mt * a.t.metabolismo * (1 - .5f * limita((9 - t) / 9));                                  // legge di Kleiber
@@ -421,7 +445,8 @@ void giorno_animali(Mondo& m) {
     b.passi[k] = std::clamp(int(p) + int(c.prova(p - std::floor(p))), 1, PASSI);
   }
 
-  // 2. decisioni sullo stato del mattino
+  // 2. richiami, poi decisioni sullo stato del mattino
+  mattino_voci(m, b.paura);
   for (size_t k = 0; k < n; ++k) if (m.animali[k].vivo) decide(m, b, k);
 
   // 3. quattro passi; i predatori mirano alla posizione corrente della preda
@@ -457,6 +482,8 @@ void giorno_animali(Mondo& m) {
   }
   for (size_t k = 0; k < n; ++k) if (!m.animali[k].vivo) { auto& a = m.animali[k]; for (int p = 1; p <= PASSI; ++p) if (a.orma[p] == 0) a.orma[p] = a.orma[p - 1]; }
 
+  sera_voci(m);
+
   // 4. contatti: contagio fra chi condivide cella, dintorni o villaggio
   indicizza(m, b);
   if (m.regole.morbo > 0) {
@@ -471,7 +498,7 @@ void giorno_animali(Mondo& m) {
           const Animale& w = m.animali[size_t(z)];
           if (size_t(z) == k || (w.morbo && w.morbo != 3)) continue;
           const float stretto = w.specie == a.specie ? 1 : m.specie[size_t(w.specie)].piano == m.specie[size_t(a.specie)].piano ? .7f : .10f;
-          if (c.prova(limita(.17f * q.contagio * stretto * (1.2f - .75f * difesa(m, w, a.ceppo)) * m.regole.morbo / 100))) nuovi.push_back({size_t(z), a.ceppo});
+          if (c.prova(limita(.17f * q.contagio * stretto * (1.2f - .75f * difesa(m, w, a.ceppo)) * m.regole.morbo / 100))) { nuovi.push_back({size_t(z), a.ceppo}); incontra(m, Legami::Contagio, a.specie, w.specie); }
         }
       });
     }
@@ -505,6 +532,10 @@ void giorno_animali(Mondo& m) {
         Animale* q = nuovo_animale(m, madre.specie, madre.cella, &gg, &madre);
         if (!q) break;
         q->padre = madre.idp; q->mestiere = Mestiere::Nessuno;
+        if (const Animale* pa = trova(m, madre.idp); pa && pa->natale != madre.natale && pa->natale && madre.natale) {      // genitori nati su terre diverse
+          ++m.oggi.miste; bool c1 = true; for (const auto& s : m.passaggi) c1 = c1 && !(s.tipo == Passaggio::Contatto && s.specie == madre.specie && std::minmax(s.a, s.b) == std::minmax(pa->natale, madre.natale));
+          if (c1) { m.passaggi.push_back({Passaggio::Contatto, pa->natale, madre.natale, 0, madre.cella, madre.specie, m.giorno}); annota(m, Fatto::Terra, madre.cella, "Primo nato fra " + nome_terra(m.seme, pa->natale) + " e " + nome_terra(m.seme, madre.natale) + " per " + m.specie[size_t(madre.specie)].latino + "."); }
+        }
         if (const Animale* pa = trova(m, madre.idp)) for (int z = 0; z < NTRATTI; ++z) if (c.prova(.35f)) q->costume[z] = pa->costume[z];
         const float dote = capienza(q->t) * (.34f + .22f * madre.t.cura), n_dote = std::min(madre.riserva, .04f * q->t.massa);
         q->energia = dote * 1.4f; q->riserva = n_dote; q->salute = limita(1 - .55f * q->t.consanguineo * q->t.consanguineo, .2f, 1);
@@ -519,7 +550,7 @@ void giorno_animali(Mondo& m) {
     Animale& a = m.animali[k];
     if (a.riposo) { --a.riposo; continue; }
     const int piano = m.specie[size_t(a.specie)].piano;
-    if (g > FINO[piano] || float(a.eta) < a.t.maturita || a.energia < capienza(a.t) * .5f || a.morbo == 2) continue;
+    if (g > FINO[piano] || !adulto(a) || a.energia < capienza(a.t) * .5f || a.morbo == 2) continue;
     Caso c = caso(m, Uso::Nascita, a.id * 5ull + 1);
     float voglia = .20f * limita((a.energia / capienza(a.t) - .42f) / .34f);
     if (a.villaggio >= 0) { const Villaggio& v = m.villaggi[size_t(a.villaggio)]; voglia *= .42f + .58f * limita(1.8f * v.cibo / float(std::max(1, v.abitanti))); }     // dove il granaio è vuoto si aspetta
@@ -529,13 +560,14 @@ void giorno_animali(Mondo& m) {
       const float altri = float(std::max(0, soci - 2));
       voglia *= .7f / (1 + .8f * altri + .15f * altri * altri);
     }
+    voglia *= 1 - .6f * std::min(1.f, m.regole.ontogenesi / 100) * vecchiaia(a);
     if (!c.prova(voglia)) continue;
     // la femmina sceglie: parata, salute, costumi affini
     float meglio = .20f + .22f * a.t.prudente; int chi = -1;
     disco(a.cella, a.t.dieta > .5f ? 14 : a.t.massa > .7f ? 8 : 5, [&](int j) {
       for (int z = b.testa[size_t(j)]; z >= 0; z = b.segue[size_t(z)]) {
         const Animale& w = m.animali[size_t(z)];
-        if (w.femmina || w.specie != a.specie || !w.vivo || float(w.eta) < w.t.maturita || w.morbo == 2 || w.id == a.padre || w.madre == a.id) continue;
+        if (w.femmina || w.specie != a.specie || !w.vivo || !adulto(w) || w.morbo == 2 || w.id == a.padre || w.madre == a.id) continue;
         const float punti = .42f * w.t.parata + .30f * w.salute * limita(w.energia / capienza(w.t)) + (a.villaggio >= 0 ? .22f * somiglianza(a, w) + .002f * w.fama : .12f) - .025f * float(scacchi(j, a.cella)) + .22f * c.uno() - (w.madre == a.madre && a.madre ? .5f : 0);
         if (punti > meglio) { meglio = punti; chi = z; }
       }

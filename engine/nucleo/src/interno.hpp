@@ -12,6 +12,7 @@ inline float maschera(float x, float ottimo, float largo) { const float d = (x -
 inline void al_suolo(Mondo& m, int i, float n) { m.lettiera[i] += n; }
 // preleva nutrienti minerali dalla cella, al massimo quanti ce ne sono
 inline float preleva(Mondo& m, int i, float n) { const float q = std::min(n, m.minerale[i]); m.minerale[i] -= q; return q; }
+void cade_cenere(Mondo& m, int cella, float raggio);        // uno strato di cenere, lo stesso giorno, sui settori attorno
 template <class F> void vicini(int i, F f) {
   const int x = cx(i), y = cy(i);
   for (int d = 1; d < 9; ++d) if (dentro(x + DX[d], y + DY[d])) f(x + DX[d] + (y + DY[d]) * L);

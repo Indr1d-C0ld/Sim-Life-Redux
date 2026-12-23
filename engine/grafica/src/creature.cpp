@@ -22,7 +22,7 @@ float dot(V3 a, V3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 V3 cross(V3 a, V3 b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
 V3 unit(V3 a) { const float l = std::sqrt(dot(a, a)); return l > 1e-6f ? a * (1 / l) : V3{0, 0, 1}; }
 
-enum Tessuto : std::uint8_t { Pelo, Ventre, Naso, Occhio, Riflesso, Orecchio, Corno, Dente, Zoccolo, Veste, Cuoio, Legno, Ferro, Vegetale, Pala, Carta_, PuntaCoda, Cresta, Bianco };
+enum Tessuto : std::uint8_t { Pelo, Ventre, Naso, Occhio, Riflesso, Orecchio, Corno, Dente, Zoccolo, Veste, Cuoio, Legno, Ferro, Vegetale, Pala, Carta_, PuntaCoda, Cresta, Bianco, Canuto, Osso, Cavo, OColonna, OCosta, OBraccio, OGamba, OCranio };
 struct Pezzo { V3 c, u, v, w; Tessuto t; float bias; };                          // u, v, w: assi unitari divisi per il raggio
 
 struct Scultura {
@@ -62,6 +62,10 @@ Px tinta(const Aspetto& a, const Tinte& q, Tessuto t, V3 loc, V3 pos, float l, f
     case Pala: return r(PELO_GRIGIO, l * .45f + ((int(loc.x * 7) + int(loc.y * 7)) & 1 ? .02f : .14f));
     case Carta_: return r(CREMA, l * .6f + .4f);
     case Bianco: return r(CREMA, l * .55f + .42f);
+    case Canuto: return r(PELO_GRIGIO, l * .45f + .45f);
+    case Osso: return r(CREMA, l * .98f + .04f);
+    case Cavo: return PELO_BRUNO[1];
+    case OColonna: case OCosta: case OBraccio: case OGamba: case OCranio: { static const Px C[5] = {UI_SERIE + 2, UI_SERIE + 1, UI_SERIE + 3, UI_SERIE + 4, UI_SERIE}; const Px c = C[int(t) - int(OColonna)]; return l > .62f ? c : l > .40f ? OMBRA[2][c] : OMBRA[5][c]; }
     case PuntaCoda: return a.piano == 3 || a.piano == 0 ? r(CREMA, l * .6f + .38f) : r(q.pelo, l * .4f);
     case Cresta: return r(a.parata > .75f ? AUTUNNO : q.pelo, a.parata > .75f ? l * .5f + .4f : l * .5f - .02f);
     case Ventre: return r(CREMA, l * .62f + .26f);
@@ -75,13 +79,15 @@ Px tinta(const Aspetto& a, const Tinte& q, Tessuto t, V3 loc, V3 pos, float l, f
   return r(q.pelo, x);
 }
 
+// Le proporzioni di ogni piano corporeo: le usano il corpo vivo e lo scheletro.
+struct Piano { float lungo, grosso, gamba, testa, collo, muso; };
+const Piano PIANI[6] = {{1.00f, .40f, .40f, .32f, .22f, .22f}, {1.10f, .34f, .86f, .26f, .50f, .30f}, {1.24f, .50f, .46f, .40f, .22f, .52f}, {1.12f, .30f, .54f, .27f, .28f, .36f}, {1.26f, .37f, .74f, .32f, .34f, .42f}, {1.06f, .47f, .22f, .33f, .14f, .24f}};
+
 Scultura quadrupede(const Aspetto& a, Posa p, bool grande) {
   Scultura s; const int k = a.piano;
-  struct Piano { float lungo, grosso, gamba, testa, collo, muso; };
-  static const Piano P[6] = {{1.00f, .40f, .40f, .32f, .22f, .22f}, {1.10f, .34f, .86f, .26f, .50f, .30f}, {1.24f, .50f, .46f, .40f, .22f, .52f}, {1.12f, .30f, .54f, .27f, .28f, .36f}, {1.26f, .37f, .74f, .32f, .34f, .42f}, {1.06f, .47f, .22f, .33f, .14f, .24f}};
-  Piano b = P[k];
-  const float cuc = 1 - a.crescita, folto = 1 + .22f * a.pelo;
-  b.lungo *= 1 - .12f * cuc; b.testa *= 1 + .28f * cuc; b.gamba *= (.62f + .76f * a.zampe) * (1 - .1f * cuc); b.muso *= (.60f + .8f * a.muso) * (1 - .35f * cuc); b.grosso *= folto;
+  Piano b = PIANI[k];
+  const float cuc = 1 - a.crescita, folto = 1 + .22f * a.pelo, eta = a.vecchiaia;      // da vecchi il corpo si asciuga e la testa si abbassa
+  b.lungo *= 1 - .12f * cuc; b.testa *= 1 + .28f * cuc; b.gamba *= (.62f + .76f * a.zampe) * (1 - .1f * cuc); b.muso *= (.60f + .8f * a.muso) * (1 - .35f * cuc); b.grosso *= folto * (1 - .10f * eta);
   const bool giace = p == Posa::Giace, bruca = p == Posa::Bruca; const int f = p <= Posa::Passo3 ? int(p) : -1;
   const float ciclo = f < 0 ? 0 : float(f) * 1.5708f, salto = f >= 0 && (k == 0) ? std::max(0.f, std::sin(ciclo)) * .22f : f >= 0 ? .025f * std::fabs(std::sin(ciclo)) : 0;
   const float h = giace ? b.grosso * .72f : b.gamba + b.grosso * .62f + salto, L2 = b.lungo * .5f;
@@ -104,13 +110,15 @@ Scultura quadrupede(const Aspetto& a, Posa p, bool grande) {
   }
   // collo e testa
   const float cz = bruca ? -b.collo * .55f - .16f - b.gamba * .42f : giace ? b.collo * .55f : b.collo * (k == 4 ? .45f : .80f), cx = bruca ? b.collo * .9f + .22f : b.collo * .55f + (k == 2 ? .20f : .08f);
-  const V3 nuca = petto + V3{b.lungo * .20f, 0, b.grosso * .28f}, testa = nuca + V3{cx, 0, cz + (k == 0 ? .12f : 0)};
+  const V3 nuca = petto + V3{b.lungo * .20f, 0, b.grosso * .28f}, testa = nuca + V3{cx, 0, cz + (k == 0 ? .12f : 0) - (bruca || giace ? 0 : .13f * eta)};
   s.osso(nuca, testa, b.testa * (k == 1 ? .48f : .70f) * (.9f + .15f * a.pelo), Pelo);
-  if (k == 4 && a.pelo > .35f) s.ell(nuca + V3{.02f, 0, .02f}, {.26f * folto, .30f * folto, .32f * folto}, Pelo, -.04f);
+  // il sesso si vede da adulti: criniera più piena nei maschi, gola chiara nelle femmine
+  if (a.crescita > .8f && !a.femmina && k != 5) { const float cr = (k == 4 ? .29f : k == 3 ? .21f : k == 1 ? .17f : k == 2 ? .25f : .15f) * folto; s.ell(nuca + V3{.01f, 0, .02f}, {cr, cr * 1.12f, cr * 1.18f}, Pelo, -.09f); }
+  if (a.crescita > .8f && a.femmina) s.ell(nuca + (testa - nuca) * .32f + V3{b.testa * .34f, 0, -b.testa * .30f}, {b.testa * .42f, b.testa * .46f, b.testa * .58f}, Ventre, .02f);
   const V3 gu = bruca ? unit({.55f, 0, -.85f}) : unit({1, 0, k == 2 ? -.42f : -.22f});                                              // dove guarda il muso
   s.ell(testa, {b.testa * 1.05f, b.testa * .82f, b.testa * .86f}, Pelo, .03f, gu);
   const V3 pm = testa + gu * (b.testa * .72f + b.muso * .5f);
-  s.ell(pm, {b.muso * .72f, b.testa * (k == 2 ? .52f : .42f), b.testa * (k == 2 ? .50f : .42f)}, k == 3 || k == 4 ? Pelo : Pelo, k == 3 ? .05f : .02f, gu);
+  s.ell(pm, {b.muso * .72f, b.testa * (k == 2 ? .52f : .42f), b.testa * (k == 2 ? .50f : .42f)}, eta > .45f ? Canuto : Pelo, k == 3 ? .05f : .02f, gu);
   if (k == 3 || k == 4 || k == 0) s.ell(pm + V3{0, 0, -b.testa * .20f}, {b.muso * .60f, b.testa * .38f, b.testa * .28f}, Ventre, 0, gu);
   const V3 naso = pm + gu * (b.muso * .66f);
   s.ell(naso + V3{0, 0, .02f}, {k == 2 ? .05f : .06f, k == 2 ? .15f : .07f, k == 2 ? .14f : .06f}, k == 2 ? Orecchio : Naso, 0, gu);
@@ -193,6 +201,56 @@ Scultura bipede(const Aspetto& a, Posa p, bool grande) {
   return s;
 }
 
+// Lo scheletro sta nelle stesse proporzioni del corpo vivo. `intero`: quanta parte delle ossa si è conservata.
+Scultura ossatura(const Aspetto& a, float intero, std::uint32_t seme, bool omologhe = false) {
+  const Tessuto CO = omologhe ? OColonna : Osso, CS = omologhe ? OCosta : Osso, BR = omologhe ? OBraccio : Osso, GA = omologhe ? OGamba : Osso, CR = omologhe ? OCranio : Osso; Tessuto ora = Osso;      // con i colori delle omologie ogni gruppo di ossa ha il suo
+  Scultura s; const int k = a.piano; Piano b = PIANI[k]; const float cuc = 1 - a.crescita; int n = 0;
+  b.lungo *= 1 - .12f * cuc; b.testa *= 1 + .28f * cuc; b.gamba *= (.62f + .76f * a.zampe) * (1 - .1f * cuc); b.muso *= (.60f + .8f * a.muso) * (1 - .35f * cuc);
+  auto resta = [&] { return grana(++n * 7, int(seme % 9973), 5) < intero; };
+  auto osso = [&](V3 p, V3 q, float r, bool teste = true) { if (!resta()) return; s.osso(p, q, r, ora); if (teste) { s.ell(p, {r * 1.75f, r * 1.75f, r * 1.75f}, ora); s.ell(q, {r * 1.75f, r * 1.75f, r * 1.75f}, ora); } };
+  const float h = b.gamba + b.grosso * .62f, L2 = b.lungo * .5f, alto = b.grosso * .66f;
+  const V3 petto{L2 * .55f, 0, h}, bacino{-L2 * .55f, 0, h + (k == 0 ? .06f : 0)}, nuca = petto + V3{b.lungo * .20f, 0, b.grosso * .42f}, testa = nuca + V3{b.collo * .55f + (k == 2 ? .20f : .08f), 0, b.collo * (k == 4 ? .45f : .80f) + (k == 0 ? .12f : 0)};
+  // colonna: collo, dorso, coda. Ogni vertebra ha la sua spina
+  std::vector<V3> v; const V3 d0 = petto + V3{.04f, 0, alto}, d1 = bacino + V3{-.02f, 0, alto * .92f};
+  const V3 at = testa + V3{-b.testa * .55f, 0, 0}; for (int i = 0; i < 6; ++i) { const float t = float(i) / 6; v.push_back(at * (1 - t) + d0 * t + V3{0, 0, -.05f * std::sin(t * 3.14f)}); }
+  for (int i = 0; i <= 13; ++i) { const float t = float(i) / 13; v.push_back(d0 * (1 - t) + d1 * t + V3{0, 0, .05f * std::sin(t * 3.14f)}); }
+  const float lc = k == 0 || k == 1 ? .20f : k == 2 ? .30f : k == 5 ? .62f : .38f + .9f * a.coda; const int nc = k == 0 || k == 1 ? 4 : k == 2 ? 6 : 11; for (int i = 1; i <= nc; ++i) { const float t = float(i) / float(nc); v.push_back(d1 + V3{-.16f - lc * t, 0, -alto * .25f - (k == 5 ? .30f : .34f) * lc * t * t}); }
+  for (size_t i = 0; i < v.size(); ++i) {
+    if (!resta()) continue; const bool collo = i < 6, dorso = i >= 6 && i < 20; const float r = collo ? .046f : dorso ? .044f : .036f * (1.1f - .7f * float(i - 20) / float(nc));
+    s.ell(v[i], {r * 1.05f, r * 1.1f, r}, CO); if (dorso) s.osso(v[i] + V3{0, 0, r * .5f}, v[i] + V3{-.035f, 0, (i < 11 ? .15f : .09f) * (k == 2 && i < 12 ? 1.6f : k == 4 ? 1.1f : 1.f)}, .016f, CO, -.05f); else if (collo) s.osso(v[i], v[i] + V3{-.02f, 0, .075f}, .015f, CO, -.05f);
+  }
+  // gabbia toracica
+  for (int i = 0; i < 10; ++i) for (const float y : {-1.f, 1.f}) {
+    if (!resta()) continue; const V3 su = v[size_t(7 + i)]; const float t = float(i) / 9, fondo = b.grosso * (1.28f - .55f * t * t), largo = b.grosso * (.62f + .22f * std::sin(t * 3.f)); V3 q = su;
+    for (int z = 1; z <= 6; ++z) { const float w = float(z) / 6 * 2.75f; const V3 p{su.x - .10f * std::sin(w * .9f) + .05f * float(z > 4), y * largo * std::sin(w), su.z - fondo * (1 - std::cos(w)) * .52f}; s.osso(q, p, i < 7 ? .0165f : .014f, CS, y > 0 ? .02f : -.10f); q = p; }
+  }
+  ora = CS; osso({petto.x + .10f, 0, h - b.grosso * .74f}, {petto.x - b.lungo * .30f, 0, h - b.grosso * .80f}, .022f, false);
+  // scapole, bacino, arti
+  for (const float y : {-1.f, 1.f}) {
+    const float bui = y > 0 ? 0 : -.10f, yy = y * b.grosso * .55f; const V3 sp = petto + V3{.10f, yy, -b.grosso * .30f}, an = bacino + V3{-.02f, yy * .8f, b.grosso * .05f};
+    if (resta()) { const V3 c1 = petto + V3{-.02f, yy * .8f, alto * .85f}; s.ell((sp + c1) * .5f, {std::sqrt(dot(c1 - sp, c1 - sp)) * .55f, .025f, .085f}, BR, bui, c1 - sp); }
+    if (resta()) { s.ell(an + V3{.03f, 0, .05f}, {.17f, .035f, .065f}, GA, bui, {1, 0, .55f}); s.ell(an + V3{-.12f, 0, -.05f}, {.085f, .03f, .045f}, GA, bui, {1, 0, .25f}); }
+    const float ra = k == 2 ? .038f : k == 1 ? .030f : .032f;
+    const V3 pa{sp.x + .02f, yy * .95f, .05f}, go{sp.x - .13f * b.gamba - .03f, yy, sp.z * .60f}, po{sp.x + .02f, yy, sp.z * .24f + .02f}; ora = BR; osso(sp, go, ra * 1.25f); osso(go, po, ra); if (resta()) s.osso(go + V3{-.04f, 0, .05f}, go, ra * .8f, BR, bui); osso(po, pa, ra * .85f, false);
+    const V3 pp{an.x - .05f, yy * .95f, .05f}, gi{an.x + .20f * b.gamba + .05f, yy, an.z * .62f}, ta{an.x - .16f * b.gamba - .05f, yy, an.z * .30f + .02f}; ora = GA; osso(an, gi, ra * 1.35f); if (resta()) s.ell(gi + V3{.03f, 0, 0}, {.035f, .03f, .04f}, GA, bui); osso(gi, ta, ra * 1.05f); if (resta()) s.osso(ta + V3{-.06f, 0, .04f}, ta, ra * .8f, GA, bui); osso(ta, pp, ra * .85f, false);
+    for (const bool av : {true, false}) if (const V3 pi = av ? pa : pp; resta()) for (int z = 0; z < 3; ++z) { const V3 e = pi + V3{.10f + .015f * float(z), y * .025f * float(z - 1), -.025f}; s.osso(pi, e, .017f, av ? BR : GA, bui); if (k == 1 || k == 2) s.ell(e + V3{.02f, 0, 0}, {.035f, .02f, .025f}, Zoccolo); }
+  }
+  // cranio, mandibola, denti
+  const V3 gu = unit({1, 0, k == 2 ? -.42f : -.22f}), su_ = unit({-gu.z, 0, gu.x}); const V3 pm = testa + gu * (b.testa * .72f + b.muso * .5f);
+  s.ell(testa, {b.testa * .92f, b.testa * .60f, b.testa * .62f}, CR, .02f, gu); s.ell(pm + su_ * (b.testa * .02f), {b.muso * .74f, b.testa * .30f, b.testa * .24f}, CR, .02f, gu);
+  s.ell(testa + gu * (b.testa * .30f) + V3{0, 0, -b.testa * .22f}, {b.testa * .52f, b.testa * .62f, b.testa * .13f}, CR, .04f, gu);                                  // arcata zigomatica
+  if (resta()) { const V3 m0 = testa + V3{-b.testa * .30f, 0, -b.testa * .42f}, m1 = pm + gu * (b.muso * .40f) + su_ * (-b.testa * .50f); for (const float y : {-1.f, 1.f}) { s.osso(m0 + V3{0, y * b.testa * .34f, 0}, m1 + V3{0, y * b.testa * .10f, 0}, b.testa * .10f, CR, y > 0 ? 0 : -.12f); s.osso(m0 + V3{0, y * b.testa * .34f, 0}, m0 + V3{-.02f, y * b.testa * .36f, b.testa * .36f}, b.testa * .085f, CR, y > 0 ? 0 : -.12f); } }
+  for (const float y : {-1.f, 1.f}) {
+    s.ell(testa + gu * (b.testa * .46f) + V3{0, y * b.testa * .46f, b.testa * .17f}, {b.testa * .22f, b.testa * .17f, b.testa * .20f}, Cavo, 0, gu); s.ell(pm + gu * (b.muso * .56f) + V3{0, y * b.testa * .10f, b.testa * .06f}, {b.testa * .13f, b.testa * .10f, b.testa * .10f}, Cavo, 0, gu);
+    for (int z = 0; z < 6; ++z) if (resta()) { const V3 d = pm + gu * (b.muso * (-.45f + .17f * float(z))) + V3{0, y * b.testa * .22f, 0} + su_ * (-b.testa * .20f); s.osso(d, d + su_ * (-.045f), .016f, Dente); }
+    if (k == 3 || k == 4 || a.zanne > .62f) { const V3 z0 = pm + gu * (b.muso * .46f) + V3{0, y * b.testa * .18f, 0} + su_ * (-b.testa * .18f); s.osso(z0, z0 + su_ * (-.09f - .08f * a.zanne), .022f, Dente); }
+    if (k == 0 || k == 5) { const V3 z0 = pm + gu * (b.muso * .60f) + V3{0, y * .022f, 0} + su_ * (-b.testa * .12f); s.osso(z0, z0 + su_ * (k == 5 ? -.15f : -.10f), .024f, k == 5 ? Corno : Dente); }
+    if (k == 2) { const V3 z0 = pm + gu * (b.muso * .35f) + V3{0, y * b.testa * .34f, 0} + su_ * (-b.testa * .20f); s.osso(z0, z0 + V3{.05f, y * .03f, .14f + .12f * a.zanne}, .026f, Dente); }
+    if (a.palchi > .28f && a.crescita > .75f && (!a.femmina || a.palchi > .75f) && resta()) { const float lp = (a.palchi - .15f) * (k == 1 ? 1.05f : .62f); const V3 b0 = testa + V3{-.02f, y * b.testa * .30f, b.testa * .50f}, b1 = b0 + V3{-lp * .25f, y * lp * .32f, lp * .62f}, b2 = b1 + V3{lp * .22f, y * lp * .10f, lp * .46f}; s.osso(b0, b1, .032f, Corno); s.osso(b1, b2, .028f, Corno); s.osso(b1, b1 + V3{-lp * .32f, y * lp * .10f, lp * .26f}, .025f, Corno); }
+  }
+  return s;
+}
+
 // Un raggio per campione, tre per tre per pixel; vince il tessuto più visto, con la sua luce media.
 Figura scatta(const Scultura& s, const Aspetto& a, const Occhiata& o, int w, int h, float scala, V3 centro, int piede, bool grande) {
   Figura f(w, h, w / 2, piede); int scarto; const Rampa pel = pelame(a, scarto); const Tinte q{pel, scarto, STEMMI, a.veste};
@@ -225,7 +283,7 @@ Figura scatta(const Scultura& s, const Aspetto& a, const Occhiata& o, int w, int
     } }
   const float alt = grande ? 1.6f : 1.2f;
   for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) {
-    int voti[24] = {}, tot = 0; float l = 0; size_t rap = 0; int meglio = -1, vm = 0;
+    int voti[32] = {}, tot = 0; float l = 0; size_t rap = 0; int meglio = -1, vm = 0;
     for (int j = 0; j < K; ++j) for (int i = 0; i < K; ++i) { const size_t n = size_t((y * K + j) * W + x * K + i); if (chi[n] < 0) continue; ++tot; const int t = s.p[size_t(chi[n])].t; const int peso = t == Occhio || t == Dente || t == Riflesso || t == Naso ? 2 : 1; if ((voti[t] += peso) > vm) { vm = voti[t]; meglio = t; } }
     if (tot < (grande ? 4 : 4)) continue;
     int n1 = 0; for (int j = 0; j < K; ++j) for (int i = 0; i < K; ++i) { const size_t n = size_t((y * K + j) * W + x * K + i); if (chi[n] >= 0 && s.p[size_t(chi[n])].t == meglio) { l += lum[n]; ++n1; rap = n; } }
@@ -239,7 +297,7 @@ Figura scatta(const Scultura& s, const Aspetto& a, const Occhiata& o, int w, int
 }
 float misura_di(const Aspetto& a) {              // pixel per unità di corpo
   const float m = .25f * std::exp(2.6f * a.taglia), lin = std::pow(m, .30f);
-  return (a.civile ? 14.2f + 3.2f * lin : 10.5f + 4.6f * lin) * (.56f + .44f * a.crescita);
+  return (a.civile ? 14.2f + 3.2f * lin : 10.5f + 4.6f * lin) * (.56f + .44f * a.crescita) * (a.femmina ? .992f : 1.026f);
 }
 int gradini(float x, int n) { return std::clamp(int(x * float(n)), 0, n - 1); }
 }  // namespace
@@ -254,7 +312,7 @@ Aspetto aspetto(const eco::Genoma& g, int piano, bool civile) {
 }
 Aspetto aspetto(const eco::Mondo& m, const eco::Animale& x) {
   Aspetto a = aspetto(x.g, m.specie[size_t(x.specie)].piano, x.villaggio >= 0);
-  a.crescita = limita(float(x.eta) / std::max(1.f, x.t.maturita)); a.femmina = x.femmina; a.malato = x.morbo == 2;
+  a.crescita = limita(x.sviluppo); a.vecchiaia = eco::vecchiaia(x); a.femmina = x.femmina; a.malato = x.morbo == 2;
   if (x.villaggio >= 0) { a.mestiere = a.crescita < .8f ? 0 : int(x.mestiere); a.veste = m.villaggi[size_t(x.villaggio)].tinta % 12; }
   return a;
 }
@@ -300,7 +358,7 @@ const Figura& creatura(const Aspetto& a, Posa p, Vista v) {
   g(q.taglia, 6); g(q.zampe, 3); g(q.orecchie, 4); g(q.coda, 3); g(q.muso, 2); g(q.pelo, 2);
   k = k * 4 + std::uint64_t(q.tinta < .22f ? 0 : q.tinta < .46f ? 1 : q.tinta < .66f ? 2 : 3); q.tinta = q.tinta < .22f ? .1f : q.tinta < .46f ? .3f : q.tinta < .66f ? .55f : .8f;
   g(q.chiaro, 5); k = k * 4 + std::uint64_t(q.disegno <= .30f ? 0 : q.disegno <= .58f ? 1 : q.disegno <= .80f ? 2 : 3); q.disegno = q.disegno <= .30f ? .1f : q.disegno <= .58f ? .5f : q.disegno <= .80f ? .7f : .9f;
-  g(q.palchi, 4); g(q.zanne, 3); g(q.parata, 3); g(q.crescita, 3); if (q.crescita > .8f) q.crescita = 1;
+  g(q.palchi, 4); g(q.zanne, 3); g(q.parata, 3); g(q.crescita, 3); if (q.crescita > .8f) q.crescita = 1; k = k * 2 + (q.vecchiaia > .5f); q.vecchiaia = q.vecchiaia > .5f ? .8f : 0;
   k = k * 6 + std::uint64_t(q.piano); k = k * 2 + q.civile; k = k * 9 + std::uint64_t(q.mestiere); k = k * 13 + std::uint64_t(q.veste + 1); k = k * 4 + std::uint64_t(q.malato * 2 + q.femmina); const std::uint64_t corpo = k; k = k * 9 + std::uint64_t(p); k = k * 5 + std::uint64_t(v);
   if (const auto it = O.memoria.find(k); it != O.memoria.end()) return it->second;
   const std::uint64_t genere = ((((std::uint64_t(q.piano) * 2 + q.civile) * 13 + std::uint64_t(q.veste + 1)) * 4 + std::uint64_t(q.tinta * 4)) * 3 + std::uint64_t(q.crescita * 2.99f)) * 5 + std::uint64_t(v);
@@ -308,12 +366,26 @@ const Figura& creatura(const Aspetto& a, Posa p, Vista v) {
   for (const auto* t : {&O.simili, &O.generi}) if (const auto z = t->find(t == &O.simili ? corpo : genere); z != t->end()) if (const auto f = O.memoria.find(z->second); f != O.memoria.end()) return f->second;      // per un attimo resta nella posa di prima, o prende il corpo di chi le somiglia
   return vuota;
 }
+namespace {
+struct Quadro { float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f; };
+Quadro ingombro(const Scultura& s, const Occhiata& o) {                          // il rettangolo che contiene tutto
+  Quadro r; for (const auto& e : s.p) { auto est = [&](V3 d) { const float l2[3] = {dot(e.u, e.u), dot(e.v, e.v), dot(e.w, e.w)}; const float q[3] = {dot(e.u, d) / l2[0], dot(e.v, d) / l2[1], dot(e.w, d) / l2[2]}; return std::sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2]); };
+    const float X = dot(e.c, o.dx), Y = dot(e.c, o.su), ex = est(o.dx), ey = est(o.su); r.x0 = std::min(r.x0, X - ex); r.x1 = std::max(r.x1, X + ex); r.y0 = std::min(r.y0, Y - ey); r.y1 = std::max(r.y1, Y + ey); }
+  return r;
+}
+}  // namespace
 Figura ritratto(const Aspetto& a, int w, int h, float giro, Posa p) {
-  const Occhiata o = occhiata(giro, 14); const Scultura s = a.civile ? bipede(a, p, true) : quadrupede(a, p, true);
-  float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;                            // inquadra ciò che c'è
-  for (const auto& e : s.p) { auto est = [&](V3 d) { const float l2[3] = {dot(e.u, e.u), dot(e.v, e.v), dot(e.w, e.w)}; const float q[3] = {dot(e.u, d) / l2[0], dot(e.v, d) / l2[1], dot(e.w, d) / l2[2]}; return std::sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2]); };
-    const float X = dot(e.c, o.dx), Y = dot(e.c, o.su), ex = est(o.dx), ey = est(o.su); x0 = std::min(x0, X - ex); x1 = std::max(x1, X + ex); y0 = std::min(y0, Y - ey); y1 = std::max(y1, Y + ey); }
-  const float sc = std::min(float(w - 8) / (x1 - x0), float(h - 8) / (y1 - y0)); const V3 c = o.dx * ((x0 + x1) / 2) + o.su * y0;
+  const Occhiata o = occhiata(giro, 14); const Scultura s = a.civile ? bipede(a, p, true) : quadrupede(a, p, true); const Quadro q = ingombro(s, o);
+  const float sc = std::min(float(w - 8) / (q.x1 - q.x0), float(h - 8) / (q.y1 - q.y0)); const V3 c = o.dx * ((q.x0 + q.x1) / 2) + o.su * q.y0;
+  return scatta(s, a, o, w, h, sc, c, h - 4, true);
+}
+Figura statua(const Aspetto& a, int w, int h, float giro, float scala, Posa p) {
+  const Occhiata o = occhiata(giro, 12); const Scultura s = a.civile ? bipede(a, p, true) : quadrupede(a, p, true);
+  return scatta(s, a, o, w, h, scala, {0, 0, 0}, h - 5, true);
+}
+Figura scheletro(const Aspetto& a, int w, int h, float intero, std::uint32_t seme, float giro, bool omologhe) {
+  const Occhiata o = occhiata(giro, 6); const Quadro q = ingombro(ossatura(a, 1.01f, seme), o); const Scultura s = ossatura(a, intero, seme, omologhe);
+  const float sc = std::min(float(w - 8) / (q.x1 - q.x0), float(h - 8) / (q.y1 - q.y0)); const V3 c = o.dx * ((q.x0 + q.x1) / 2) + o.su * q.y0;
   return scatta(s, a, o, w, h, sc, c, h - 4, true);
 }
 }  // namespace gra

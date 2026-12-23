@@ -4,21 +4,38 @@
 #include <future>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
 #include "eco/laboratorio.hpp"
+#include "eco/registro.hpp"
+#include "gra/museo.hpp"
 #include "gra/scena.hpp"
 
 struct Ingresso {
-  enum Tipo { Muovi, Giu, Su, Rotella, Tasto } tipo = Muovi;
+  enum Tipo { Muovi, Giu, Su, Rotella, Tasto, Testo } tipo = Muovi;
   int x = 0, y = 0, b = 1;                       // b: 1 sinistro, 2 centrale, 3 destro; per la rotella +1 o −1
   int k = 0; bool maiusc = false;
+  std::string testo;                             // ciò che si scrive in una casella, in UTF-8
 };
-enum Tasti { K_ESC = 27, K_INVIO = 13, K_TAB = 9, K_SPAZIO = 32, K_SU = 1000, K_GIU, K_SX, K_DX, K_F1 = 1101, K_F5 = 1105, K_F9 = 1109, K_F12 = 1112 };
-enum class Suono : std::uint8_t { Tocco, Pagina, Semina, Acqua, Fuoco, Nascita, Scoperta, Villaggio, Rovina, Tecnica, Allarme, Errore, N };
-enum class Pagina : std::uint8_t { Mondo, Popolazioni, Specie, Editor, Societa, Laboratorio, Cronaca, Scoperte, Leggi, Nuovo, Aiuto, N };
+enum Tasti { K_CANC = 8, K_ESC = 27, K_INVIO = 13, K_TAB = 9, K_SPAZIO = 32, K_SU = 1000, K_GIU, K_SX, K_DX, K_F1 = 1101, K_F5 = 1105, K_F9 = 1109, K_F12 = 1112 };
+enum class Suono : std::uint8_t { Tocco, Pagina, Semina, Acqua, Fuoco, Nascita, Scoperta, Villaggio, Rovina, Tecnica, Allarme, Errore, Trillo, Fischio, Battito, Passi, Medaglia, N };
+enum class Pagina : std::uint8_t { Mondo, Popolazioni, Specie, Editor, Societa, Laboratorio, Cronaca, Scoperte, Leggi, Nuovo, Aiuto, Atlante, Erbario, Voci, Museo, Istituto, Enciclopedia, N };
 struct Ambiente { float acqua = 0, vento = 0, pioggia = 0, uccelli = 0, fuoco = 0, notte = 0, gente = 0; int stagione = 0; bool pausa = false; };
+
+struct Studio {                                  // dove si era rimasti nelle pagine di studio
+  int atlante = 0, tavola = 0, da = 0, a = -1, sito = eco::N / 2 + eco::L / 2; bool differenze = false;      // a: −1 = l'ultimo rilievo
+  int settore = -1; std::uint32_t resto = 0;
+  int ramo = -1; bool solo_vivi = true; std::uint32_t pianta = 0;
+  int voce_specie = -1, contesto = 0;
+  int enciclopedia = 0, primo = 0, secondo = 1, legame = -1, scala = 5; float eta = .5f;
+  int stanza = 0, campata = 0, pezzi = 0; double x = 110, meta = -1, cammina = 0, fermo = 1; bool destra = true, lente = false, apri_arrivando = false; std::string oggetto;      // oggetto: la vetrina che si guarda da vicino
+  int scoperte = 0, categoria = -1;              // scoperte, medaglie, registro; −1 = tutte le medaglie insieme
+  int istituto = 0, autore = -1, volume = -1, campagna = 0, filtro_autore = -1; bool preferiti = false; std::string cerca;
+};
+
+struct Anteprima { std::string scenario; std::uint32_t seme = 0; gra::Figura carta; int animali = 0, specie = 0, villaggi = 0, fiori = 0, terre = 0; };
 
 class Gioco {
  public:
@@ -31,11 +48,13 @@ class Gioco {
   void disegna(gra::Tela& t);
   gra::Tavolozza tavolozza() const;
   std::vector<Suono> suoni() { return std::exchange(suoni_, {}); }
-  bool pronto() const { return pagina != Pagina::Mondo || scena_.suolo.completo(); }       // niente da ridipingere
+  bool pronto() const;                           // niente da ridipingere
   Ambiente ambiente() const;
   bool premi(const std::string& nome);           // aziona il comando con quel nome, se c'è sullo schermo (per le prove e le foto)
   std::vector<std::string> comandi() const;
   bool finito = false, vuole_foto = false, muto = false;
+  bool scrive() const { return !penna_.campo.empty(); }          // una casella di testo aspetta le lettere
+  Studio st;
 
   // stato, aperto alle prove
   eco::Mondo m;
@@ -50,6 +69,8 @@ class Gioco {
   void avvisa(const std::string& titolo, const std::string& testo, gra::Px colore, int cella = -1);
   bool salva_in(const std::string& nome);
   bool carica_da(const std::string& nome);
+  eco::Registro reg; bool mostra_medaglie = true;      // l'avviso con l'icona; le foto lo spengono
+  void scattata();                               // una foto riuscita
   eco::Laboratorio lab; eco::Protocollo pro; eco::Verbale verbale; bool ha_verbale = false;
 
  private:
@@ -65,6 +86,15 @@ class Gioco {
   void cerca_mappa(int x, int y);
   void leggi_caselle();
   void tasto(const Ingresso& e);
+  void apri(Pagina p);                           // o la chiude, se è già aperta
+  void visita(double dt);                        // i passi al museo
+  void esamina();                                // al museo: guarda da vicino la vetrina più vicina
+  void lancia_campagna(int k);
+  void osserva(double dt);                       // ciò che il registro impara da chi gioca, e le medaglie appena prese
+  void leggi_registro();
+  void salva_registro();
+  void dimentica();                              // un altro mondo: ciò che le pagine ricordavano non vale più
+  struct Penna { std::string campo, testo; size_t max = 0; std::function<void(const std::string&)> fine, mentre; } penna_;
 
   std::unique_ptr<struct Disegno> pennelli_;     // vive quanto il gioco: le zone sensibili vi fanno riferimento
   std::string cartella_;
@@ -84,7 +114,12 @@ class Gioco {
   int specie_ = 0, locus_ = 0; int esito_ = 0;
   eco::Genoma bozza_; int bozza_piano_ = 0; bool bozza_civile_ = false; std::uint32_t bozza_n_ = 1;
   int scenario_ = 0; std::uint32_t seme_nuovo_ = 1;
+  std::vector<std::string> esposti_;             // le vetrine della campata, dall'ultimo disegno
+  int verbale_campagna_ = -1; std::uint32_t verbale_seme_ = 0;
+  int campagna_ = -1;                            // quale ipotesi sta provando il laboratorio, −1 se è un esperimento del giocatore
   bool interfaccia_ = true, minimappa_ = true, menu_veli_ = false, menu_calamita_ = false, notte_ = true;
+  std::vector<int> premi_; double premio_nato_ = -1;      // medaglie da mostrare, una alla volta
+  std::vector<std::string> viste_; std::uint32_t compagno_ = 0; int giorni_insieme_ = 0; double notte_vista_ = 0;
   size_t fatti_visti_ = 0, scoperte_viste_ = 0; int anno_salvato_ = 0;
 };
 
@@ -102,13 +137,28 @@ struct Disegno {
   void titolo(const std::string& s, const std::string& sotto);
   struct Serie { std::vector<float> y; gra::Px c; };
   void grafico(gra::Rett r, const std::string& nome, const std::vector<Serie>& s, int primo_giorno, int decimali, bool croce = true);
+  // attrezzi delle pagine di studio
+  int schede(std::initializer_list<const char*> nomi, int& scelta, int x = 14, int y = 54);
+  void casella(gra::Rett r, const std::string& campo, const std::string& valore, const std::string& vuota, size_t max, std::function<void(const std::string&)> fine, std::function<void(const std::string&)> mentre = {});
+  const gra::Figura& memo(const std::string& chiave, const std::function<gra::Figura()>& f);
+  void carta(gra::Rett r, int s, const std::function<gra::Px(int)>& colore, std::function<void(int)> clic = {}, const std::string& nome = "carta");
+  void rotella(gra::Rett r, const std::string& nome, int passo) { Gioco::Zona z; z.r = r; z.nome = nome; z.rotella = [this, passo](int v) { g.scorri_ = std::max(0, g.scorri_ - v * passo); }; g.zone_.push_back(std::move(z)); }
+  void freccia(int x0, int y0, int x1, int y1, gra::Px c);
+  std::unordered_map<std::string, gra::Figura> memo_; std::unique_ptr<gra::Tela> sala_; std::string sala_chiave_; int accese_ = 0;      // vetrine già dipinte nella sala
+  std::vector<gra::Figura> icone_; int dipinte_ = 0;      // le medaglie si dipingono la prima volta che servono, poche alla volta
+  const gra::Figura& icona_di(int id); bool icona_medaglia(int x, int y, int id, float quota, int scala = 1);
+  Anteprima nata_; std::future<Anteprima> nasce_;      // il mondo che si sta scegliendo
   // cornice
-  void mondo(); void barra_alta(); void strumenti(); void barra_bassa(); void ispettore(); void minimappa(); void avvisi(); void suggerimento();
+  void mondo(); void barra_alta(); void strumenti(); void barra_bassa(); void ispettore(); void minimappa(); void avvisi(); void premio(); void suggerimento();
   // pagine
-  void popolazioni(); void specie(); void editor(); void societa(); void laboratorio(); void cronaca(); void scoperte(); void leggi(); void nuovo(); void aiuto();
+  void atlante(); void erbario(); void voci(); void museo(); void istituto(); void enciclopedia();
+  void popolazioni(); void specie(); void editor(); void societa(); void laboratorio(); void cronaca(); void scoperte(); void medaglie(); void registro(); void leggi(); void nuovo(); void aiuto();
 };
 
 std::string num(double x, int decimali = 0);
 std::string data(int giorno, bool lunga = false);
+gra::Aspetto aspetto_di(const eco::Mondo& m, int specie, const eco::Genoma& g, bool femmina, float crescita = 1, float vecchiaia = 0);
+extern const gra::Px COLORE_MANTO[int(eco::Manto::N)];
+gra::Px in_rilievo(const std::vector<std::uint8_t>& quota, int i, gra::Px c);          // luce da nord-ovest
 extern const char* const NOME_PIANO[6];
 extern const char* const NOME_PIANI[6];

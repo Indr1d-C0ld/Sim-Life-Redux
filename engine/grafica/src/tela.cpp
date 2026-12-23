@@ -55,9 +55,13 @@ bool salva_png(const std::string& file, const Tela& t, const Tavolozza& p) {
   std::ofstream f(file, std::ios::binary); if (!f) return false;
   static const auto T = [] { std::array<std::uint32_t, 256> c{}; for (std::uint32_t n = 0; n < 256; ++n) { std::uint32_t k = n; for (int i = 0; i < 8; ++i) k = k & 1 ? 0xedb88320u ^ (k >> 1) : k >> 1; c[n] = k; } return c; }();
   auto grande = [](std::vector<std::uint8_t>& v, std::uint32_t x) { for (int s = 24; s >= 0; s -= 8) v.push_back(std::uint8_t(x >> s)); };
-  auto pezzo = [&](const char* nome, const std::vector<std::uint8_t>& d) { std::vector<std::uint8_t> v; grande(v, std::uint32_t(d.size())); v.insert(v.end(), nome, nome + 4); v.insert(v.end(), d.begin(), d.end()); std::uint32_t c = ~0u; for (size_t i = 4; i < v.size(); ++i) c = T[(c ^ v[i]) & 255] ^ (c >> 8); grande(v, ~c); f.write(reinterpret_cast<const char*>(v.data()), std::streamsize(v.size())); };
+  auto pezzo = [&](const char* nome, const std::vector<std::uint8_t>& d) {      // lunghezza, nome, dati, somma di controllo
+    const size_t n = d.size(); std::vector<std::uint8_t> v(n + 12); auto cifra = [&](size_t k, std::uint32_t x) { for (size_t s = 0; s < 4; ++s) v[k + s] = std::uint8_t(x >> (24 - 8 * s)); };
+    cifra(0, std::uint32_t(n)); std::copy_n(nome, 4, v.data() + 4); std::copy_n(d.data(), n, v.data() + 8); std::uint32_t c = ~0u; for (size_t i = 4; i < n + 8; ++i) c = T[(c ^ v[i]) & 255] ^ (c >> 8);
+    cifra(n + 8, ~c); f.write(reinterpret_cast<const char*>(v.data()), std::streamsize(v.size()));
+  };
   f.write("\x89PNG\r\n\x1a\n", 8);
-  std::vector<std::uint8_t> h; grande(h, std::uint32_t(t.w())); grande(h, std::uint32_t(t.h())); h.insert(h.end(), {8, 3, 0, 0, 0}); pezzo("IHDR", h);
+  std::vector<std::uint8_t> h; h.reserve(16); grande(h, std::uint32_t(t.w())); grande(h, std::uint32_t(t.h())); for (const int q : {8, 3, 0, 0, 0}) h.push_back(std::uint8_t(q)); pezzo("IHDR", h);
   std::vector<std::uint8_t> c; for (const auto x : p.rgb) { c.push_back(std::uint8_t(x >> 16)); c.push_back(std::uint8_t(x >> 8)); c.push_back(std::uint8_t(x)); } pezzo("PLTE", c);
   std::vector<std::uint8_t> g; for (int y = 0; y < t.h(); ++y) { g.push_back(0); g.insert(g.end(), t.riga(y), t.riga(y) + t.w()); }
   std::vector<std::uint8_t> z{0x78, 0x01}; for (size_t i = 0; i < g.size();) { const size_t n = std::min<size_t>(65535, g.size() - i); z.push_back(i + n == g.size()); z.push_back(std::uint8_t(n)); z.push_back(std::uint8_t(n >> 8)); z.push_back(std::uint8_t(~n)); z.push_back(std::uint8_t(~n >> 8)); z.insert(z.end(), g.begin() + std::ptrdiff_t(i), g.begin() + std::ptrdiff_t(i + n)); i += n; }

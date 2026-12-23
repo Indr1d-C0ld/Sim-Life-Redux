@@ -55,9 +55,11 @@ int main(int n, char** a) try {
         case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_MOUSE_BUTTON_UP:
           punto(e.button.x, e.button.y); q.tipo = e.type == SDL_EVENT_MOUSE_BUTTON_DOWN ? Ingresso::Giu : Ingresso::Su; q.b = e.button.button; SDL_CaptureMouse(q.tipo == Ingresso::Giu); g.ingresso(q); break;
         case SDL_EVENT_MOUSE_WHEEL: if (e.wheel.y == 0) break; punto(e.wheel.mouse_x, e.wheel.mouse_y); q.tipo = Ingresso::Rotella; q.b = e.wheel.y > 0 ? 1 : -1; g.ingresso(q); break;
+        case SDL_EVENT_TEXT_INPUT: if (g.scrive()) { q.tipo = Ingresso::Testo; q.testo = e.text.text; g.ingresso(q); } break;
         case SDL_EVENT_KEY_DOWN: {
           if (e.key.key == SDLK_F11 || (e.key.key == SDLK_RETURN && (e.key.mod & SDL_KMOD_ALT))) { if (!e.key.repeat) f.schermo_intero(!f.intero()); break; }
           if (e.key.key == SDLK_F10) { f.cambia_nitidezza(); g.avvisa(f.nitida() ? "Pixel interi" : "Schermo pieno", f.nitida() ? "La scala è un multiplo esatto." : "L'immagine riempie la finestra.", gra::UI_CHIARO); break; }
+          if (g.scrive()) { q.tipo = Ingresso::Tasto; q.k = e.key.key == SDLK_BACKSPACE ? K_CANC : e.key.key == SDLK_ESCAPE ? K_ESC : e.key.key == SDLK_RETURN || e.key.key == SDLK_KP_ENTER ? K_INVIO : 0; if (q.k) g.ingresso(q); break; }      // le lettere arrivano come testo
           q.tipo = Ingresso::Tasto; q.k = tasto_di(e.key); q.maiusc = e.key.mod & SDL_KMOD_SHIFT;
           if (std::strchr("wasd", q.k) && q.k) break;      // lo scorrimento è continuo, più sotto
           if (e.key.repeat && q.k != '.' && q.k != '+' && q.k != '-') break;
@@ -71,7 +73,7 @@ int main(int n, char** a) try {
       if (t[SDL_SCANCODE_A] || t[SDL_SCANCODE_LEFT]) x -= v; if (t[SDL_SCANCODE_D] || t[SDL_SCANCODE_RIGHT]) x += v; if (t[SDL_SCANCODE_W] || t[SDL_SCANCODE_UP]) y -= v; if (t[SDL_SCANCODE_S] || t[SDL_SCANCODE_DOWN]) y += v;
       if (x != 0 || y != 0) g.scorri(x, y);
     }
-    g.passo(dt); g.disegna(tela);
+    f.scrittura(g.scrive()); g.passo(dt); g.disegna(tela);
     if (audio) {
       const Ambiente s = g.ambiente(); const float k = g.pagina == Pagina::Mondo ? 1.f : .35f; Voci v;
       v.acqua = s.acqua * k; v.vento = s.vento * k; v.pioggia = s.pioggia * k; v.uccelli = s.uccelli * k; v.fuoco = s.fuoco * k; v.notte = s.notte * k; v.gente = s.gente * k * (1 - s.notte); v.stagione = s.stagione; v.musica = s.pausa ? .5f : 1.f; v.tutto = g.muto ? 0.f : 1.f;
@@ -80,7 +82,7 @@ int main(int n, char** a) try {
     if (g.vuole_foto) {
       g.vuole_foto = false; const std::string dir = cartella + (cartella.empty() || cartella.back() == '/' ? "" : "/") + "foto/"; std::error_code ec; std::filesystem::create_directories(dir, ec);
       char nome[64]; const std::time_t o = std::time(nullptr); std::strftime(nome, sizeof nome, "ecotono-%Y%m%d-%H%M%S.png", std::localtime(&o));
-      if (gra::salva_png(dir + nome, tela, g.tavolozza())) g.avvisa("Foto scattata", dir + nome, gra::UI_CIANO); else g.avvisa("Foto non riuscita", dir + nome, gra::UI_ROSSO2);
+      if (gra::salva_png(dir + nome, tela, g.tavolozza())) { g.scattata(); g.avvisa("Foto scattata", dir + nome, gra::UI_CIANO); } else g.avvisa("Foto non riuscita", dir + nome, gra::UI_ROSSO2);
     }
     const double lavoro = double(SDL_GetTicksNS() - inizio) * 1e-6; f.presenta(tela, g.tavolozza());
     if (fatti > 3) { somma += lavoro; peggiore = std::max(peggiore, lavoro); }

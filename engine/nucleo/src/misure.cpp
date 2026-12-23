@@ -6,8 +6,19 @@
 namespace eco {
 
 void annota(Mondo& m, Fatto f, int cella, std::string testo) {
-  if (m.cronaca.size() >= 4000) m.cronaca.erase(m.cronaca.begin(), m.cronaca.begin() + 800);
+  if (m.cronaca.size() >= CRONACA_MASSIMO) m.cronaca.erase(m.cronaca.begin(), m.cronaca.begin() + long(CRONACA_TAGLIO));
   m.cronaca.push_back({m.giorno, f, std::int16_t(cella), std::move(testo)});
+}
+
+// Chi vive su una terra diversa da quella in cui è nato: la prima volta che una specie ci riesce si annota.
+static void viaggiatori(Mondo& m) {
+  for (const auto& a : m.animali) {
+    const int qui = m.massa[a.cella]; if (!qui || !a.natale || qui == a.natale) continue;
+    bool gia = false; for (const auto& p : m.passaggi) gia = gia || (p.tipo == Passaggio::Traversata && p.specie == a.specie && p.a == a.natale && p.b == qui);
+    if (gia) continue;
+    m.passaggi.push_back({Passaggio::Traversata, a.natale, std::uint8_t(qui), 0, a.cella, a.specie, m.giorno});
+    annota(m, Fatto::Terra, a.cella, m.specie[size_t(a.specie)].latino + " passa da " + nome_terra(m.seme, a.natale) + " a " + nome_terra(m.seme, qui) + ".");
+  }
 }
 
 void avanza(Mondo& m) {
@@ -16,6 +27,7 @@ void avanza(Mondo& m) {
   m.segni.clear();
   if (m.giorno == 30 && m.scenario == "pestilenza") calamita(m, Calamita::Pestilenza, -1);
   giorno_clima(m);
+  giorno_terra(m);
   giorno_suolo(m);
   giorno_fuoco(m);
   giorno_alberi(m);
@@ -26,7 +38,10 @@ void avanza(Mondo& m) {
   giorno_animali(m);
   sera_societa(m);
   sgombera(m);
+  giorno_erbario(m);
+  giorno_strati(m);
   misura(m);
+  if (m.giorno % GIORNI_STAGIONE == 0 && !m.in_prova) { riconosci_terre(m); rileva(m); viaggiatori(m); giorno_istituto(m); }
   if (m.giorno % 10 == 0) giorno_scoperte(m);
 }
 
@@ -52,20 +67,23 @@ static float gini(std::vector<float> x) {
 void misura(Mondo& m) {
   Campione& c = m.oggi;
   c.giorno = m.giorno; c.temperatura = m.clima.temperatura; c.pioggia = m.clima.pioggia;
-  int terre = 0;
+  int terre = 0, gelate = 0;
   for (int i = 0; i < N; ++i) {
     if (!terra(m, i)) continue;
-    ++terre;
+    ++terre; gelate += m.neve[i] > .35f;
     c.erba += m.erba[i]; c.minerale += m.minerale[i]; c.umidita += m.umido[i];
     if (m.albero[i]) { if (m.vigore[i] > 80) ++c.alberi; else ++c.germogli; }
     c.fiori += m.fiore[i].vivo; c.arvicole += m.arvicole[i];
   }
   c.umidita /= float(std::max(1, terre));
+  c.mare = m.geo.mare; c.ghiaccio = float(gelate) / float(std::max(1, terre)); for (const auto& r : m.resti) c.fossili += r.stato == 2; for (const auto& r : m.rami) c.rami += r.vive > 0;
+  { std::array<std::uint8_t, 256> t{}; for (const auto x : m.massa) t[x] = 1; for (int k = 1; k < 256; ++k) c.terre += t[size_t(k)]; }
   c.bombi = float(m.bombi.size()); c.animali = int(m.animali.size());
   std::vector<std::vector<float>> beni(m.villaggi.size());
   std::vector<const Animale*> civili;
   int esperti = 0, adulti = 0;
   for (const auto& a : m.animali) {
+    c.viaggiatori += a.natale && m.massa[a.cella] && m.massa[a.cella] != a.natale;
     if (a.specie < 12) ++c.per_specie[size_t(a.specie)];
     ++c.per_piano[m.specie[size_t(a.specie)].piano];
     if (a.villaggio < 0) continue;
@@ -96,8 +114,9 @@ void misura(Mondo& m) {
   // le misure costose si rinnovano ogni cinque giorni
   if (m.giorno % 5 && !m.storia.empty()) {
     const Campione& p = m.storia.back();
-    c.eterozigosi = p.eterozigosi; c.diversita_culturale = p.diversita_culturale; c.omofilia = p.omofilia; c.distanza_lingue = p.distanza_lingue; c.fiducia = p.fiducia; c.patti = p.patti;
+    c.genotipi = p.genotipi; c.eterozigosi = p.eterozigosi; c.diversita_culturale = p.diversita_culturale; c.omofilia = p.omofilia; c.distanza_lingue = p.distanza_lingue; c.fiducia = p.fiducia; c.patti = p.patti;
   } else {
+    c.genotipi = genotipi(m);
     double e = 0; for (const auto& a : m.animali) for (int l = NEUTRO0; l < NLOCI; ++l) e += std::abs(int(a.g.a[0][l]) - int(a.g.a[1][l])) >= 6;
     c.eterozigosi = c.animali ? float(e / (8.0 * c.animali)) : 0;
     Caso q = caso(m, Uso::Nomi, 1);
@@ -135,6 +154,13 @@ std::uint64_t impronta(const Mondo& m) {
   for (const auto& a : m.animali) { uno(a.id); uno(std::uint64_t(a.cella)); f(a.energia); f(a.beni); uno(a.sapere); for (int k = 0; k < NLOCI; ++k) uno(std::uint64_t(a.g.a[0][k]) << 8 | a.g.a[1][k]); }
   for (const auto& v : m.villaggi) { f(v.cibo); f(v.legna); uno(v.capo); uno(v.noto); }
   for (const auto& b : m.bombi) uno(std::uint64_t(b.cella) << 16 | b.carico);
+  if (m.in_prova) return h;
+  // la memoria della terra e delle piante fa parte dello stato
+  f(m.geo.mare); f(m.geo.calore); uno(m.uid_pianta);
+  for (const auto& c : m.colonne) for (int k = 0; k < c.n; ++k) uno(std::uint64_t(c.s[k].al) << 32 | std::uint64_t(c.s[k].spesso) << 8 | std::uint64_t(c.s[k].tipo));
+  for (const auto& r : m.resti) uno(std::uint64_t(r.id) << 16 | std::uint64_t(r.qualita) << 8 | r.stato);
+  for (const auto& r : m.rami) uno(std::uint64_t(r.vive) << 32 | std::uint64_t(r.madre) << 8 | r.forma);
+  for (const auto& a : m.animali) { f(a.sviluppo); for (const auto& r : a.voce) for (const auto v : r) uno(v); }
   return h;
 }
 

@@ -11,7 +11,7 @@ void giorno_clima(Mondo& m) {
   Caso c = caso(m, Uso::Clima);
   Clima& k = m.clima;
   const float anno = float(m.giorno % GIORNI_ANNO);
-  const float base = 11.5f + 11.5f * std::cos(6.2831853f * (anno - 44) / GIORNI_ANNO) + m.regole.calore + k.anomalia;
+  const float base = 11.5f + 11.5f * std::cos(6.2831853f * (anno - 44) / GIORNI_ANNO) + m.regole.calore + m.geo.calore + k.anomalia;
   k.anomalia *= .955f;
   k.temperatura += .35f * (base + 3.2f * c.normale() - k.temperatura);
   k.direzione += .5f * c.normale() * .6f;
@@ -25,7 +25,7 @@ void giorno_clima(Mondo& m) {
   if (k.cielo == 2 && k.temperatura < 0) k.cielo = 4;
   if (k.cielo == 4 && k.temperatura > 3) k.cielo = 2;
   const float misura_pioggia[5] = {0, .08f, 1.35f, 2.6f, 1.1f};
-  k.pioggia = misura_pioggia[k.cielo] * (.7f + .6f * c.uno()) * m.regole.pioggia / 100;
+  k.pioggia = misura_pioggia[k.cielo] * (.7f + .6f * c.uno()) * m.regole.pioggia / 100 * (1 - .22f * m.geo.gelo);      // il freddo globale porta aria secca
 }
 
 void giorno_suolo(Mondo& m) {
@@ -221,7 +221,7 @@ void giorno_fiori(Mondo& m) {
           const int x = cx(i) + c.intero(5) - 2, y = cy(i) + c.intero(5) - 2, j = x + y * L;
           if (dentro(x, y) && terra(m, j) && !m.seme_fiore[j].vivo) {
             SemeFiore& s = m.seme_fiore[j];
-            s.vivo = 1; s.attesa = 0; s.gen = std::uint16_t(std::max(p.gen, z.gen) + 1);
+            s.vivo = 1; s.attesa = 0; s.gen = std::uint16_t(std::max(p.gen, z.gen) + 1); s.madre = p.id; s.padre = z.id;
             s.cromo[0] = gamete(p.cromo, m.regole.incrocio, m.regole.mutazione, c); s.cromo[1] = gamete(z.cromo, m.regole.incrocio, m.regole.mutazione, c);
           }
         }
@@ -232,6 +232,7 @@ void giorno_fiori(Mondo& m) {
       if (!p.vivo && g < 46 && t > 5 && !m.cenere[i] && m.opera[i] < 0 && m.usura[i] < 90 && m.minerale[i] > N_FIORE && m.umido[i] > (tollera(b.cromo) ? .12f : .26f) && c.prova(.10f * (1 - .55f * m.erba[i]) * (m.albero[i] && m.vigore[i] > 120 ? .25f : 1))) {
         m.minerale[i] -= N_FIORE;
         p = Fiore{}; p.vivo = 1; p.salute = .5f; p.gen = b.gen; p.cromo[0] = b.cromo[0]; p.cromo[1] = b.cromo[1];
+        germoglia(m, i, b);
         b = SemeFiore{};
       }
     }
@@ -268,14 +269,16 @@ void giorno_bombi(Mondo& m) {
       if (dove != meta || !p.vivo || p.bocciolo != 2 || !p.nettare) continue;
       const int presi = std::min<int>(6, p.nettare); p.nettare = std::uint8_t(p.nettare - presi); b.carico = std::uint8_t(b.carico + presi);
       if (p.visite < 255) ++p.visite;
+      if (!m.in_prova) incontra(m, Legami::Visita, -1, p.ramo);
       if (b.ha && c.prova(.65f)) {                              // polline depositato: il seme cade poco lontano
         const int x = cx(dove) + c.intero(7) - 3, y = cy(dove) + c.intero(7) - 3, j = x + y * L;
         if (dentro(x, y) && terra(m, j) && !m.seme_fiore[j].vivo) {
           SemeFiore& s = m.seme_fiore[j];
-          s.vivo = 1; s.attesa = 0; s.gen = std::uint16_t(p.gen + 1); s.cromo[0] = gamete(p.cromo, m.regole.incrocio, m.regole.mutazione, c); s.cromo[1] = b.polline;
+          s.vivo = 1; s.attesa = 0; s.gen = std::uint16_t(p.gen + 1); s.cromo[0] = gamete(p.cromo, m.regole.incrocio, m.regole.mutazione, c); s.cromo[1] = b.polline; s.madre = p.id; s.padre = b.donatore;
+          if (!m.in_prova) if (const Pianta* d = pianta(m, b.donatore)) incontra(m, Legami::Polline, d->ramo, p.ramo);
         }
       }
-      b.polline = gamete(p.cromo, m.regole.incrocio, 0, c); b.col = std::uint8_t(colore(p)); b.ha = 1;
+      b.polline = gamete(p.cromo, m.regole.incrocio, 0, c); b.col = std::uint8_t(colore(p)); b.ha = 1; b.donatore = p.id;
     }
   }
   // le colonie crescono in primavera ed estate, d'inverno consumano le scorte

@@ -28,6 +28,12 @@ const std::vector<Legge> LEGGI = {
   {"ospitalita", "Ospitalità imposta", "%", "Accoglienza di migranti e mercanti. −1: decide ogni villaggio", &Regole::ospitalita, -1, 100, 1},
   {"migranti", "Arrivi dai margini", "%", "Piccoli gruppi entrano quando una specie del luogo sta per sparire", &Regole::migranti, 0, 300, 20},
   {"eredita", "Eredità", "%", "Beni che passano ai figli, il resto va al granaio", &Regole::eredita, 0, 100, 10},
+  {"voci", "Richiami", "%", "Quanto spesso gli animali selvatici si chiamano", &Regole::voci, 0, 200, 10},
+  {"ontogenesi", "Crescita dal cibo", "%", "A zero si diventa adulti con la sola età", &Regole::ontogenesi, 0, 100, 10},
+  {"deriva", "Deriva delle placche", "%", "Moto della crosta: rilievi, fosse e vulcani", &Regole::deriva, 0, 400, 20},
+  {"ciclo", "Ciclo del clima", "%", "Fasi miti, glaciali e calde, col mare che scende e sale", &Regole::ciclo, 0, 200, 10},
+  {"deposito", "Sedimentazione", "%", "Quanto in fretta gli strati coprono i resti", &Regole::deposito, 0, 300, 10},
+  {"erosione", "Erosione", "%", "Quanto spesso uno strato viene portato via", &Regole::erosione, 0, 300, 10},
 };
 
 void applica_legge(Mondo& m, const Legge& l, float v) {
@@ -35,13 +41,14 @@ void applica_legge(Mondo& m, const Legge& l, float v) {
   if (l.campo == &Regole::soglia) for (auto& s : m.specie) s.soglia = int(m.regole.soglia);
 }
 
-static void sommerge(Mondo& m, int i, Acqua che) {
+bool sommerge(Mondo& m, int i, Acqua che) {
   ripulisci_flora(m, i);
   m.tolti += double(m.erba[i]) + m.minerale[i] + m.lettiera[i] + m.humus[i] + m.carogna[i];
   m.erba[i] = m.minerale[i] = m.lettiera[i] = m.humus[i] = m.carogna[i] = m.neve[i] = 0;
   m.arvicole[i] = m.usura[i] = m.muro[i] = 0;
   if (m.opera[i] >= 0) { Edificio& e = m.opere[size_t(m.opera[i])]; if (e.tipo == Opera::Campo && !e.rudere) m.tolti += double(e.crescita) * 3.2f * (.6f + .9f * float(e.resa) / 255); e.crescita = 0; e.rudere = 2; e.villaggio = -1; m.opera[i] = -1; }
   m.acqua[i] = che;
+  return true;
 }
 
 bool interviene(Mondo& m, Mano mano, int cella, int variante, int raggio) {
@@ -62,12 +69,15 @@ bool interviene(Mondo& m, Mano mano, int cella, int variante, int raggio) {
       for (auto& k : p.cromo) k = std::uint8_t((variante % 3) | (c.intero(2) << 3) | (c.intero(4) << 4) | (c.intero(4) << 6));
       fatto = true;
     } break;
-    case Mano::Acqua: for (const int j : zona) if (terra(m, j)) { sommerge(m, j, Acqua::Lago); fatto = true; } break;
+    case Mano::Acqua: {                          // lo stagno è una conca vera: resta anche quando il rilievo si ricalcola
+      float orlo = 1; disco(cella, raggio + 1, [&](int j) { if (terra(m, j)) orlo = std::min(orlo, m.quota[j]); });
+      for (const int j : zona) if (terra(m, j)) { sommerge(m, j, Acqua::Lago); m.quota[j] = std::max(m.geo.mare + .002f, std::min(m.quota[j], orlo - .03f)); fatto = true; } break;
+    }
     case Mano::Alza: case Mano::Abbassa: for (const int j : zona) {
       const float d = 1 - distanza(j, cella) / float(raggio + 1);
       m.quota[j] = limita(m.quota[j] + (mano == Mano::Alza ? .05f : -.05f) * (.3f + d));
       if (mano == Mano::Abbassa) m.muro[j] = 0;
-      if (terra(m, j) && m.quota[j] < .235f) sommerge(m, j, Acqua::Lago);
+      if (terra(m, j) && m.quota[j] < m.geo.mare) sommerge(m, j, Acqua::Lago);
       else if (!terra(m, j) && m.quota[j] > .26f && mano == Mano::Alza) { m.acqua[j] = Acqua::Terra; m.umido[j] = .8f; m.minerale[j] += .3f; m.aggiunti += .3; }
       fatto = true;
     } break;
@@ -126,7 +136,7 @@ void calamita(Mondo& m, Calamita q, int cella) {
       }
       for (auto& a : m.animali) if (const float d = distanza(a.cella, cella); d < 6 || (d < 14 && c.prova(.3f))) muore(m, a, 4);
       for (auto& e : m.opere) if (distanza(e.cella, cella) < 8) e.integro = -.1f;
-      sgombera(m); m.clima.anomalia -= 4;
+      sgombera(m); m.clima.anomalia -= 4; cade_cenere(m, cella, 22); ++m.geo.eruzioni; m.geo.ultima = m.giorno;
       annota(m, Fatto::Mondo, cella, "Una bocca si apre nella terra: eruzione."); break;
     }
     case Calamita::Pestilenza: {

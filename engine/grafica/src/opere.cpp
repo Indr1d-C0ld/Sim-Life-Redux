@@ -118,7 +118,7 @@ const Figura& carretto(int tinta, int k) {
 const Figura& bombo(int k) { static const Figura F[2] = {da_testo("w.w./yky./.yk./", false), da_testo("..../yky./wykw/", false)}; return F[k & 1]; }
 const Figura& arvicola(int k) { static const Figura F[2] = {da_testo("..nn./.nNNn/nnnnk/", false), da_testo(".nn.../nNNnn./n.nnk./", false)}; return F[k & 1]; }
 const Figura& segno(eco::Segno s) {
-  static const Figura F[13] = {
+  static const Figura F[18] = {
     da_testo(".ooo.../oooooWW/oooooW./.ooo.W./......W"),                         // fame
     da_testo("..www../.wsssw./.wsssw./.wsssw./wwwwwww"),                         // vecchiaia
     da_testo("r.....r/.r...r./..r.r../...r.../..r.r../.r...r./r.....r"),         // predato
@@ -132,12 +132,27 @@ const Figura& segno(eco::Segno s) {
     da_testo("..r.r../...r.../YYYrYYY/YYYrYYY/yyyryyy/yyyryyy"),                 // dono
     da_testo(".wwwww./wwwwwww/wkwkwkw/wwwwwww/.wwwww./..w..../"),                // parola
     da_testo("..Y.Y../.Y.Y.Y./.yYyYy./..yyy../.ooooo./..yyy.."),                 // raccolto
+    da_testo("..r...r./.rRr.rRr/rR.RrR.R/r...r.../"),                         // trillo
+    da_testo("..BBB.../.B...B../B..b..B./..b.b.../...w..../"),                 // fischio
+    da_testo("G.G..G.G/G.G..G.G/G.G..G.G/......../.d....d./"),                 // battito
+    da_testo("ppppppp/pkkpkkp/ppppppp/.pwwwp./..ppp.."),                      // inganno
+    da_testo("..ccc../..ccc../ccccccc/ccccccc/..ccc../..ccc.."),              // soccorso
   };
-  return F[std::clamp(int(s), 0, 12)];
+  return F[std::clamp(int(s), 0, 17)];
 }
 const Figura& icona(std::string_view n) {
   static const std::unordered_map<std::string_view, Figura> M = {
     {"osserva", da_testo("...sss...../..sBBBs..../.sBwBBBs.../.sBBBBBs.../.sBBBBBs.../..sBBBs..../...sssNN.../.......NN../........NN./.........N.")},
+    {"atlante", da_testo("....w....../...wWw...w./..wWWWw.wWw/.sWWWWWWWWW/GGGGGGGGGGG/gGgGgGgGgGg/BBBBBBBBBBB/bbBBbbBBbbB/.bbbbbbbbb.")},
+    {"erbario", da_testo(".wwwwwwwww./.w...G...w./.w..GGG..w./.w.GGgGG.w./.w.GgGgG.w./.w..GgG..w./.w...d...w./.w...d...w./.wwwwwwwww.")},
+    {"voci", da_testo(".wwwwwww.../wwwwwwwww../wkkwkkwkw../wwwwwwwww../.wwwwwww.../..ww..BBBB./..w..BBBBBB/.....BkBkBB/......BBBB./........B..")},
+    {"enciclopedia", da_testo("..www.www../.wssswsssw./wwwwwkwwwww/wsswwkwwssw/wwwwwkwwwww/wsswwkwwssw/wwwwwkwwwww/nNNNNkNNNNn/.nnnn.nnnn.")},
+    {"museo", da_testo(".....Y...../...YYYYY.../.YYYYYYYYY./YYYYYYYYYYY/.w.w.w.w.w./.w.w.w.w.w./.w.w.w.w.w./.w.w.w.w.w./wwwwwwwwwww/sssssssssss")},
+    {"istituto", da_testo(".........ww/.......wwW./......wwW../.....wWW.../....wWW..../...wWs...../...Ws....../..k......../.k..BBBB.../...BBBBBB../...bBBBBb..")},
+    {"penna", da_testo("........oo./.......oYo./......YYo../.....YYo.../....YYo..../...YYo...../..wYo....../..kw......./")},
+    {"stella", da_testo(".....Y...../.....Y...../....YYY..../YYYYYYYYYYY/.YYYYYYYYY./..YYYYYYY../..YYYYYYY../.YYYY.YYYY./.YY.....YY.")},
+    {"bombo", da_testo("...ww.ww.../..wBwwBw.../...wwwww.../..YkYkYkY../.YYkYkYkYY./.YYkYkYkYk./..YkYkYkY../...k..k....")},
+    {"osso", da_testo(".ww......../wwww......./wwwww....../.ww.ww...../.....ww..../......ww.ww/.......wwww/.......wwww/........ww.")},
     {"semina", da_testo("....GGG..../..GGgGGG.../.GGgggGGg../.GggGggggg./..ggggggg../...gdNdg.../.....N...../.....N...../....NNN....")},
     {"fiori", da_testo("...P.P...../..PPYPP..../...PPP...B./...gP..BBYB/....g...BB./.y.gg...g../yyy.g..gg../.y..gg.g.../.gg..ggg.../..ggggg....")},
     {"acqua", da_testo(".....B...../....BBB..../....BwB..../...BwBBB.../..BBwBBBB../..BBBBBbB../..BBBBbbB../...BBbbB.../....BBB....")},

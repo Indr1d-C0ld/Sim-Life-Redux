@@ -1,10 +1,10 @@
 # Ecotono
 
-**Un mondo in pixel art dove le specie cambiano e le società imparano.** Ecotono è insieme un gioco, una simulazione e un piccolo laboratorio: prati, boschi e fiumi seguono un ciclo chiuso dei nutrienti, gli animali ereditano il corpo e il carattere dai genitori, i villaggi si passano costumi, parole e tecniche. Puoi osservare, intervenire, oppure copiare il mondo e misurare che cosa cambia.
+**Un mondo in pixel art dove le specie cambiano e le società imparano.** Ecotono è insieme un gioco, una simulazione e un piccolo laboratorio: prati, boschi e fiumi seguono un ciclo chiuso dei nutrienti, gli animali ereditano il corpo e il carattere dai genitori, i villaggi si passano costumi, parole e tecniche, il suolo conserva le ossa di chi c'era. Puoi osservare, intervenire, oppure copiare il mondo e misurare che cosa cambia.
 
 ![Un villaggio nella riserva, in primavera](docs/immagini/campo-primavera.png)
 
-*Versione 48, nativa · C++20 e SDL3 · 960 × 540 pixel · 256 colori · interfaccia italiana · funziona senza rete · GPL-3.0*
+*Versione 49, nativa · C++20 e SDL3 · 960 × 540 pixel · 256 colori · interfaccia italiana · funziona senza rete · GPL-3.0*
 
 È la continuazione di **[Sim-Life-Redux v47](https://github.com/Indr1d-C0ld/Sim-Life-Redux/tree/main)** (HTML e JavaScript), riscritta da zero per girare come programma nativo. La v47 resta completa nel ramo `main`; questa versione vive nel ramo `v48-nativa`. Che cosa è cambiato, e che cosa della versione precedente qui ancora manca, è scritto [più sotto](#rispetto-alla-versione-47).
 
@@ -44,9 +44,9 @@ cmake -S engine -B engine/build -G Ninja -DECOTONO_FINESTRA=OFF && cmake --build
 
 | | |
 |---|---|
-| ![Notte d'estate, le finestre accese](docs/immagini/campo-notte.png) | ![Inverno sulla costa](docs/immagini/campo-inverno.png) |
+| ![Notte d'estate, le finestre accese](docs/immagini/campo-notte.png) | ![Inverno nella riserva, con le dighe dei castori](docs/immagini/campo-inverno.png) |
 | Alla prima velocità un giorno dura sette secondi e scende la notte | La neve copre prima le alture; il ghiaccio chiude i laghi, non i fiumi |
-| ![Autunno e scheda di un villaggio](docs/immagini/campo-autunno.png) | ![Tre villaggi coltivano attorno a un lago](docs/immagini/campo-estate.png) |
+| ![Autunno e scheda di un villaggio](docs/immagini/campo-autunno.png) | ![Un villaggio fra i laghi, con i campi dei vicini](docs/immagini/campo-estate.png) |
 | La scheda di un villaggio: istituzioni, tecniche, vicini | Campi, sentieri consumati dal passaggio, carovane |
 
 Nessuna immagine è disegnata a mano e nessuna è generata da un modello: **tutto è calcolato dal programma**. Il corpo di ogni animale è scolpito dal suo genoma, quindi una lepre con le orecchie lunghe ha davvero quel gene. Il terreno si ridipinge dai campi della simulazione: dove l'erba manca si vede la terra, dove si cammina molto nasce un sentiero.
@@ -55,7 +55,7 @@ Con la rotella o con **M** si passa alla carta, che mostra il mondo intero. Undi
 
 ![Babele: la parola «cibo» nei villaggi dei tre popoli](docs/immagini/carta-lingue.png)
 
-## Nove domande
+## Quattordici domande
 
 | Scenario | Domanda |
 |---|---|
@@ -68,6 +68,11 @@ Con la rotella o con **M** si passa alla carta, che mostra il mondo intero. Undi
 | **L'ultimo lupo** | Che cosa fa un predatore a un bosco? |
 | **Dopo la cenere** | Chi arriva per primo? |
 | **Terra vuota** | Da dove cominceresti tu? |
+| **Due zolle** | Che cosa resta di una terra che si muove? |
+| **Quattro climi** | Dove si aspetta la fine del freddo? |
+| **Il ponte di terra** | Che cosa accade quando il mare si apre? |
+| **Al lupo!** | Quanto dura la fiducia in chi mente? |
+| **Il giardino** | Da dove viene una forma nuova? |
 
 ![Le otto isole dell'arcipelago](docs/immagini/carta-arcipelago.png)
 
@@ -75,10 +80,10 @@ Un esempio di risposta. In «Due valli» le lepri partono dallo stesso ceppo e u
 
 | Giorno | 0 | 600 | 1200 | 1800 | 2400 |
 |---|---:|---:|---:|---:|---:|
-| seme 1, fra le valli | 10,0 | 15,9 | 20,8 | 24,1 | 26,9 |
-| seme 1, dentro la valle | 10,2 | 15,4 | 20,6 | 20,9 | 23,9 |
-| seme 2, fra le valli | 10,1 | 15,2 | 19,3 | 22,3 | 25,5 |
-| seme 2, dentro la valle | 10,4 | 13,8 | 17,9 | 20,4 | 23,6 |
+| seme 1, fra le valli | 10,0 | 16,7 | 20,6 | 24,6 | 27,1 |
+| seme 1, dentro la valle | 10,2 | 15,7 | 19,6 | 21,2 | 23,3 |
+| seme 2, fra le valli | 10,1 | 16,8 | 20,3 | 23,8 | 25,1 |
+| seme 2, dentro la valle | 10,4 | 15,4 | 19,2 | 20,6 | 22,1 |
 
 In vent'anni la barriera le allontana, ma non basta ancora a farne due specie: gran parte della distanza è varietà interna. Che cosa succede quando si apre un passo con «Abbassa» è da provare.
 
@@ -92,18 +97,92 @@ In vent'anni la barriera le allontana, ma non basta ancora a farne due specie: g
 | **O** | Società | rete dei villaggi, costumi, tecniche, disuguaglianza |
 | **L** | Laboratorio | esperimenti a coppie con statistica |
 | **C** | Cronaca | gli avvenimenti, filtrati per tipo |
-| **K** | Scoperte | venti fenomeni riconosciuti nei dati della tua partita, con prova e fonte |
-| **R** | Leggi | ventuno manopole naturali e sociali |
+| **K** | Scoperte | ventotto fenomeni riconosciuti nei dati della tua partita, con prova e fonte; accanto, le medaglie e il registro |
+| **R** | Leggi | ventisette manopole naturali e sociali |
+| **Z** | Atlante | rilievi a confronto, strati e fossili, placche e livello del mare |
+| **B** | Erbario | i rami dei fiori, le tavole, la genealogia di ogni pianta |
+| **J** | Voci | tre timbri, i dialetti, chi mente e chi viene creduto |
+| **Y** | Enciclopedia | areali, relazioni osservate, anatomia comparata, crescita |
+| **U** | Museo | quattro sale dove camminare |
+| **Q** | Istituto | cinque naturalisti, dieci campagne, la biblioteca |
 | **Esc** | Mondi | scenari, semi, partite salvate |
 
 | | |
 |---|---|
 | ![Editor di specie](docs/immagini/editor.png) | ![Specie](docs/immagini/specie.png) |
 | ![Società](docs/immagini/societa.png) | ![Scoperte](docs/immagini/scoperte.png) |
+| ![Popolazioni](docs/immagini/popolazioni.png) | ![Leggi del mondo](docs/immagini/leggi.png) |
 
 Tutto si fa col mouse. **H** apre l'aiuto; l'elenco completo dei comandi è nel [manuale](docs/MANUALE.md). **F5** salva, **F9** ricarica, **F10** cambia la scala dei pixel, **F11** lo schermo intero, **F12** scatta una foto. All'inizio di ogni anno il gioco salva da solo.
 
 Tredici mani modificano il mondo: semina, fiori, acqua, alza, abbassa, pioggia, fuoco, libera, rimuovi, contagio, concime, muro, taglia. Sei calamità lo mettono alla prova: siccità, alluvione, gelo, incendio, eruzione, pestilenza.
+
+## Quello che il mondo conserva
+
+### Il museo
+
+![La sala dei fossili](docs/immagini/museo-fossili.png)
+
+Quattro sale da percorrere a piedi: zoologia, erbario, fossili, mondi perduti. Le vetrine non sono un catalogo: mostrano gli animali, le piante e le ossa della **tua** partita, e nella quarta sala le comunità scomparse, ricostruite in diorami. Con Invio ci si avvicina a un esemplare; la lente ne mostra i particolari.
+
+| | |
+|---|---|
+| ![Sala di zoologia](docs/immagini/museo-zoologia.png) | ![Sala dell'erbario](docs/immagini/museo-erbario.png) |
+
+### L'istituto dei naturalisti
+
+![I cinque naturalisti e i loro scritti](docs/immagini/istituto.png)
+
+Livia Valli conta gli animali, Nadir Serra le piante, Iris Costa i genotipi, Elio Mori i luoghi occupati, Alba Riva i fossili. Ciascuno guarda una misura sola e scrive quando cambia davvero. Propongono anche **dieci campagne**: una previsione dichiarata prima, un esperimento a coppie, un referto che dice se regge, se è smentita o se non si può sapere. Gli scritti restano in biblioteca, con le tue note.
+
+![Una campagna conclusa e il suo referto](docs/immagini/campagna.png)
+
+### Atlante, strati, placche
+
+| | |
+|---|---|
+| ![Lo stesso luogo in due date](docs/immagini/atlante.png) | ![La carota di un settore e un fossile](docs/immagini/strati.png) |
+| Due rilievi a confronto, con il profilo del terreno | Ogni settore ha la sua carota: sedimenti, ceneri, resti |
+
+Una regione ha cinque placche, quattro in «Due zolle». Con la legge «Deriva» si muovono: dove si stringono nasce una catena, al margine si aprono vulcani. La loro cenere cade nello stesso giorno su molti settori e permette di datarli insieme. Con il «Ciclo del clima» si alternano fasi miti, glaciali e calde, il mare scende e risale, i ponti di terra compaiono e scompaiono.
+
+![Le placche e il livello del mare nel mondo «Il ponte di terra»](docs/immagini/placche.png)
+
+### L'erbario
+
+![Una tavola dell'erbario con la genealogia della pianta](docs/immagini/erbario.png)
+
+Ogni pianta erbacea ha una madre e un donatore di polline, portato da un bombo. Quando una forma nuova passa da madre a figlia nasce un ramo, con il suo nome latino. Puoi ribattezzarlo.
+
+### Le voci e l'inganno
+
+![Il dizionario delle voci, i dialetti e la fiducia](docs/immagini/voci.png)
+
+Gli animali selvatici usano tre timbri: trillo, fischio, battito. **Nessun significato è scritto nel programma**: chi ascolta impara dall'esito, e luoghi diversi finiscono per usare lo stesso suono in modo diverso. Chi trova cibo può gridare al pericolo per restare solo. Chi è scappato per niente se ne ricorda, e dopo un po' non gli crede più.
+
+### L'enciclopedia
+
+| | |
+|---|---|
+| ![Anatomia comparata di due specie](docs/immagini/anatomia.png) | ![Le età di una lepre](docs/immagini/crescita.png) |
+| Scheletri a confronto: lo stesso colore indica lo stesso osso | Dal cucciolo al vecchio: chi mangia poco cresce più tardi |
+
+Le relazioni fra le specie sono quelle **osservate** nella partita, con quante volte e quando, non una tabella di chi mangia chi. Gli areali si confrontano a tre scale diverse.
+
+## Medaglie e registro
+
+![La bacheca con le 132 medaglie](docs/immagini/medaglie.png)
+
+Le medaglie sono **132**, ognuna con la sua icona: ventinove serie da quattro gradi e sedici imprese. La forma della cornice dice la categoria, il metallo il grado. L'icona del grado che manca si colora dal basso, man mano che ti avvicini. Alcune chiedono di guardare a lungo, altre di provare: una previsione smentita vale quanto una confermata.
+
+| | |
+|---|---|
+| ![Le quattro serie della categoria Flora](docs/immagini/medaglie-flora.png) | ![Il registro: conti, primati, mondi](docs/immagini/registro.png) |
+| Ogni categoria si guarda da vicino | Trentatré conti, tredici primati, i mondi visitati; si esporta in CSV |
+
+![L'avviso di una medaglia appena presa](docs/immagini/avviso.png)
+
+Il registro dura da una partita all'altra e guarda soltanto: tenerlo aperto non cambia il mondo di un bit.
 
 ## Il laboratorio
 
@@ -118,27 +197,33 @@ Ogni coppia è fatta di due mondi identici, con lo stesso caso. Uno solo riceve 
 
 Con meno di dieci coppie nessun esito può superare la correzione: il gioco lo segnala. I verbali si esportano in Markdown e CSV.
 
-Tre esperimenti già pronti, riproducibili con il programma a riga di comando:
+Cinque esperimenti già pronti, riproducibili con il programma a riga di comando. Sono stati rifatti con le regole della 49, quindi i numeri sono diversi da quelli pubblicati con la 48:
 
-**Senza caccia** (la riserva, 12 mondi diversi, 360 giorni, [verbale](docs/verbali/predazione.md)). La predazione passa dal 100% a zero. È una cascata trofica: senza predatori gli erbivori aumentano, erba e alberi calano.
-
-| Esito | Controllo | Trattamento | Differenza, 95% | p di Holm |
-|---|---:|---:|---:|---:|
-| Lepri | 364 | 722 | +359 (261 … 452) | 0,009 |
-| Caprioli | 255 | 309 | +54 (37 … 72) | 0,015 |
-| Erba | 4744 | 4067 | −677 (−887 … −474) | 0,009 |
-| Alberi adulti | 1789 | 1733 | −56 (−86 … −30) | 0,029 |
-
-**Un limite al raccolto** (i beni comuni, 14 mondi diversi, 240 giorni, [verbale](docs/verbali/misura.md)). La regola protegge il prato, ma ha un prezzo: nel tempo della prova gli abitanti sono meno.
+**Senza caccia** (la riserva, 12 mondi diversi, 360 giorni, [verbale](docs/verbali/predazione.md)). La predazione passa dal 100% a zero. Senza predatori le lepri raddoppiano, erba e alberi calano. L'aumento dei caprioli ha un intervallo tutto sopra lo zero, ma non supera la correzione.
 
 | Esito | Controllo | Trattamento | Differenza, 95% | p di Holm |
 |---|---:|---:|---:|---:|
-| Erba | 5813 | 6319 | +506 (381 … 635) | 0,002 |
-| Germogli | 218 | 256 | +38 (21 … 55) | 0,022 |
-| Abitanti dei villaggi | 664 | 542 | −122 (−154 … −84) | 0,004 |
-| Scorte di cibo | 139 | 92 | −47 (−65 … −28) | 0,005 |
+| Lepri | 404 | 805 | +400 (292 … 506) | 0,015 |
+| Caprioli | 240 | 291 | +51 (20 … 86) | 0,100 |
+| Erba | 4601 | 3989 | −612 (−798 … −438) | 0,009 |
+| Alberi adulti | 1779 | 1708 | −71 (−108 … −36) | 0,038 |
+| Abitanti dei villaggi | 360 | 688 | +328 (241 … 412) | 0,009 |
 
-**Un tributo imposto** (la riserva dal giorno 90, 12 coppie dello stesso mondo, 240 giorni, [verbale](docs/verbali/tributo.md)). Con il 60% del raccolto al granaio le scorte passano da 23 a 65 (p di Holm 0,025). La disuguaglianza scende da 37 a 31, ma dopo la correzione non si distingue dal caso (0,26).
+**Un limite al raccolto** (i beni comuni, 14 mondi diversi, 240 giorni, [verbale](docs/verbali/misura.md)). La regola protegge il prato, ma ha un prezzo: le scorte calano. Il calo degli abitanti qui non si distingue dal caso.
+
+| Esito | Controllo | Trattamento | Differenza, 95% | p di Holm |
+|---|---:|---:|---:|---:|
+| Erba | 6013 | 6480 | +467 (323 … 608) | 0,004 |
+| Germogli | 234 | 265 | +31 (14 … 51) | 0,042 |
+| Fiori | 941 | 989 | +49 (28 … 70) | 0,025 |
+| Scorte di cibo | 127 | 75 | −52 (−75 … −31) | 0,006 |
+| Abitanti dei villaggi | 600 | 521 | −79 (−155 … −8) | 0,739 |
+
+**Un tributo imposto** (la riserva, 14 mondi diversi, 240 giorni, [verbale](docs/verbali/tributo-mondi.md)). Con il 60% del raccolto al granaio la disuguaglianza scende da 37 a 28 (p di Holm 0,010). Le scorte salgono da 69 a 86, ma dopo la correzione non si distinguono dal caso (0,38). Partendo invece da **un solo mondo** al giorno 90, con 12 coppie, nemmeno la disuguaglianza passa la correzione (34 contro 29, 0,075, [verbale](docs/verbali/tributo.md)).
+
+**Meno bombi** (il giardino, 12 mondi diversi, 240 giorni, [verbale](docs/verbali/impollinatori.md)). Con le colonie ridotte a un quarto i fiori passano da 2983 a 2288 (p di Holm 0,009).
+
+**Nessun richiamo** (la riserva, 12 mondi diversi, 360 giorni, [verbale](docs/verbali/richiami.md)). Se gli animali smettono di chiamarsi, **nessun esito cambia in modo misurabile**: le lepri sono 404 con le voci e 408 senza. In questo modello un allarme salva qualcuno, non una popolazione.
 
 ```bash
 engine/build/banco lab riserva 1 0 predazione 100 0 360 12 nuovi
@@ -149,6 +234,8 @@ engine/build/banco lab riserva 1 0 predazione 100 0 360 12 nuovi
 - **Natura.** 160 × 90 celle, 120 giorni l'anno. Minerali, humus, lettiera ed erba si scambiano la stessa quantità di nutrienti: il bilancio si chiude, e una prova automatica lo controlla in ogni scenario.
 - **Genetica.** Trentadue geni in doppia copia su quattro cromosomi, con ricombinazione e mutazione. La distanza fra genomi e la nascita di una specie seguono le regole di SimLife, ricostruite dal codice della versione DOS 1.03: ventiquattro geni da otto bit, soglia di trentuno bit, trentadue specie al massimo.
 - **Società.** Sei costumi con cinque varianti, sei parole, sedici tecniche che dipendono l'una dall'altra. Si imita chi è vicino, chi ha fama, la maggioranza. Dal costume nascono tributo, limite al raccolto, ospitalità e onore.
+- **Voci.** Tre suoni senza significato fissato, un premio a chi si capisce, un conto della fiducia. Il resto viene dall'uso.
+- **Terra.** Placche, vulcani, mare che sale e scende, sedimenti, erosione. Un fossile richiede una morte, una sepoltura in tempo e uno strato più recente.
 - **Caso.** Ogni evento pesca da un generatore numerato: stesso seme e stesse mosse danno lo stesso mondo, bit per bit.
 
 Il modello completo, con le fonti e i limiti, è in [docs/MODELLO.md](docs/MODELLO.md).
@@ -157,16 +244,22 @@ Il modello completo, con le fonti e i limiti, è in [docs/MODELLO.md](docs/MODEL
 
 ## Rispetto alla versione 47
 
-| | v47 | v48 nativa |
+| | v47 | v49 nativa |
 |---|---|---|
 | Programma | HTML e JavaScript | C++20 e SDL3 |
-| Mondi | 45 file, ciascuno con alcune regole | un solo programma, tutte le regole insieme, nove scenari |
+| Mondi | 45 file, ciascuno con alcune regole | un solo programma, tutte le regole insieme, quattordici scenari |
 | Esperimenti | campagne a coppie; tre repliche nell'esempio pubblicato | coppie a decine, con intervalli e correzione per confronti multipli |
 | Società | clan, insediamenti, scambi | in più costumi, lingue, tecniche cumulative, tributo, beni comuni, prestigio |
 | Regole di specie | proprie | quelle ricostruite da SimLife 1.03 |
-| Suono | versi degli animali | ambiente, musica e segnali calcolati in tempo reale |
+| Museo, istituto, fossili, geologia, erbario, voci, enciclopedia | distribuiti fra mondi diversi | tutti nella stessa partita |
+| Medaglie | 64 | 132, con icona, grado e avanzamento |
+| Suono | versi degli animali | ambiente, musica, richiami e segnali calcolati in tempo reale |
 
-**Non ci sono ancora**, e nella v47 sì: il museo con le gallerie e i diorami, l'istituto dei naturalisti, i fossili e gli strati, la geologia planetaria, l'erbario con la genealogia delle piante, le voci animali con l'inganno. Le partite della v47 non si caricano qui.
+Con la 49 sono arrivate le funzioni della v47 che mancavano ancora: museo, istituto, strati e fossili, geologia, erbario con le genealogie, voci con l'inganno, crescita, enciclopedia, medaglie. Sono **riscritte, non copiate**: regole e aspetto sono diversi.
+
+**Restano soltanto nella v47:** i suoi 45 mondi come file separati, le dimensioni della mappa a scelta, gli interventi programmati a una data. Le partite della v47 non si caricano qui; quelle della 48 sì.
+
+Rispetto alla 48 cambia anche una regola di base: un fiore brucato perde salute e bocciolo, e muore solo se era già debole. Con «Richiami», «Crescita dal cibo», «Deriva» e «Ciclo del clima» a zero, tutto il resto procede come nella 48, bit per bit: è stato controllato su nove mondi, per 150 giorni.
 
 ## Per chi sviluppa
 
@@ -183,7 +276,7 @@ Il modello completo, con le fonti e i limiti, è in [docs/MODELLO.md](docs/MODEL
 engine/costruisci.sh --prove
 ```
 
-Le 25 prove controllano fra l'altro: stesso seme stesso mondo, bilancio dei nutrienti, risultati uguali con uno o più fili, salvataggi anche rovinati, leggi di Mendel, geografia di ogni scenario, interfaccia sotto migliaia di comandi a caso, suono senza saturazione. Il codice è stato provato anche con AddressSanitizer, UndefinedBehaviorSanitizer e ThreadSanitizer.
+Le 47 prove controllano fra l'altro: stesso seme stesso mondo, bilancio dei nutrienti anche quando la terra si muove, risultati uguali con uno o più fili, salvataggi e registri anche rovinati, leggi di Mendel, strati in ordine, genealogie coerenti, geografia di ogni scenario, medaglie tutte diverse, interfaccia sotto migliaia di comandi a caso, suono senza saturazione. Il codice è stato provato anche con AddressSanitizer, UndefinedBehaviorSanitizer e ThreadSanitizer.
 
 La simulazione, la scultura delle creature e il ridisegno del terreno girano in fili separati da quello che disegna. Le immagini di questa pagina si rifanno con `foto`, per esempio:
 

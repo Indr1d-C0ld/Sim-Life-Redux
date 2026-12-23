@@ -36,6 +36,7 @@ Finestra::~Finestra() {
   if (finestra_) SDL_DestroyWindow(finestra_);
   SDL_Quit();
 }
+void Finestra::scrittura(bool si) { if (si != SDL_TextInputActive(finestra_)) { if (si) SDL_StartTextInput(finestra_); else SDL_StopTextInput(finestra_); } }
 void Finestra::schermo_intero(bool si) { if (SDL_SetWindowFullscreen(finestra_, si)) intero_ = si; }
 
 void Finestra::sulla_tela(float wx, float wy, int& x, int& y) const {

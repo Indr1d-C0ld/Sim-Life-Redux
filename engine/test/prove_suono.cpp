@@ -15,7 +15,7 @@ TEST_CASE("ogni ambiente si sente, nessuno satura") {
   for (const auto q : Q) for (int st = 0; st < 4; st += q == &Voci::musica ? 1 : 4) { Voci v; v.musica = 0; v.stagione = st; v.*q = 1; float e, p; bool ok; misura_suono(v, -1, 12, e, p, ok); CAPTURE(int(q == &Voci::musica)); CAPTURE(e); CAPTURE(p); CHECK(ok); CHECK(e > .0006f); CHECK(p < .9f); }
   Voci tutto; tutto.acqua = tutto.vento = tutto.pioggia = tutto.uccelli = tutto.fuoco = tutto.notte = tutto.gente = 1; float e, p; bool ok; misura_suono(tutto, 6, 12, e, p, ok); CHECK(ok); CHECK(p < .98f); CHECK(e < .30f);
 }
-TEST_CASE("i dodici segnali suonano, muto è muto") {
-  for (int k = 0; k < 12; ++k) { Voci v; v.musica = 0; float e, p; bool ok; misura_suono(v, k, 2.4, e, p, ok); CAPTURE(k); CAPTURE(p); CHECK(ok); CHECK(p > .008f); CHECK(p < .8f); }
+TEST_CASE("i sedici segnali suonano, muto è muto") {
+  for (int k = 0; k < 16; ++k) { Voci v; v.musica = 0; float e, p; bool ok; misura_suono(v, k, 2.4, e, p, ok); CAPTURE(k); CAPTURE(p); CHECK(ok); CHECK(p > .008f); CHECK(p < .8f); }
   Voci z; z.acqua = z.vento = 1; z.tutto = 0; float e, p; bool ok; misura_suono(z, 6, 4, e, p, ok); CHECK(p < 1e-3f);
 }

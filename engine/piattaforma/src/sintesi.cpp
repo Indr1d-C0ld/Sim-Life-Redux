@@ -29,6 +29,11 @@ void Sintesi::segnale(int q) {
     case 9: suona(nota(79), .07f, .5f, .35f, 1.4f, 3.5f); suona(nota(86), .06f, .7f, .65f, 1.4f, 3.5f, .07f); break;          // tecnica
     case 10: suona(nota(57), .10f, .5f, .5f, 2.2f, 1.41f); suona(nota(58), .08f, .6f, .5f, 2.2f, 1.41f, .1f); break;           // allarme
     case 11: suona(150, .10f, .25f, .5f, 3, 1.1f); break;                                                    // errore
+    case 12: for (int k = 0; k < 7; ++k) suona(2350 * (k & 1 ? 1.12f : 1.f), .055f, .05f, .42f, .25f, 2, .004f + .034f * float(k)); break;      // trillo
+    case 13: suona(3100, .075f, .34f, .5f, .12f, 2, .012f, .999955f); break;                                  // fischio che scende
+    case 14: for (int k = 0; k < 2; ++k) { suona(96, .26f, .10f, .5f, 3.5f, 1.41f, .004f + .13f * float(k)); suona(210, .07f, .05f, .5f, 4, 1.73f, .004f + .13f * float(k)); } break;      // battito di zampe
+    case 15: suona(170, .045f, .06f, .5f, 3, 1.61f); suona(980, .010f, .03f, .5f, 2, 1.3f); break;           // un passo sul marmo
+    case 16: for (int k = 0; k < 5; ++k) { static const float N[5] = {67, 72, 76, 79, 84}; suona(nota(N[k]), .09f, k == 4 ? 2.2f : .5f, .3f + .1f * float(k), 1.4f, 2, .004f + .075f * float(k)); } suona(nota(60), .08f, 1.8f, .5f, .8f, 1, .30f); break;      // una medaglia
     default: break;
   }
 }

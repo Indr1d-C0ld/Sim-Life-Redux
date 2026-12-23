@@ -112,7 +112,7 @@ TEST_CASE("una tecnica muore con chi la conosce, salvo la scrittura") {
   CHECK(((m.villaggi[size_t(chi)].noto >> CERAMICA) & 1) == 0); CHECK(((m.villaggi[size_t(chi)].perse >> CERAMICA) & 1) != 0);
   dimentica(); m.villaggi[size_t(chi)].archivio = 1u << CERAMICA; mattino_societa(m); CHECK(((m.villaggi[size_t(chi)].noto >> CERAMICA) & 1) != 0);
 }
-TEST_CASE("le schede delle scoperte hanno tutte una fonte") { CHECK(SCHEDE.size() == 20); for (const auto& s : SCHEDE) { CHECK(std::string(s.nome).size() > 4); const std::string f = s.fonte; bool anno = false; for (size_t k = 0; k + 3 < f.size(); ++k) anno |= (f[k] == '1' || f[k] == '2') && std::isdigit(f[k + 1]) && std::isdigit(f[k + 2]) && std::isdigit(f[k + 3]); CHECK(anno); } }
+TEST_CASE("le schede delle scoperte hanno tutte una fonte") { CHECK(SCHEDE.size() == 28); for (const auto& s : SCHEDE) { CHECK(std::string(s.nome).size() > 4); const std::string f = s.fonte; bool anno = false; for (size_t k = 0; k + 3 < f.size(); ++k) anno |= (f[k] == '1' || f[k] == '2') && std::isdigit(f[k + 1]) && std::isdigit(f[k + 2]) && std::isdigit(f[k + 3]); CHECK(anno); } }
 
 TEST_CASE("la pestilenza arriva al trentesimo giorno, si allarga e poi si spegne") {
   int estese = 0;
@@ -146,6 +146,9 @@ TEST_CASE("la geografia di ogni scenario mantiene ciò che il testo promette") {
     { const Mondo m = crea({"arcipelago", seme}); regioni(m, g); int isole = 0; for (const int q : g) isole += q > 250; CHECK(isole >= 4); }
     { const Mondo m = crea({"babele", seme}); std::array<int, 3> n{}; for (const auto& a : m.animali) if (a.specie == 0) ++n[size_t(std::min(2, cx(a.cella) * 3 / L))]; for (const int q : n) CHECK(q > 100); }
     { const Mondo m = crea({"comuni", seme}); int prato = 0; for (int i = 0; i < N; ++i) prato += terra(m, i) && !m.albero[i] && std::hypot(double(cx(i) - L / 2), double(cy(i) - A / 2)) < 38; CHECK(prato > 2600); }
+    { Mondo m = crea({"ponte", seme}); std::array<int, 2> n{}, casa{-1, -1}; auto z = regioni(m, g); for (const auto& a : m.animali) if (a.specie == 0) { const int lato = cx(a.cella) >= L / 2; ++n[size_t(lato)]; casa[size_t(lato)] = z[size_t(a.cella)]; } CHECK(n[0] > 120); CHECK(n[1] > 120); CHECK(casa[0] != casa[1]);
+      m.animali.clear(); m.regole.voci = 0; for (int k = 0; k < 420; ++k) avanza(m); int uniti = 0; for (const auto& p : m.passaggi) uniti += p.tipo == Passaggio::Ponte; CHECK(uniti >= 1); for (int k = 0; k < 240; ++k) avanza(m); int divisi = 0; for (const auto& p : m.passaggi) divisi += p.tipo == Passaggio::Distacco; CHECK(divisi >= 1); }
+    { Mondo m = crea({"climi", seme}); int prima = 0, dopo = 0; for (int i = 0; i < N; ++i) prima += terra(m, i); m.animali.clear(); for (int k = 0; k < 440; ++k) avanza(m); for (int i = 0; i < N; ++i) dopo += terra(m, i); CHECK(dopo > prima + 700); }
     for (const auto& s : SCENARI) { const Mondo m = crea({s.chiave, seme}); int t = 0; for (int i = 0; i < N; ++i) t += terra(m, i); CAPTURE(s.chiave); CHECK(t > N * 45 / 100); }
   }
 }

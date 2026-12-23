@@ -1,6 +1,6 @@
 #pragma once
 // Tutto il suono è calcolato: nessun campione registrato. Ambiente (acqua, vento, pioggia, uccelli, grilli, fuoco, lavoro), una musica rada
-// che cambia modo con la stagione, dodici segnali. Senza SDL, così si può provare e scrivere su file.
+// che cambia modo con la stagione, sedici segnali. Senza SDL, così si può provare e scrivere su file.
 #include <array>
 #include <cstdint>
 #include <vector>

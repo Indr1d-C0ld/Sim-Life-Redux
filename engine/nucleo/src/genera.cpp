@@ -27,6 +27,16 @@ const std::vector<Scenario> SCENARI = {
    "Un'eruzione ha coperto il centro della regione. Osserva la successione dai bordi verso il cratere."},
   {"vuota", "Terra vuota", "Da dove cominceresti tu?",
    "Suolo nudo, acqua e semi portati dal vento. Nessun animale: il mondo aspetta le tue scelte."},
+  {"deriva", "Due zolle", "Che cosa resta di una terra che si muove?",
+   "Due placche si stringono al centro della regione. Nascono una catena e i suoi vulcani; la cenere data gli strati e conserva chi ci finisce sotto."},
+  {"climi", "Quattro climi", "Dove si aspetta la fine del freddo?",
+   "Fasi miti, glaciali e calde si alternano ogni due anni. Il mare scende e torna. Confronta i rilievi e cerca i rifugi, dove una specie non è mai mancata."},
+  {"ponte", "Il ponte di terra", "Che cosa accade quando il mare si apre?",
+   "Uno stretto basso divide due terre. Quando i ghiacci abbassano il mare il fondale emerge e popolazioni separate si ritrovano, finché l'acqua non torna."},
+  {"inganno", "Al lupo!", "Quanto dura la fiducia in chi mente?",
+   "Branchi selvatici, molti lupi, nessun villaggio. Chi trova cibo può gridare al pericolo per restare solo. Segui chi viene creduto e chi non più."},
+  {"giardino", "Il giardino", "Da dove viene una forma nuova?",
+   "Tre razze di fiori a strisce, molti bombi, pochi erbivori. Ogni pianta ha una madre e un donatore di polline: l'erbario tiene il conto."},
 };
 
 namespace {
@@ -76,6 +86,17 @@ float altezza(const std::string& sc, std::uint32_t s, int x, int y) {
     const float d = std::hypot((u - .5f) * r, v - .5f);
     return .34f + .24f * (n - .5f) + .58f * std::exp(-d * d * 26) - .22f * std::exp(-d * d * 420) - .5f * limita(.05f - bordo, 0, .05f) * 5;
   }
+  if (sc == "deriva") return .37f + .20f * (n - .5f) + .16f * (g - .5f) + .16f * std::exp(-std::pow((u - .5f) * 9, 2.f)) * (.5f + n) - 4.f * limita(.055f - bordo, 0, .055f);
+  if (sc == "ponte") {                          // due terre e uno stretto profondo una cinquantina di metri
+    const float s_ = std::abs(u - .5f - .05f * std::sin(v * 6 + float(s % 9))), stretto = std::exp(-std::pow(s_ * 13, 2.f)), largo_ = .040f * (n - .5f);
+    const float t = .40f + .26f * (n - .5f) + .18f * (g - .4f) + .22f * std::exp(-std::pow((std::abs(u - .5f) - .3f) * 9, 2.f)) * cresta;
+    return t * (1 - stretto) + (.205f + largo_) * stretto - 4.f * limita(.05f - bordo, 0, .05f);
+  }
+  if (sc == "climi") {                          // una pianura larga e bassa davanti al mare
+    const float monte = std::exp(-std::pow((v - .16f - .05f * std::sin(u * 9)) * 6.5f, 2.f)), costa = limita((v - .42f) / .58f);
+    return .44f + .20f * (n - .5f) + .14f * (g - .5f) + .42f * monte * (.35f + .9f * cresta) - .30f * costa - .10f * costa * costa;
+  }
+  if (sc == "giardino") return .38f + .14f * (n - .5f) + .10f * (g - .5f) - 6.f * limita(.035f - bordo, 0, .035f);
   // riserva e derivate: catena a nord-ovest, mare a sud-est, colline nel mezzo
   const float asse = (u * .8f + (1 - v) * .1f), monte = std::exp(-std::pow((asse - .26f - .07f * std::sin(v * 6 + float(s % 11))) * 6.5f, 2.f));
   h += .52f * monte * (.35f + .9f * cresta) + .10f * std::exp(-std::pow((u - .74f) * 6, 2.f) - std::pow((v - .26f) * 5, 2.f)) * (1 + cresta);
@@ -191,6 +212,14 @@ void deriva_acque(Mondo& m) {
   }
 }
 
+Regole regole_di(const std::string& sc) {
+  Regole r; if (sc == "riserva" || sc == "pestilenza" || sc == "cenere" || sc == "deriva" || sc == "climi" || sc == "inganno") r.migranti = 100;
+  if (sc == "deriva") r.deriva = 200;
+  if (sc == "climi" || sc == "ponte") r.ciclo = 100;
+  if (sc == "inganno") r.voci = 200;
+  if (sc == "giardino") r.bombi = 150;
+  return r;
+}
 Mondo crea(const Avvio& av) {
   Mondo m;
   m.seme = av.seme; m.scenario = av.scenario;
@@ -232,6 +261,7 @@ Mondo crea(const Avvio& av) {
     Caso c = caso(m, Uso::Alberi, std::uint64_t(i));
     const float macchia = strati(s + 21, float(cx(i)) * .075f, float(cy(i)) * .075f, 4);
     float densita = limita((macchia - .47f) * 4.2f) * cr;
+    if (sc == "giardino") densita *= .35f;
     if (sc == "comuni") densita *= limita((std::hypot(float(cx(i) - L / 2) * .66f, float(cy(i) - A / 2)) - 26) / 8);
     if (nuda) densita = macchia > .72f ? .05f : 0;
     if (c.prova(densita * .72f)) {
@@ -245,11 +275,11 @@ Mondo crea(const Avvio& av) {
         break;
       }
     }
-    if (!nuda && !m.albero[i] && c.prova(.10f * limita((strati(s + 55, float(cx(i)) * .12f, float(cy(i)) * .12f, 3) - .4f) * 5) * cr)) {
+    if (!nuda && !m.albero[i] && c.prova(sc == "giardino" ? .20f : .10f * limita((strati(s + 55, float(cx(i)) * .12f, float(cy(i)) * .12f, 3) - .4f) * 5) * cr)) {
       Fiore& p = m.fiore[i];
       // tre razze di partenza, a macchie: viola, oro e bianco
       const float quale = strati(s + 63, float(cx(i)) * .05f, float(cy(i)) * .05f, 2);
-      const int colore = quale < .44f ? 2 : quale < .56f ? 1 : 0;
+      const int colore = sc == "giardino" ? cx(i) * 3 / L : quale < .44f ? 2 : quale < .56f ? 1 : 0;
       p.vivo = 1; p.eta = std::uint16_t(20 + c.intero(80)); p.salute = .8f;
       for (auto& k : p.cromo) k = std::uint8_t((c.prova(.82f) ? colore : c.intero(3)) | (c.intero(3) == 0 ? 4 : 0) | (c.intero(3) == 0 ? 8 : 0) | (c.intero(4) << 4) | (c.intero(4) << 6));
     }
@@ -265,7 +295,7 @@ Mondo crea(const Avvio& av) {
   // alveari selvatici, uno ogni tanto nei boschi
   if (!nuda) {
     Caso c = caso(m, Uso::Bombi);
-    for (int k = 0, prove = 0; k < 11 && prove < 4000; ++prove) {
+    for (int k = 0, prove = 0; k < (sc == "giardino" ? 18 : 11) && prove < 4000; ++prove) {
       const int i = c.intero(N);
       if (!terra(m, i) || m.quota[i] > .66f) continue;
       bool lontano = true;
@@ -276,7 +306,7 @@ Mondo crea(const Avvio& av) {
     for (size_t k = 0; k < m.nidi.size(); ++k) for (int j = 0; j < 4; ++j) { Bombo b; b.id = ++m.uid_bombo; b.nido = std::int16_t(k); b.cella = m.nidi[k].cella; for (auto& o : b.orma) o = b.cella; m.bombi.push_back(b); }
   }
 
-  const int lepre = aggiungi_specie(m, 0, "Lepre", true), capriolo = aggiungi_specie(m, 1, "Capriolo", false), cinghiale = aggiungi_specie(m, 2, "Cinghiale", false);
+  const int lepre = aggiungi_specie(m, 0, "Lepre", sc != "inganno"), capriolo = aggiungi_specie(m, 1, "Capriolo", false), cinghiale = aggiungi_specie(m, 2, "Cinghiale", false);
   const int volpe = aggiungi_specie(m, 3, "Volpe", false), lupo = aggiungi_specie(m, 4, "Lupo", false), castoro = aggiungi_specie(m, 5, "Castoro", false);
   auto gruppo = [&](int sp, int n) { popola(m, sp, n, 1, 1, L - 1, A - 1); };
   if (sc == "arcipelago") {
@@ -303,10 +333,22 @@ Mondo crea(const Avvio& av) {
     gruppo(lepre, 760); gruppo(volpe, 22); gruppo(capriolo, 60);
   } else if (sc == "lupo") {
     gruppo(lepre, 220); gruppo(capriolo, 420); gruppo(cinghiale, 40); gruppo(volpe, 30); gruppo(lupo, 2); gruppo(castoro, 16);
+  } else if (sc == "ponte") {
+    Caso c = caso(m, Uso::Nascita, 78);
+    for (int k = 0; k < 2; ++k) {                      // due ceppi per piano, uno per sponda
+      const int x0 = k ? L / 2 + 14 : 4, x1 = k ? L - 4 : L / 2 - 14;
+      for (const auto& [sp, piano, n] : {std::array<int, 3>{lepre, 0, 210}, {capriolo, 1, 70}, {volpe, 3, 20}, {lupo, 4, k ? 0 : 10}}) if (n) { const Genoma g = genoma_base(piano, c, 1.15f); popola(m, sp, n, x0, 4, x1, A - 4, &g); }
+    }
+  } else if (sc == "inganno") {
+    Caso c = caso(m, Uso::Nascita, 79);
+    for (int k = 0; k < 4; ++k) { Genoma g = genoma_base(0, c, 1); for (auto& f : g.a) f[CURA] = std::uint8_t(60 + k * 45); popola(m, lepre, 160, 2 + (k % 2) * 78, 2 + (k / 2) * 44, 80 + (k % 2) * 78, 45 + (k / 2) * 43, &g); }
+    gruppo(capriolo, 170); gruppo(volpe, 34); gruppo(lupo, 26); gruppo(cinghiale, 30);
+  } else if (sc == "giardino") {
+    gruppo(lepre, 190); gruppo(volpe, 26);
   } else if (!nuda) {
     gruppo(lepre, 420); gruppo(capriolo, 140); gruppo(cinghiale, 50); gruppo(volpe, 40); gruppo(lupo, 20); gruppo(castoro, 24);
   }
-  if (sc == "riserva" || sc == "pestilenza" || sc == "cenere") m.regole.migranti = 100;
+  m.regole = regole_di(sc);
   for (size_t k = 0; k < m.specie.size(); ++k) {
     int n = 0;
     for (const auto& a : m.animali) n += size_t(a.specie) == k;
@@ -316,7 +358,9 @@ Mondo crea(const Avvio& av) {
   // i primi arrivati sanno già qualcosa, ognuno un pezzo: semi, intreccio, fuoco
   for (auto& a : m.animali) if (m.specie[size_t(a.specie)].civile) { Caso c = caso(m, Uso::Cultura, a.id); for (const int t : {SEMI, INTRECCIO, FUOCO}) if (c.prova(sc == "vuota" ? 0 : .25f)) a.sapere |= 1u << t; }
   annota(m, Fatto::Mondo, -1, m.titolo + ": comincia l'osservazione.");
-  misura(m);
+  prepara_terra(m); for (auto& a : m.animali) { a.natale = m.massa[a.cella]; a.sviluppo = limita(float(a.eta) / a.t.maturita); }
+  iscrivi_fondatrici(m);
+  misura(m); rileva(m);
   return m;
 }
 

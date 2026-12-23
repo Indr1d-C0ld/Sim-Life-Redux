@@ -37,6 +37,12 @@ Verbale esegui(const Mondo& base, const Protocollo& p, std::atomic<int>* fatti =
 std::string in_markdown(const Verbale& v);
 std::string in_csv(const Verbale& v);
 
+// Le campagne dell'Istituto: una previsione dichiarata prima, un esperimento a coppie, un referto.
+enum class Giudizio : std::uint8_t { Regge, Smentita, Incerta, Assente };
+Protocollo protocollo(const Ipotesi& h);
+Giudizio giudica(const Ipotesi& h, const Verbale& v);
+Scritto referto(int ipotesi, const Verbale& v);
+
 // Statistica, esposta per le prove
 float permutazioni(const std::vector<float>& d);                          // p bilaterale, cambio di segno
 std::pair<float, float> intervallo(const std::vector<float>& d, std::uint64_t seme);   // bootstrap percentile al 95%

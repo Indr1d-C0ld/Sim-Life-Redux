@@ -24,6 +24,14 @@ const std::vector<SchedaScoperta> SCHEDE = {
   {"Il dono e il patto", "Gli scambi ripetuti sono diventati alleanze. La fiducia cresce più in fretta delle merci.", "M. Mauss, 1925; R. Trivers, 1971"},
   {"Collasso", "Un villaggio popoloso è stato abbandonato. Restano rovine, e fra le rovine crescerà il bosco.", "J. Tainter, 1988"},
   {"Ingegneri dell'ecosistema", "Le dighe dei castori hanno cambiato una valle intera: più acqua, altre piante, altri abitanti.", "C. G. Jones e altri, 1994"},
+  {"Memoria di pietra", "Un corpo coperto in tempo, uno strato sopra, giorni abbastanza: ecco un fossile. Quasi tutti gli altri sono spariti senza traccia.", "A. K. Behrensmeyer, 1978"},
+  {"Il ponte di terra", "Due terre si uniscono, popolazioni separate si ritrovano e hanno figli. Un braccio di mare in meno cambia la storia di molte specie.", "G. G. Simpson, 1940"},
+  {"Un ramo che regge", "Una forma nuova passa di madre in figlia e si diffonde. I caratteri si separano e si ricombinano, non si mescolano come vernici.", "G. Mendel, 1866"},
+  {"Un suono diventa parola", "Nessuno ha deciso che cosa significhi quel timbro. L'uso ripetuto ha messo d'accordo quasi tutti.", "D. Lewis, 1969; B. Skyrms, 2010"},
+  {"Al lupo!", "Chi grida al pericolo per restare solo col cibo viene ascoltato poche volte. Poi il suo richiamo non sposta più nessuno.", "D. Cheney e R. Seyfarth, 1988"},
+  {"Rifugi", "Nel freddo una specie resiste in pochi luoghi. Da lì, quando torna il caldo, ripopola il resto.", "G. Hewitt, 2000"},
+  {"Un giorno scritto dappertutto", "La stessa cenere è caduta su molti settori. Quello strato è un orologio: sotto è prima, sopra è dopo.", "S. Thorarinsson, 1944"},
+  {"Dividere il pasto", "Chi ha mangiato cede energia a chi chiama. Funziona finché chi dà trova, un giorno, chi gli rende.", "G. S. Wilkinson, 1984"},
 };
 
 void giorno_scoperte(Mondo& m) {
@@ -99,6 +107,27 @@ void giorno_scoperte(Mondo& m) {
     if (!malati && guariti > 60 && guariti < int(m.animali.size()) * 7 / 10) trovata(15, -1, std::to_string(guariti) + " guariti, " + std::to_string(int(m.animali.size()) - guariti) + " mai contagiati.");
   }
   if (!gia(19)) { int dighe = 0, dove = -1; for (int i = 0; i < N; ++i) if (m.diga[i] > 90) { ++dighe; dove = i; } if (dighe >= 4) trovata(19, dove, std::to_string(dighe) + " dighe solide sui ruscelli."); }
+  // dalla versione 49: terra, erbario, voci
+  if (!gia(20)) for (const auto& r : m.resti) if (r.stato == 2 && profondita(m, r) >= .2f) { const int mm = int(profondita(m, r) * 10 + .5f); trovata(20, r.cella, m.specie[size_t(r.specie)].latino + ", morto il giorno " + std::to_string(r.morto) + ", sotto " + std::to_string(mm) + " mm di sedimento."); break; }
+  if (!gia(21)) for (const auto& p : m.passaggi) if (p.tipo == Passaggio::Contatto) { bool ponte = false; for (const auto& q : m.passaggi) ponte = ponte || (q.tipo == Passaggio::Ponte && q.giorno <= p.giorno && std::minmax(q.a, q.b) == std::minmax(p.a, p.b)); if (ponte) { trovata(21, p.cella, m.specie[size_t(p.specie)].latino + ": primo nato fra " + nome_terra(m.seme, p.a) + " e " + nome_terra(m.seme, p.b) + ", il giorno " + std::to_string(p.giorno) + "."); break; } }
+  if (!gia(22)) for (const auto& r : m.rami) if (r.madre && r.vive >= 25 && m.giorno - r.nato >= 60) { trovata(22, r.cella, std::string(r.nome) + " conta " + std::to_string(r.vive) + " piante; discende da " + m.rami[size_t(r.madre - 1)].nome + "."); break; }
+  if (n > 40 && (!gia(23) || !gia(27))) {
+    double in = 0, gr = 0, ai = 0; for (int k = 0; k < 30; ++k) { in += st[size_t(n - 1 - k)].intesa; gr += st[size_t(n - 1 - k)].gridi; ai += st[size_t(n - 1 - k)].aiuti; }
+    if (gr > 150 && in / 30 > .90) trovata(23, -1, "Nell'ultimo mese " + std::to_string(int(gr)) + " richiami, capiti nel " + cent(float(in / 30)) + "% dei casi.");
+    if (ai >= 60) trovata(27, -1, std::to_string(int(ai)) + " soccorsi in trenta giorni fra animali selvatici.");
+  }
+  if (!gia(24)) for (const auto& a : m.animali) if (a.mentito >= 2 && a.villaggio < 0) {
+    int sordi = 0; for (const auto& b : m.animali) sordi += b.id != a.id && fiducia_in(b, a.id) < .24f;
+    if (sordi >= 3) { trovata(24, a.cella, "Un " + std::string(a.femmina ? "esemplare femmina" : "esemplare maschio") + " di " + m.specie[size_t(a.specie)].latino + " ha mentito " + std::to_string(a.mentito) + " volte: " + std::to_string(sordi) + " vicini non lo ascoltano più."); break; }
+  }
+  if (!gia(25) && m.rilievi.size() > 4 && m.rilievi.back()->epoca == 2) {
+    const Rilievo* fredda = nullptr; for (const auto& r : m.rilievi) if (r->epoca == 1) fredda = r.get(); const Rilievo& a = *m.rilievi.front();
+    if (fredda) for (size_t s = 0; s < m.specie.size(); ++s) if (m.specie[s].viva > 5) {
+      auto quadri = [&](const Rilievo& r) { int q = 0; for (const auto x : presenza(r, false, int(s), 10, m.specie)) q += x; return q; }; const int x = quadri(a), y = quadri(*fredda);
+      if (x >= 20 && y > 0 && y * 100 < x * 45) { trovata(25, -1, m.specie[s].latino + ": da " + std::to_string(x) + " settori occupati a " + std::to_string(y) + " alla fine del freddo, e vive ancora."); break; }
+    }
+  }
+  if (!gia(26) && !m.colonne.empty()) { const int g = m.geo.ultima; if (g > 0) { int q = 0; for (const auto& c : m.colonne) for (int k = 0; k < c.n; ++k) q += c.s[k].tipo == Roccia::Cenere && c.s[k].dal == g; if (q >= 10) trovata(26, -1, "La cenere del giorno " + std::to_string(g) + " si trova in " + std::to_string(q) + " settori su " + std::to_string(NSETTORI) + "."); } }
 }
 
 }  // namespace eco
