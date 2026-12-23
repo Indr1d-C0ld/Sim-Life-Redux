@@ -1,0 +1,111 @@
+// Salvataggi: una sola descrizione dei campi serve per scrivere e per leggere.
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <type_traits>
+
+#include "eco/mondo.hpp"
+
+namespace eco {
+namespace {
+constexpr std::uint32_t FIRMA = 0x4F434545u /* EECO */, VERSIONE = 48;
+
+struct Scrive {
+  std::vector<std::uint8_t>& d;
+  bool legge = false, buono = true;
+  void grezzo(void* p, size_t n) { const auto* b = static_cast<const std::uint8_t*>(p); d.insert(d.end(), b, b + n); }
+};
+struct Legge_ {
+  const std::vector<std::uint8_t>& d; size_t o = 0;
+  bool legge = true, buono = true;
+  void grezzo(void* p, size_t n) { if (!n) return; if (o + n > d.size()) { buono = false; return; } std::memcpy(p, d.data() + o, n); o += n; }
+};
+template <class S, class T> void uno(S& s, T& x) { static_assert(std::is_trivially_copyable_v<T>); s.grezzo(&x, sizeof(T)); }
+template <class S> void uno(S& s, std::string& x) { std::uint32_t n = std::uint32_t(x.size()); uno(s, n); if (s.legge) { if (n > 100000) { s.buono = false; return; } x.resize(n); } s.grezzo(x.data(), n); }
+template <class S, class T> void lista(S& s, std::vector<T>& v) {
+  std::uint32_t n = std::uint32_t(v.size()), lato = sizeof(T); uno(s, n); uno(s, lato);
+  if (s.legge) { if (n > 4000000 || lato != sizeof(T)) { s.buono = false; return; } v.resize(n); }
+  s.grezzo(v.data(), n * sizeof(T));
+}
+template <class S, class T> void campo(S& s, Campo<T>& c) { lista(s, c.v); if (c.v.size() != size_t(N)) { s.buono = false; c.v.assign(size_t(N), T{}); } }
+
+template <class S> void tutto(S& s, Mondo& m) {
+  uno(s, m.seme); uno(s, m.sale); uno(s, m.giorno); uno(s, m.scenario); uno(s, m.titolo); uno(s, m.regole); uno(s, m.clima);
+  campo(s, m.quota); campo(s, m.umido); campo(s, m.erba); campo(s, m.minerale); campo(s, m.lettiera); campo(s, m.humus); campo(s, m.neve); campo(s, m.carogna); campo(s, m.fresco);
+  campo(s, m.acqua); campo(s, m.valle); campo(s, m.flusso);
+  campo(s, m.albero); campo(s, m.vigore); campo(s, m.dacqua); campo(s, m.cenere); campo(s, m.fuoco); campo(s, m.muro); campo(s, m.usura); campo(s, m.arvicole); campo(s, m.frutti); campo(s, m.diga);
+  campo(s, m.eta_albero); campo(s, m.terra_di); campo(s, m.opera); campo(s, m.fiore); campo(s, m.seme_fiore);
+  lista(s, m.nidi); lista(s, m.bombi); uno(s, m.uid_bombo);
+  std::uint32_t n = std::uint32_t(m.specie.size()); uno(s, n);
+  if (s.legge) { if (n > 30000) { s.buono = false; return; } m.specie.assign(n, {}); m.odore.assign(n, {}); }
+  for (size_t k = 0; k < n && s.buono; ++k) { Specie& q = m.specie[k]; uno(s, q.nome); uno(s, q.latino); uno(s, q.radice); uno(s, q.nata); uno(s, q.estinta); uno(s, q.prototipo); uno(s, q.soglia); uno(s, q.piano); uno(s, q.civile); uno(s, q.viva); uno(s, q.massimo); uno(s, q.nati); uno(s, q.morti); lista(s, m.odore[k]); }
+  lista(s, m.animali); uno(s, m.uid); uno(s, m.ceppi);
+  n = std::uint32_t(m.villaggi.size()); uno(s, n); if (s.legge) { if (n > 30000) { s.buono = false; return; } m.villaggi.assign(n, {}); }
+  for (auto& v : m.villaggi) {
+    uno(s, v.nome); uno(s, v.cella); uno(s, v.specie); uno(s, v.nato); uno(s, v.finito); uno(s, v.da); uno(s, v.cibo); uno(s, v.legna); uno(s, v.fibre); uno(s, v.capo); uno(s, v.archivio); uno(s, v.tinta);
+    uno(s, v.tributo); uno(s, v.misura); uno(s, v.ospitale); uno(s, v.onore); uno(s, v.abitanti); uno(s, v.massimo); uno(s, v.affamati); uno(s, v.case_); uno(s, v.campi); uno(s, v.malati);
+    uno(s, v.gini); uno(s, v.coesione); uno(s, v.benessere); uno(s, v.guardie); uno(s, v.guaritori); uno(s, v.carestia); uno(s, v.ultimo_viaggio); uno(s, v.noto); uno(s, v.perse);
+  }
+  lista(s, m.opere); lista(s, m.rapporti);
+  n = std::uint32_t(m.carovane.size()); uno(s, n); if (s.legge) { if (n > 30000) { s.buono = false; return; } m.carovane.assign(n, {}); }
+  for (auto& k : m.carovane) { uno(s, k.da); uno(s, k.a); uno(s, k.partita); uno(s, k.ritorno); uno(s, k.viva); uno(s, k.specie); uno(s, k.cibo); uno(s, k.legna); uno(s, k.fibre); uno(s, k.mercante); lista(s, k.via); uno(s, k.punto); uno(s, k.prima); }
+  n = std::uint32_t(m.cronaca.size()); uno(s, n); if (s.legge) { if (n > 100000) { s.buono = false; return; } m.cronaca.assign(n, {}); }
+  for (auto& e : m.cronaca) { uno(s, e.giorno); uno(s, e.tipo); uno(s, e.cella); uno(s, e.testo); }
+  lista(s, m.storia);
+  n = std::uint32_t(m.scoperte.size()); uno(s, n); if (s.legge) { if (n > 1000) { s.buono = false; return; } m.scoperte.assign(n, {}); }
+  for (auto& e : m.scoperte) { uno(s, e.id); uno(s, e.giorno); uno(s, e.cella); uno(s, e.prova); }
+  uno(s, m.oggi); uno(s, m.aggiunti); uno(s, m.tolti);
+}
+std::uint64_t somma(const std::uint8_t* p, size_t n) { std::uint64_t h = 1469598103934665603ull; for (size_t k = 0; k < n; ++k) { h ^= p[k]; h *= 1099511628211ull; } return h; }
+
+// Un file corrotto ma con somma giusta non esiste per caso; restano da escludere indici fuori posto.
+bool coerente(const Mondo& m) {
+  const int ns = int(m.specie.size()), nv = int(m.villaggi.size()), no = int(m.opere.size());
+  for (const auto& a : m.animali) if (a.specie < 0 || a.specie >= ns || a.cella < 0 || a.cella >= N || a.villaggio >= nv) return false;
+  for (const auto& e : m.opere) if (e.cella < 0 || e.cella >= N || e.villaggio >= nv) return false;
+  for (int i = 0; i < N; ++i) if (m.opera[i] >= no || m.terra_di[i] >= nv || m.albero[i] >= NALBERI || m.valle[i] >= N) return false;
+  for (const auto& b : m.bombi) if (b.nido < 0 || size_t(b.nido) >= m.nidi.size() || b.cella < 0 || b.cella >= N) return false;
+  for (const auto& k : m.carovane) if (k.da < 0 || k.a < 0 || k.da >= nv || k.a >= nv || k.via.empty()) return false;
+  return !m.storia.empty();
+}
+}  // namespace
+
+std::vector<std::uint8_t> imballa(const Mondo& m) {
+  std::vector<std::uint8_t> d;
+  d.reserve(4000000);
+  Scrive s{d};
+  std::uint32_t testa[2] = {FIRMA, VERSIONE}; s.grezzo(testa, 8);
+  std::uint64_t h = 0; uno(s, h);
+  tutto(s, const_cast<Mondo&>(m));                // in scrittura i campi vengono solo letti
+  h = somma(d.data() + 16, d.size() - 16);
+  std::memcpy(d.data() + 8, &h, 8);
+  return d;
+}
+bool sballa(const std::vector<std::uint8_t>& d, Mondo& m, std::string& errore) {
+  std::uint32_t testa[2] = {}; std::uint64_t h = 0;
+  if (d.size() < 16) { errore = "file troppo corto"; return false; }
+  std::memcpy(testa, d.data(), 8); std::memcpy(&h, d.data() + 8, 8);
+  if (testa[0] != FIRMA) { errore = "non è un mondo di Ecotono"; return false; }
+  if (testa[1] != VERSIONE) { errore = "salvato con la versione " + std::to_string(testa[1]); return false; }
+  if (h != somma(d.data() + 16, d.size() - 16)) { errore = "il file è danneggiato"; return false; }
+  Legge_ s{d, 16};
+  Mondo nuovo;
+  tutto(s, nuovo);
+  if (!s.buono || s.o != d.size() || !coerente(nuovo)) { errore = "contenuto non valido"; return false; }
+  m = std::move(nuovo);
+  return true;
+}
+bool salva(const Mondo& m, const std::string& file, std::string& errore) {
+  const auto d = imballa(m);
+  const std::string prov = file + ".parziale";
+  { std::ofstream f(prov, std::ios::binary); f.write(reinterpret_cast<const char*>(d.data()), std::streamsize(d.size())); if (!f) { errore = "non riesco a scrivere " + prov; return false; } }
+  if (std::rename(prov.c_str(), file.c_str())) { errore = "non riesco a scrivere " + file; return false; }
+  return true;
+}
+bool carica(const std::string& file, Mondo& m, std::string& errore) {
+  std::ifstream f(file, std::ios::binary);
+  if (!f) { errore = "non trovo " + file; return false; }
+  std::vector<std::uint8_t> d((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+  return sballa(d, m, errore);
+}
+}  // namespace eco

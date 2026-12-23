@@ -1,12 +1,6 @@
-/dist/
-/release/
-/*.json
-/*.csv
-/*.wav
-/*.png
-*.log
-*.py[cod]
-__pycache__/
-.venv/
-.DS_Store
-Thumbs.db
+# file originali di SimLife (Maxis, 1992-93) e disassemblati: mai nel repo
+/pre_assets/
+/analisi/
+# compilati e dipendenze locali
+/engine/build/
+/tools/deps/

@@ -1,157 +1,198 @@
-# Sim-Life-Redux
+# Ecotono
 
-**Ecotono** è un simulatore di vita artificiale in italiano. Disegna una riserva, osserva come cambiano le popolazioni e metti alla prova le tue ipotesi su copie dello stesso mondo. Il museo conserva le tracce di quello che è accaduto durante la partita.
+**Un mondo in pixel art dove le specie cambiano e le società imparano.** Ecotono è insieme un gioco, una simulazione e un piccolo laboratorio: prati, boschi e fiumi seguono un ciclo chiuso dei nutrienti, gli animali ereditano il corpo e il carattere dai genitori, i villaggi si passano costumi, parole e tecniche. Puoi osservare, intervenire, oppure copiare il mondo e misurare che cosa cambia.
 
-[**Scarica il gioco offline**](https://github.com/Indr1d-C0ld/Sim-Life-Redux/releases/download/v47.0.0/Gallerie.html) · [**Tutti i 45 scenari**](https://github.com/Indr1d-C0ld/Sim-Life-Redux/releases/download/v47.0.0/Sim-Life-Redux-v47.0.0.zip) · [Manuale completo](MANUALE.md) · [Licenza GPLv3](LICENSE)
+![Un villaggio nella riserva, in primavera](docs/immagini/campo-primavera.png)
 
-![Un settore della riserva con boschi, corsi d'acqua, animali e minimappa dell'atlante](docs/images/Atlante.png)
+*Versione 48, nativa · C++20 e SDL3 · 960 × 540 pixel · 256 colori · interfaccia italiana · funziona senza rete · GPL-3.0*
 
-*Versione 47 · Pixel art a tavolozza indicizzata di 256 colori · Interfaccia italiana · Funzionamento offline*
+È la continuazione di **[Sim-Life-Redux v47](https://github.com/Indr1d-C0ld/Sim-Life-Redux/tree/main)** (HTML e JavaScript), riscritta da zero per girare come programma nativo. La v47 resta completa nel ramo `main`; questa versione vive nel ramo `v48-nativa`. Che cosa è cambiato, e che cosa della versione precedente qui ancora manca, è scritto [più sotto](#rispetto-alla-versione-47).
 
-## Inizia da qui
+## Avvio
 
-1. Scarica [Gallerie.html](https://github.com/Indr1d-C0ld/Sim-Life-Redux/releases/download/v47.0.0/Gallerie.html) e aprilo in un browser moderno. Se il browser mostra il sorgente, salva il file con estensione `.html` prima di aprirlo. Il gioco è già interamente nel file.
-2. Premi **+30 giorni** nel museo. La riserva si popolerà di osservazioni, monografie e, se le condizioni lo consentono, fossili.
-3. Entra in **Mondi perduti**. Scegli un settore e confronta i due rilevamenti. Usa **Localizza oggi** per ritrovarlo sulla mappa.
-4. Nell'**Istituto di storia naturale** scegli un ramo animale e uno vegetale. Leggi il protocollo, quindi premi **Avvia su copie**. Il verbale apparirà in biblioteca.
-5. Salva la partita in JSON per conservare il mondo e il suo archivio. Per condividere una singola osservazione puoi esportare tavole PNG, serie CSV e relazioni Markdown.
+```bash
+git clone --single-branch -b v48-nativa https://github.com/Indr1d-C0ld/Sim-Life-Redux.git
+```
 
-Per giocare bastano il browser e il file HTML. La simulazione gira sul dispositivo. Mappe estese, campagne lunghe e genealogie numerose richiedono più memoria. Per iniziare su un computer meno potente, scegli una riserva di **160 × 100 celle**.
+```bash
+cd Sim-Life-Redux && ./gioca.sh
+```
 
-## Dalla singola creatura al pianeta
+Lo script compila ciò che serve e avvia il gioco. Si può scegliere subito un mondo:
 
-| Scala | Che cosa puoi fare | Che cosa osservare |
-|---|---|---|
-| Individuo | Modificare anatomia, fisiologia e dieta | Sviluppo degli organi, età, morfologia, memoria e comportamento |
-| Popolazione | Separare gruppi e ripristinare il contatto | Differenze genetiche, incroci, fertilità e comparsa di rami |
-| Comunità | Variare risorse, predazione e impollinazione | Diete effettive, dispersione dei semi, cooperazione e competizione |
-| Società | Seguire clan, insediamenti, coltivazioni e scambi | Trasmissione culturale, specializzazione, interruzione delle rotte e riuso delle rovine |
-| Paesaggio | Generare continenti, coste o arcipelaghi | Rilievi, ghiaccio, eruzioni, ponti terrestri e cambiamenti degli areali |
-| Tempo profondo | Confrontare carte e strati sedimentari | Resti sepolti, fossilizzazione, erosione e trasformazioni locali |
+```bash
+./gioca.sh --scenario pestilenza --seme 7
+```
 
-### Evoluzione animale e botanica
+| Opzione | Effetto |
+|---|---|
+| `--scenario nome` | parte da uno scenario (`--aiuto` li elenca) |
+| `--seme n` | lo stesso seme dà sempre lo stesso mondo |
+| `--velocita 1-5` | velocità iniziale |
+| `--cartella dir` | dove tenere partite, foto e verbali |
+| `--intero`, `--senza-suono` | schermo intero, silenzio |
 
-L'editor permette di intervenire sul piano corporeo e sulle relazioni alimentari. Le schede seguono gli esemplari lungo la crescita. Il catalogo riunisce i rami osservati e mantiene consultabili anche quelli scomparsi. I nomi assegnati dal giocatore accompagnano le nuove scoperte.
+Servono un compilatore C++20, CMake 3.25, Ninja e SDL3 3.2 o successivo. Se esiste `tools/deps/sysroot` viene usata la SDL3 che contiene, altrimenti quella del sistema. Il gioco è sviluppato e provato su Linux. Non ci sono pacchetti già compilati.
 
-![Atlante delle mutazioni con due esemplari a confronto e variazioni morfologiche](docs/images/Genoma.png)
+Senza SDL3 si possono comunque compilare il laboratorio a riga di comando, le schermate e le prove:
 
-L'erbario affianca alla tavola adulta lo stadio osservato. Per le erbacee si può risalire alla madre e al donatore di polline. Le legnose trasmettono il genoma materno e i loro semi possono viaggiare con gli uccelli. L'albero vegetale raggruppa combinazioni ricorrenti di portamento e foglia. Questo criterio può riunire forme convergenti.
+```bash
+cmake -S engine -B engine/build -G Ninja -DECOTONO_FINESTRA=OFF && cmake --build engine/build
+```
 
-![Tavola botanica, discendenza materna e caratteri ereditari di un esemplare](docs/images/Erbario.png)
+## Che cosa si vede
 
-### Biogeografia e relazioni ecologiche
+| | |
+|---|---|
+| ![Notte d'estate, le finestre accese](docs/immagini/campo-notte.png) | ![Inverno sulla costa](docs/immagini/campo-inverno.png) |
+| Alla prima velocità un giorno dura sette secondi e scende la notte | La neve copre prima le alture; il ghiaccio chiude i laghi, non i fiumi |
+| ![Autunno e scheda di un villaggio](docs/immagini/campo-autunno.png) | ![Tre villaggi coltivano attorno a un lago](docs/immagini/campo-estate.png) |
+| La scheda di un villaggio: istituzioni, tecniche, vicini | Campi, sentieri consumati dal passaggio, carovane |
 
-L'enciclopedia confronta le celle occupate in due date e può misurare la sovrapposizione fra rami a scale diverse. Le frecce collegano gli eventi registrati, tra cui catture riuscite, pasti, visite ai fiori e germinazioni. Una cella occupata in entrambi i rilievi potrebbe essere rimasta vuota nei giorni intermedi.
+Nessuna immagine è disegnata a mano e nessuna è generata da un modello: **tutto è calcolato dal programma**. Il corpo di ogni animale è scolpito dal suo genoma, quindi una lepre con le orecchie lunghe ha davvero quel gene. Il terreno si ridipinge dai campi della simulazione: dove l'erba manca si vede la terra, dove si cammina molto nasce un sentiero.
 
-![Enciclopedia con areale storico, interazioni osservate e confronto anatomico](docs/images/Enciclopedia.png)
+Con la rotella o con **M** si passa alla carta, che mostra il mondo intero. Undici veli la colorano per tema: umidità, nutrienti, temperatura, pascolo, tracce, territori, costumi, lingue, ricchezza, contagio, parentela.
 
-La carta geologica registra il terreno. Nel tempo, una barriera può comparire o scomparire e modificare le possibilità di contatto fra popolazioni isolate.
+![Babele: la parola «cibo» nei villaggi dei tre popoli](docs/immagini/carta-lingue.png)
 
-![Due carte dell'atlante planetario e profilo altimetrico della riserva](docs/images/Pianeta.png)
+## Nove domande
 
-## L'istituto di storia naturale
+| Scenario | Domanda |
+|---|---|
+| **La riserva** | Che cosa tiene insieme una comunità? |
+| **Arcipelago** | Quanto conta la distanza? |
+| **Due valli** | Una barriera basta a fare due specie? |
+| **I beni comuni** | Chi si prende cura del pascolo di tutti? |
+| **Babele** | Che cosa accade quando le lingue si incontrano? |
+| **La pestilenza** | Quando si spegne un'epidemia? |
+| **L'ultimo lupo** | Che cosa fa un predatore a un bosco? |
+| **Dopo la cenere** | Chi arriva per primo? |
+| **Terra vuota** | Da dove cominceresti tu? |
 
-Cinque studiosi immaginari osservano lo stesso mondo. Livia Valli segue gli animali, Nadir Serra le piante, Iris Costa la diversità genetica, Elio Mori gli areali e Alba Riva la conservazione dei fossili. Le loro proposte derivano da regole esplicite e dai censimenti locali. Il naturalista funziona senza un servizio esterno.
+![Le otto isole dell'arcipelago](docs/immagini/carta-arcipelago.png)
 
-![Collegio dei naturalisti, configurazione della campagna e biblioteca delle scoperte](docs/images/Istituto.png)
+Un esempio di risposta. In «Due valli» le lepri partono dallo stesso ceppo e una cresta le divide. Senza toccare nulla, la distanza genetica media fra le due valli cresce così (bit su 192, la soglia di specie è 31):
 
-Una campagna può coinvolgere tutto il collegio, una coppia di discipline o un singolo specialista. Ogni prova riparte da copie dello stato iniziale e cambia un fattore globale. Il registro conserva le serie giornaliere, le previsioni e gli esiti, comprese le parità e le risposte opposte alle attese.
-
-### Un esperimento da ripetere
-
-Seleziona **montagne**, seme **6**, **Due laghi**, dimensioni **160 × 100**. Rigenera la riserva, avanza di 18 giorni e scegli i rami R1 e V2. Avvia il programma **Tutto l'istituto** per 18 giorni con una coppia. Nella campagna *Prati e predatori* si ottengono queste differenze finali, calcolate sottraendo il controllo al trattamento.
-
-| Intervento | Animali R1 | Piante V2 | Genotipi V2 | Aree R1 | Fossili del mondo |
+| Giorno | 0 | 600 | 1200 | 1800 | 2400 |
 |---|---:|---:|---:|---:|---:|
-| Caccia dal 26% allo 0% | +94 | 0 | 0 | +1 | −6 |
-| Obiettivo bombi da 24 a 0 | 0 | 0 | 0 | 0 | 0 |
-| Mutazione per seme dal 12% al 35% | 0 | 0 | +27 | 0 | 0 |
-| Precipitazioni dal 100% al 35% | +4 | 0 | 0 | −9 | −1 |
-| Deposizione sospesa | 0 | 0 | 0 | 0 | −16 |
+| seme 1, fra le valli | 10,0 | 15,9 | 20,8 | 24,1 | 26,9 |
+| seme 1, dentro la valle | 10,2 | 15,4 | 20,6 | 20,9 | 23,9 |
+| seme 2, fra le valli | 10,1 | 15,2 | 19,3 | 22,3 | 25,5 |
+| seme 2, dentro la valle | 10,4 | 13,8 | 17,9 | 20,4 | 23,6 |
 
-Il caso più interessante per la genetica è la terza riga. Al giorno 36 entrambe le popolazioni vegetali contano 1.641 piante. Nel controllo si distinguono 213 genotipi, nel trattamento 240. La quarta riga mostra un altro fenomeno. Gli animali sono più numerosi, ma occupano meno quadrati di 5 × 5 celle.
+In vent'anni la barriera le allontana, ma non basta ancora a farne due specie: gran parte della distanza è varietà interna. Che cosa succede quando si apre un passo con «Abbassa» è da provare.
 
-[Verbale originale](docs/examples/Verbale46.md) · [Scheda della scoperta](docs/examples/Scoperta46.md) · [Serie giornaliere](docs/results/Campagna46.csv) · [Script di verifica](experiments/istituto.cjs)
+## Le pagine
 
-## Un museo costruito dalla partita
+| Tasto | Pagina | Contenuto |
+|---|---|---|
+| **P** | Popolazioni | dodici grafici, ciascuno con la sua scala, letti da un solo puntatore |
+| **E** | Specie | albero della vita, media e dispersione di ventiquattro caratteri, alleli di ogni gene |
+| **I** | Editor | scolpisci un genoma, guarda il corpo che ne viene, liberalo |
+| **O** | Società | rete dei villaggi, costumi, tecniche, disuguaglianza |
+| **L** | Laboratorio | esperimenti a coppie con statistica |
+| **C** | Cronaca | gli avvenimenti, filtrati per tipo |
+| **K** | Scoperte | venti fenomeni riconosciuti nei dati della tua partita, con prova e fonte |
+| **R** | Leggi | ventuno manopole naturali e sociali |
+| **Esc** | Mondi | scenari, semi, partite salvate |
 
-![Sala dell'erbario con vetrine botaniche e visitatore in pixel art](docs/images/SalaErbario47.png)
-
-| Sala | Collezione |
+| | |
 |---|---|
-| [I · Zoologia](docs/images/Gallerie.png) | Primo e ultimo rappresentante osservato per ciascun ramo animale |
-| [II · Erbario](docs/images/SalaErbario47.png) | Ricostruzioni adulte, fasi osservate e caratteri ereditari |
-| [III · Fossili](docs/images/SalaFossili47.png) | Reperti maturi, qualità di conservazione, luogo e cronologia del ritrovamento |
-| [IV · Mondi perduti](docs/images/Diorami47.png) | Plastici di settori di 10 × 10 celle ricavati dalle carte storiche |
+| ![Editor di specie](docs/immagini/editor.png) | ![Specie](docs/immagini/specie.png) |
+| ![Società](docs/immagini/societa.png) | ![Scoperte](docs/immagini/scoperte.png) |
 
-Seleziona il salone e usa **←** e **→** per muoverti fra le teche. **Invio** apre la lente ed **Esc** la chiude. Con il mouse o il tocco puoi scegliere direttamente una teca o una porta.
+Tutto si fa col mouse. **H** apre l'aiuto; l'elenco completo dei comandi è nel [manuale](docs/MANUALE.md). **F5** salva, **F9** ricarica, **F10** cambia la scala dei pixel, **F11** lo schermo intero, **F12** scatta una foto. All'inizio di ogni anno il gioco salva da solo.
 
-| Settore 90, 10 al giorno 0 | Lo stesso settore al giorno 30 |
-|---|---|
-| ![Plastico del settore al giorno zero](docs/images/Prima47.png) | ![Plastico dello stesso settore al giorno trenta](docs/images/Dopo47.png) |
+Tredici mani modificano il mondo: semina, fiori, acqua, alza, abbassa, pioggia, fuoco, libera, rimuovi, contagio, concime, muro, taglia. Sei calamità lo mettono alla prova: siccità, alluvione, gelo, incendio, eruzione, pestilenza.
 
-In questa riserva le celle classificate come prato passano da 50 a zero. Il museo segnala una scomparsa locale quando una copertura presente inizialmente in almeno otto celle del settore è assente al secondo rilievo. La trasformazione può essere stagionale.
+## Il laboratorio
 
-## Scegliere uno scenario
+![Il laboratorio con un esperimento concluso](docs/immagini/laboratorio.png)
 
-L'[archivio completo](https://github.com/Indr1d-C0ld/Sim-Life-Redux/releases/download/v47.0.0/Sim-Life-Redux-v47.0.0.zip) raccoglie 45 punti di ingresso autonomi. Estrai l'archivio e apri il file che preferisci nella cartella `dist/`. Ogni scenario mette in primo piano un insieme di regole. I primi sono utili per isolare meccanismi semplici.
+Ogni coppia è fatta di due mondi identici, con lo stesso caso. Uno solo riceve il trattamento. Alla fine si confrontano diciotto esiti:
 
-| File | Punto di partenza |
-|---|---|
-| `Ecotono.html` | Lepri, volpi, pascolo e dinamica di popolazione |
-| `Bombi.html` · `Boschi.html` | Impollinazione e dispersione dei semi |
-| `Continente.html` · `Arcipelago.html` | Esplorazione e isolamento geografico |
-| `Editor.html` · `Genoma.html` · `Ontogenesi.html` | Progettazione e sviluppo delle creature |
-| `Etologia.html` · `Voci.html` · `Clan.html` | Comportamenti, segnali e gruppi familiari |
-| `Nicchie.html` · `Fragilita.html` · `Memoria.html` | Infrastrutture, crisi e rovine |
-| `Strati.html` · `Pianeta.html` · `Divergenza.html` | Paleontologia, geologia e isolamento riproduttivo |
-| `Albero.html` · `Erbario.html` | Filogenesi animale e vegetale |
-| `Enciclopedia.html` · `Naturalista.html` · `Istituto.html` | Osservazione e campagne controllate |
-| **`Gallerie.html`** | Esperienza completa con museo esplorabile |
+- la differenza è calcolata **dentro ogni coppia**, sulla media dell'ultimo sesto della prova;
+- l'intervallo al 95% viene da un bootstrap sulle coppie;
+- il p viene da una permutazione dei segni, corretta con il metodo di Holm per i diciotto confronti;
+- gli arrivi di animali dai margini della mappa sono spenti in entrambi i rami, perché nasconderebbero l'effetto.
 
-Il [manuale storico](MANUALE.md) raccoglie controlli, ipotesi, limiti ed esperimenti dei singoli scenari. Le schermate sono tratte da diverse tappe dello sviluppo.
+Con meno di dieci coppie nessun esito può superare la correzione: il gioco lo segnala. I verbali si esportano in Markdown e CSV.
 
-## Costruire dai sorgenti
+Tre esperimenti già pronti, riproducibili con il programma a riga di comando:
 
-Per generare gli HTML serve Python 3.10 o successivo con la sola libreria standard. Per clonare il repository e generare gli scenari, esegui
+**Senza caccia** (la riserva, 12 mondi diversi, 360 giorni, [verbale](docs/verbali/predazione.md)). La predazione passa dal 100% a zero. È una cascata trofica: senza predatori gli erbivori aumentano, erba e alberi calano.
 
-```sh
-git clone https://github.com/Indr1d-C0ld/Sim-Life-Redux.git
-cd Sim-Life-Redux
-python3 build.py
+| Esito | Controllo | Trattamento | Differenza, 95% | p di Holm |
+|---|---:|---:|---:|---:|
+| Lepri | 364 | 722 | +359 (261 … 452) | 0,009 |
+| Caprioli | 255 | 309 | +54 (37 … 72) | 0,015 |
+| Erba | 4744 | 4067 | −677 (−887 … −474) | 0,009 |
+| Alberi adulti | 1789 | 1733 | −56 (−86 … −30) | 0,029 |
+
+**Un limite al raccolto** (i beni comuni, 14 mondi diversi, 240 giorni, [verbale](docs/verbali/misura.md)). La regola protegge il prato, ma ha un prezzo: nel tempo della prova gli abitanti sono meno.
+
+| Esito | Controllo | Trattamento | Differenza, 95% | p di Holm |
+|---|---:|---:|---:|---:|
+| Erba | 5813 | 6319 | +506 (381 … 635) | 0,002 |
+| Germogli | 218 | 256 | +38 (21 … 55) | 0,022 |
+| Abitanti dei villaggi | 664 | 542 | −122 (−154 … −84) | 0,004 |
+| Scorte di cibo | 139 | 92 | −47 (−65 … −28) | 0,005 |
+
+**Un tributo imposto** (la riserva dal giorno 90, 12 coppie dello stesso mondo, 240 giorni, [verbale](docs/verbali/tributo.md)). Con il 60% del raccolto al granaio le scorte passano da 23 a 65 (p di Holm 0,025). La disuguaglianza scende da 37 a 31, ma dopo la correzione non si distingue dal caso (0,26).
+
+```bash
+engine/build/banco lab riserva 1 0 predazione 100 0 360 12 nuovi
 ```
 
-Apri `dist/Gallerie.html`. Per ricostruire il pacchetto di distribuzione da un checkout pulito sul tag `v47.0.0`, esegui `python3 package_release.py`. I file vengono scritti in `release/`. La build incorpora JavaScript e grafica procedurale nel documento e può essere ripetuta senza connessione.
+## Come funziona, in breve
 
-### Riprodurre esperimenti e test
+- **Natura.** 160 × 90 celle, 120 giorni l'anno. Minerali, humus, lettiera ed erba si scambiano la stessa quantità di nutrienti: il bilancio si chiude, e una prova automatica lo controlla in ogni scenario.
+- **Genetica.** Trentadue geni in doppia copia su quattro cromosomi, con ricombinazione e mutazione. La distanza fra genomi e la nascita di una specie seguono le regole di SimLife, ricostruite dal codice della versione DOS 1.03: ventiquattro geni da otto bit, soglia di trentuno bit, trentadue specie al massimo.
+- **Società.** Sei costumi con cinque varianti, sei parole, sedici tecniche che dipendono l'una dall'altra. Si imita chi è vicino, chi ha fama, la maggioranza. Dal costume nascono tributo, limite al raccolto, ospitalità e onore.
+- **Caso.** Ogni evento pesca da un generatore numerato: stesso seme e stesse mosse danno lo stesso mondo, bit per bit.
 
-Gli esperimenti usano Node.js senza dipendenze npm. Il collaudo dell'interfaccia usa Chromium, Playwright e `uv`. Il primo avvio di `uv` può richiedere una connessione per installare la dipendenza Python. Le versioni usate per preparare questa distribuzione sono Python 3.13 e Node.js 26.
+Il modello completo, con le fonti e i limiti, è in [docs/MODELLO.md](docs/MODELLO.md).
 
-```sh
-node experiments/gallerie.cjs > gallerie.csv
-node experiments/istituto.cjs > istituto.csv
-node experiments/repliche46.cjs > repliche46.csv
-uv run --no-project smoke.py
+> Ecotono mostra conseguenze possibili di regole semplici. Non prevede il comportamento di animali o società reali. Un effetto trovato nel laboratorio vale per questo modello.
+
+## Rispetto alla versione 47
+
+| | v47 | v48 nativa |
+|---|---|---|
+| Programma | HTML e JavaScript | C++20 e SDL3 |
+| Mondi | 45 file, ciascuno con alcune regole | un solo programma, tutte le regole insieme, nove scenari |
+| Esperimenti | campagne a coppie; tre repliche nell'esempio pubblicato | coppie a decine, con intervalli e correzione per confronti multipli |
+| Società | clan, insediamenti, scambi | in più costumi, lingue, tecniche cumulative, tributo, beni comuni, prestigio |
+| Regole di specie | proprie | quelle ricostruite da SimLife 1.03 |
+| Suono | versi degli animali | ambiente, musica e segnali calcolati in tempo reale |
+
+**Non ci sono ancora**, e nella v47 sì: il museo con le gallerie e i diorami, l'istituto dei naturalisti, i fossili e gli strati, la geologia planetaria, l'erbario con la genealogia delle piante, le voci animali con l'inganno. Le partite della v47 non si caricano qui.
+
+## Per chi sviluppa
+
+| Cartella | Contenuto |
+|---|---|
+| `engine/nucleo` | il mondo e il laboratorio, senza grafica: deterministico |
+| `engine/grafica` | tela indicizzata, terreno, creature, edifici, carattere tipografico |
+| `engine/app` | il gioco, `banco` (simulazioni a riga di comando), `foto` (schermate senza finestra) |
+| `engine/piattaforma` | finestra e suono con SDL3 |
+| `engine/test` | le prove, con [doctest](https://github.com/doctest/doctest) |
+| `docs` | [manuale](docs/MANUALE.md), [modello](docs/MODELLO.md), immagini, verbali |
+
+```bash
+engine/costruisci.sh --prove
 ```
 
-Confronta i file ottenuti con i [risultati di riferimento](docs/results/). Il test rapido percorre le sale, controlla reperti e diorami, esporta immagini e verifica la riapertura di una partita. Per il collaudo storico esteso usa `uv run --no-project test.py`. Esegui prima la build. Gli scenari estesi possono richiedere diversi minuti.
+Le 25 prove controllano fra l'altro: stesso seme stesso mondo, bilancio dei nutrienti, risultati uguali con uno o più fili, salvataggi anche rovinati, leggi di Mendel, geografia di ogni scenario, interfaccia sotto migliaia di comandi a caso, suono senza saturazione. Il codice è stato provato anche con AddressSanitizer, UndefinedBehaviorSanitizer e ThreadSanitizer.
 
-| Percorso | Contenuto |
-|---|---|
-| [src/modello.js](src/modello.js) | Stato, simulazione, eredità, ambiente e registri |
-| [src/paesaggio.js](src/paesaggio.js) | Tavolozza, sprite, carte, tavole e sale |
-| [src/app.js](src/app.js) · [src/struttura.html](src/struttura.html) | Interfaccia, navigazione e salvataggi |
-| [src/atlante.js](src/atlante.js) · [src/medaglie.js](src/medaglie.js) · [src/batch.js](src/batch.js) | Esplorazione, traguardi ed esperimenti |
-| [experiments/](experiments/) | Protocolli e verifiche riproducibili |
-| [docs/examples/](docs/examples/) | Protocolli, monografie, relazioni e richiami sintetici |
-| [docs/images/](docs/images/) · [docs/results/](docs/results/) | Immagini e dati delle simulazioni |
+La simulazione, la scultura delle creature e il ridisegno del terreno girano in fili separati da quello che disegna. Le immagini di questa pagina si rifanno con `foto`, per esempio:
 
-## Come interpretare i dati
+```bash
+engine/build/foto scheda.png nuovo=riserva:7 giorni=26 villaggio
+```
 
-Ecotono è un gioco sperimentale di vita artificiale. Le specie, i nomi e le dinamiche sono simulati. I risultati dipendono dalle regole, dal seme, dalla durata e dalla scala di osservazione. Le coppie di una campagna condividono il mondo di partenza. Per indagare la generalità di un effetto, ripeti il protocollo su altri semi mantenendo costanti gli altri parametri. Il verdetto automatico descrive la direzione delle differenze e non esegue un test di significatività statistica.
+## Origini e licenza
 
-## Progetto e licenza
+SimLife è un gioco di Maxis del 1992, ideato da Ken Karakotsios. Le regole di specie vengono dallo studio del suo codice DOS. I file originali e i disassemblati **non sono in questo ramo** e nessuna loro parte è nel gioco. Questo progetto non è affiliato a Maxis né a Electronic Arts.
 
-Sim-Life-Redux è una reinterpretazione indipendente del genere dei simulatori ecologici, ispirata anche a SimLife. Il nome interno del laboratorio è **Ecotono**. Il progetto non è affiliato agli autori o agli editori del gioco storico. Il repository contiene il codice e i materiali originali di Ecotono. Sono esclusi eseguibili DOS, risorse grafiche del gioco storico e disassemblati.
-
-Distribuito con licenza **GNU General Public License, versione 3** (`GPL-3.0-only`). Consulta [LICENSE](LICENSE) per il testo completo. Il software è fornito senza garanzia, nei termini della licenza.
+Ecotono è software libero, con licenza [GPL-3.0](LICENSE). `doctest` è di Viktor Kirilov (MIT), SDL3 di Sam Lantinga e altri (zlib).

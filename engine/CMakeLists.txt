@@ -1,0 +1,65 @@
+cmake_minimum_required(VERSION 3.25)
+project(ecotono VERSION 48.0.0 LANGUAGES C CXX)
+
+#   nucleo       il mondo: ambiente, genetica, animali, società, misure, laboratorio. Deterministico, senza grafica né SDL
+#   grafica      tela 960x540 a 256 colori indicizzati, creature scolpite dal genoma, paesaggio, carta, grafici (senza SDL)
+#   piattaforma  finestra, ingressi e suono con SDL3
+#   app          il gioco; banco: simulazioni a riga di comando; foto: schermate senza finestra; prove: doctest
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE RelWithDebInfo)
+endif()
+set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-O2 -g1")
+option(ECOTONO_FINESTRA "Compila la piattaforma SDL3 e il gioco" ON)
+
+# stesso mondo bit per bit: niente contrazioni che cambiano gli arrotondamenti
+add_compile_options(-ffp-contract=off -Wall -Wextra -Wno-misleading-indentation)
+find_package(Threads REQUIRED)
+
+file(GLOB NUCLEO_SRC CONFIGURE_DEPENDS nucleo/src/*.cpp)
+add_library(nucleo STATIC ${NUCLEO_SRC})
+target_include_directories(nucleo PUBLIC nucleo/include)
+target_link_libraries(nucleo PUBLIC Threads::Threads)
+target_compile_definitions(nucleo PUBLIC ECOTONO_VERSIONE="${PROJECT_VERSION}")
+
+add_executable(banco app/banco.cpp)
+target_link_libraries(banco PRIVATE nucleo)
+
+file(GLOB GRAFICA_SRC CONFIGURE_DEPENDS grafica/src/*.cpp)
+if(GRAFICA_SRC)
+  add_library(grafica STATIC ${GRAFICA_SRC})
+  target_include_directories(grafica PUBLIC grafica/include)
+  target_link_libraries(grafica PUBLIC nucleo)
+  target_compile_options(grafica PRIVATE -O3 -Wno-misleading-indentation)
+  file(GLOB GIOCO_SRC CONFIGURE_DEPENDS app/gioco*.cpp)
+  if(GIOCO_SRC)
+    add_library(gioco STATIC ${GIOCO_SRC})
+    target_include_directories(gioco PUBLIC app)
+    target_link_libraries(gioco PUBLIC grafica)
+    add_executable(foto app/foto.cpp)
+    target_link_libraries(foto PRIVATE gioco)
+  endif()
+endif()
+if(ECOTONO_FINESTRA AND TARGET gioco AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/app/main.cpp")
+  find_package(SDL3 3.2 REQUIRED CONFIG COMPONENTS SDL3-shared)
+  file(GLOB PIATTAFORMA_SRC CONFIGURE_DEPENDS piattaforma/src/*.cpp)
+  add_executable(ecotono app/main.cpp ${PIATTAFORMA_SRC})
+  target_include_directories(ecotono PRIVATE piattaforma/include)
+  target_link_libraries(ecotono PRIVATE gioco SDL3::SDL3-shared)
+endif()
+
+enable_testing()
+file(GLOB PROVE_SRC CONFIGURE_DEPENDS test/*.cpp)
+if(PROVE_SRC)
+  add_executable(prove ${PROVE_SRC} piattaforma/src/sintesi.cpp)      # la sintesi non usa SDL: si prova senza scheda audio
+  target_include_directories(prove PRIVATE piattaforma/include)
+  target_include_directories(prove SYSTEM PRIVATE terzi/doctest)
+  target_link_libraries(prove PRIVATE nucleo)
+  if(TARGET gioco)
+    target_link_libraries(prove PRIVATE gioco)
+  endif()
+  add_test(NAME prove COMMAND prove)
+endif()
