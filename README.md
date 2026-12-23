@@ -6,12 +6,24 @@
 
 *Versione 49, nativa · C++20 e SDL3 · 960 × 540 pixel · 256 colori · interfaccia italiana · funziona senza rete · GPL-3.0*
 
-È la continuazione di **[Sim-Life-Redux v47](https://github.com/Indr1d-C0ld/Sim-Life-Redux/tree/main)** (HTML e JavaScript), riscritta da zero per girare come programma nativo. La v47 resta completa nel ramo `main`; questa versione vive nel ramo `v48-nativa`. Che cosa è cambiato, e che cosa della versione precedente qui ancora manca, è scritto [più sotto](#rispetto-alla-versione-47).
+È la continuazione di **[Sim-Life-Redux v47](https://github.com/Indr1d-C0ld/Sim-Life-Redux/tree/v47.0.0)** (HTML e JavaScript), riscritta da zero per girare come programma nativo. La v47 resta completa nel tag `v47.0.0` e si gioca ancora nel browser: basta scaricare `Gallerie.html` dalla [sua release](https://github.com/Indr1d-C0ld/Sim-Life-Redux/releases/tag/v47.0.0). Che cosa è cambiato, e che cosa della versione precedente qui ancora manca, è scritto [più sotto](#rispetto-alla-versione-47).
 
 ## Avvio
 
+### Il pacchetto pronto
+
+Per Linux a 64 bit (x86_64), con glibc 2.38 o successiva e le librerie grafiche e audio di un normale desktop. È stato provato su Debian 13; altrove, se una libreria manca, conviene compilare dai sorgenti. Si scarica dalla [pagina delle release](https://github.com/Indr1d-C0ld/Sim-Life-Redux/releases/latest), si estrae e si avvia:
+
 ```bash
-git clone --single-branch -b v48-nativa https://github.com/Indr1d-C0ld/Sim-Life-Redux.git
+tar xf ecotono-49.0.0-linux-x86_64.tar.gz && ./ecotono-49.0.0-linux-x86_64/ecotono
+```
+
+Dentro ci sono anche `banco`, il laboratorio a riga di comando, il manuale e la libreria SDL3.
+
+### Dai sorgenti
+
+```bash
+git clone --depth 1 https://github.com/Indr1d-C0ld/Sim-Life-Redux.git
 ```
 
 ```bash
@@ -32,7 +44,7 @@ Lo script compila ciò che serve e avvia il gioco. Si può scegliere subito un m
 | `--cartella dir` | dove tenere partite, foto e verbali |
 | `--intero`, `--senza-suono` | schermo intero, silenzio |
 
-Servono un compilatore C++20, CMake 3.25, Ninja e SDL3 3.2 o successivo. Se esiste `tools/deps/sysroot` viene usata la SDL3 che contiene, altrimenti quella del sistema. Il gioco è sviluppato e provato su Linux. Non ci sono pacchetti già compilati.
+Servono un compilatore C++20, CMake 3.25, Ninja e SDL3 3.2 o successivo. Se esiste `tools/deps/sysroot` viene usata la SDL3 che contiene, altrimenti quella del sistema. Il gioco è sviluppato e provato su Linux; per Windows e macOS non ci sono pacchetti.
 
 Senza SDL3 si possono comunque compilare il laboratorio a riga di comando, le schermate e le prove:
 
@@ -276,6 +288,8 @@ Rispetto alla 48 cambia anche una regola di base: un fiore brucato perde salute 
 engine/costruisci.sh --prove
 ```
 
+`tools/pacchetto.sh` prepara il pacchetto Linux delle release.
+
 Le 47 prove controllano fra l'altro: stesso seme stesso mondo, bilancio dei nutrienti anche quando la terra si muove, risultati uguali con uno o più fili, salvataggi e registri anche rovinati, leggi di Mendel, strati in ordine, genealogie coerenti, geografia di ogni scenario, medaglie tutte diverse, interfaccia sotto migliaia di comandi a caso, suono senza saturazione. Il codice è stato provato anche con AddressSanitizer, UndefinedBehaviorSanitizer e ThreadSanitizer.
 
 La simulazione, la scultura delle creature e il ridisegno del terreno girano in fili separati da quello che disegna. Le immagini di questa pagina si rifanno con `foto`, per esempio:
@@ -286,6 +300,6 @@ engine/build/foto scheda.png nuovo=riserva:7 giorni=26 villaggio
 
 ## Origini e licenza
 
-SimLife è un gioco di Maxis del 1992, ideato da Ken Karakotsios. Le regole di specie vengono dallo studio del suo codice DOS. I file originali e i disassemblati **non sono in questo ramo** e nessuna loro parte è nel gioco. Questo progetto non è affiliato a Maxis né a Electronic Arts.
+SimLife è un gioco di Maxis del 1992, ideato da Ken Karakotsios. Le regole di specie vengono dallo studio del suo codice DOS. I file originali e i disassemblati **non sono in questo repository** e nessuna loro parte è nel gioco. Questo progetto non è affiliato a Maxis né a Electronic Arts.
 
-Ecotono è software libero, con licenza [GPL-3.0](LICENSE). `doctest` è di Viktor Kirilov (MIT), SDL3 di Sam Lantinga e altri (zlib).
+Ecotono è software libero, con licenza [GPL-3.0](LICENSE). `doctest` è di Viktor Kirilov (MIT), SDL3 di Sam Lantinga e altri (zlib). Il pacchetto Linux contiene anche sndio (ISC).
