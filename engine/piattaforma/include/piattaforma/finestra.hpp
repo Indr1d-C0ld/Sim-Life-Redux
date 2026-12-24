@@ -17,6 +17,7 @@ class Finestra {
   Finestra(const Finestra&) = delete;
   Finestra& operator=(const Finestra&) = delete;
   void presenta(const gra::Tela& t, const gra::Tavolozza& p);
+  void insegna(const gra::Tela& t, const gra::Tavolozza& p);      // l'icona della finestra; l'indice 0 è trasparente
   void schermo_intero(bool si);
   void scrittura(bool si);                         // le lettere arrivano come testo, con gli accenti
   bool intero() const { return intero_; }

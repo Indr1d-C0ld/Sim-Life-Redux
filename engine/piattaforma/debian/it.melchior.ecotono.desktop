@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Ecotono
+GenericName=Artificial life sandbox
+GenericName[it]=Sandbox di vita artificiale
+Comment=Ecosystems, genetics, villages and experiments in pixel art
+Comment[it]=Ecosistemi, genetica, villaggi ed esperimenti in pixel art
+Exec=/usr/games/ecotono
+Icon=it.melchior.ecotono
+Terminal=false
+Categories=Game;Simulation;
+Keywords=ecology;evolution;simulation;ecologia;evoluzione;simulazione;
+StartupWMClass=it.melchior.ecotono

@@ -6,7 +6,7 @@ namespace eco {
 const char* const NOME_ATTO[19] = {"riposa", "cammina", "bruca", "beve", "caccia", "fugge", "corteggia", "raccoglie", "coltiva", "taglia legna", "costruisce", "fa la guardia", "insegna", "commercia", "cura i malati", "prende parte al rito", "accudisce i piccoli", "combatte", "migra"};
 constexpr int TETTO = 5200;                       // nel mondo di misura media; negli altri segue la superficie
 
-float capienza(const Tratti& t) { return 1 + 6 * std::pow(t.massa, .8f); }
+float capienza(const Tratti& t) { return 1 + 6 * mat::pow(t.massa, .8f); }
 static float cresciuto(const Animale& a) { return .35f + .65f * a.sviluppo; }
 // Crescita dal cibo: con la legge a zero conta soltanto l'età, come nella versione 48.
 static void cresce(Animale& a, float legge) {
@@ -74,7 +74,7 @@ void muore(Mondo& m, Animale& a, int causa) {
 float preda_di(const Mondo&, const Tratti& a, const Tratti& b) {
   if (a.dieta < .34f) return 0;
   const float r = b.massa / a.massa;
-  return limita((a.dieta - .3f) * 1.6f) * maschera(std::log(r), -.5f, .95f) * limita(1.25f - b.dieta * 1.1f);
+  return limita((a.dieta - .3f) * 1.6f) * maschera(mat::log(r), -.5f, .95f) * limita(1.25f - b.dieta * 1.1f);
 }
 
 // Forza di SimLife 1.03 (0x247F6): salute × (64 + arma) × taglia.
@@ -257,7 +257,7 @@ void decide(Mondo& m, Banco& b, size_t k) {
         const float voglia = preda_di(m, a.t, p.t);
         if (voglia <= .04f) continue;
         // risposta funzionale di tipo III (Holling, 1959): una preda isolata lascia poche tracce e spesso passa inosservata
-        if (c.uno() > .06f + .94f * std::tanh(.7f * std::max(0.f, m.odore[size_t(p.specie)][size_t(j)] - .7f))) continue;
+        if (c.uno() > .06f + .94f * mat::tanh(.7f * std::max(0.f, m.odore[size_t(p.specie)][size_t(j)] - .7f))) continue;
         const float punti = voglia * (.6f + fame) * (1.4f - .4f * cresciuto(p)) * (p.morbo == 2 ? 1.4f : 1) / (1.f + .45f * float(m.scacchi(i, j))) * (p.villaggio >= 0 && m.terra_di[j] >= 0 ? .45f : 1) * (.75f + .5f * c.uno());
         if (punti > meglio) { meglio = punti; chi = q; }
       }
@@ -282,8 +282,8 @@ void decide(Mondo& m, Banco& b, size_t k) {
       float p = pasto_in(m, a, muso, j) * (.35f + 2.1f * fame);
       p -= paura[size_t(j)] * (.35f + 1.3f * a.t.prudente) * .8f;
       const float soci = mia[size_t(j)] - (j == i ? .5f + .5f * a.t.massa : 0);
-      p += .34f * a.t.gregario * std::tanh(soci) - .16f * std::max(0.f, soci - 3);
-      p += a.t.dieta > .5f ? .5f * fame * std::tanh(gusto[size_t(j)]) : 0;
+      p += .34f * a.t.gregario * mat::tanh(soci) - .16f * std::max(0.f, soci - 3);
+      p += a.t.dieta > .5f ? .5f * fame * mat::tanh(gusto[size_t(j)]) : 0;
       p += (m.albero[j] ? .16f : -.02f) * (muso - .35f) + (m.albero[j] ? .12f * std::min(1.f, pericolo) : 0);
       p -= .35f * m.neve[j] * (1 - .5f * a.t.pelo) + 1.4f * std::max(0.f, m.quota[j] - .60f);
       if (giovane && d) p += .20f * ((int(rotta & 7) + 1 == d) ? 1.f : 0.f);
@@ -416,9 +416,9 @@ void giorno_animali(Mondo& m) {
     ++a.eta;
     cresce(a, m.regole.ontogenesi / 100);
     a.orma[0] = a.cella;
-    const float t = temperatura(m, a.cella), mt = std::pow(a.t.massa * cresciuto(a), .75f);
+    const float t = temperatura(m, a.cella), mt = mat::pow(a.t.massa * cresciuto(a), .75f);
     float spesa = .25f * mt * a.t.metabolismo * (1 - .5f * limita((9 - t) / 9));                                  // legge di Kleiber
-    spesa += .0085f * std::max(0.f, 7 - t) * (1.15f - a.t.pelo) * std::pow(a.t.massa, .5f) * (a.villaggio >= 0 && a.energia > .5f ? .55f : 1);
+    spesa += .0085f * std::max(0.f, 7 - t) * (1.15f - a.t.pelo) * mat::pow(a.t.massa, .5f) * (a.villaggio >= 0 && a.energia > .5f ? .55f : 1);
     spesa += .010f * std::max(0.f, t - 21) * a.t.pelo * (1.2f - valore(a.g, ORECCHIE));
     spesa += .012f * mt * (valore(a.g, PALCHI) * 2 + a.t.parata);
     if (a.morbo == 2) spesa *= 1.3f;
@@ -479,7 +479,7 @@ void giorno_animali(Mondo& m) {
       }
       if (b.preda[k] >= 0 && m.scacchi(a.cella, m.animali[size_t(b.preda[k])].cella) <= 1) { if (assale(m, b, k, size_t(b.preda[k]), passo)) b.meta[k] = a.cella; }
       a.orma[passo + 1] = a.cella;
-      if (a.bersaglio != -2 && (!lavora || passo == 1)) pascola(m, a, valore(a.g, MUSO), .30f * std::pow(a.t.massa, .75f));
+      if (a.bersaglio != -2 && (!lavora || passo == 1)) pascola(m, a, valore(a.g, MUSO), .30f * mat::pow(a.t.massa, .75f));
     }
   }
   for (size_t k = 0; k < n; ++k) if (!m.animali[k].vivo) { auto& a = m.animali[k]; for (int p = 1; p <= PASSI; ++p) if (a.orma[p] == 0) a.orma[p] = a.orma[p - 1]; }

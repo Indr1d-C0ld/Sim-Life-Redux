@@ -11,7 +11,9 @@
 #include <filesystem>
 #include <memory>
 
+#include "console.hpp"
 #include "gioco.hpp"
+#include "gra/figure.hpp"
 #include "piattaforma/finestra.hpp"
 #include "piattaforma/suono.hpp"
 
@@ -32,6 +34,7 @@ void aiuto() { std::puts("ecotono [--scenario nome] [--seme n] [--mappa misura] 
 }  // namespace
 
 int main(int n, char** a) try {
+  prepara_console();
   std::string scenario, cartella; std::uint32_t seme = 1; bool suono = true, intero = false; long fotogrammi = -1; int velocita = 0, formato = eco::MEDIA;
   for (int k = 1; k < n; ++k) {
     const std::string s = a[k]; auto dopo = [&]() -> const char* { if (k + 1 >= n) { std::fprintf(stderr, "manca il valore di %s\n", s.c_str()); std::exit(2); } return a[++k]; };
@@ -40,9 +43,16 @@ int main(int n, char** a) try {
   }
   if (!scenario.empty()) { bool c = false; for (const auto& s : eco::SCENARI) c = c || scenario == s.chiave; if (!c) { std::fprintf(stderr, "scenario sconosciuto: %s\n", scenario.c_str()); aiuto(); return 2; } }
 
-  Finestra f("Ecotono"); if (intero) f.schermo_intero(true);
+  Finestra f("Ecotono");
+#ifndef _WIN32                                   // su Windows l'icona è già nell'eseguibile, in tutte le misure
+  gra::prepara_colori(); f.insegna(gra::emblema(64), gra::tavolozza_base());
+#endif
+  if (intero) f.schermo_intero(true);
   std::unique_ptr<Uscita> audio; if (suono) audio = std::make_unique<Uscita>();
   if (cartella.empty()) cartella = cartella_dati();
+#ifdef _WIN32
+  std::replace(cartella.begin(), cartella.end(), '\\', '/');      // Windows accetta le due barre; il gioco ne usa una sola
+#endif
   Gioco g(cartella); gra::Tela tela; if (!scenario.empty()) g.nuovo(scenario, seme, formato); if (velocita) g.velocita = velocita;
   std::uint64_t prima = SDL_GetTicksNS(); double somma = 0, peggiore = 0; long fatti = 0;
   while (!g.finito) {

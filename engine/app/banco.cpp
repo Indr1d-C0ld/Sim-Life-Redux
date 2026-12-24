@@ -8,11 +8,13 @@
 // Dopo lo scenario si può scrivere la misura della mappa: riserva@piccola, @media, @grande, @vasta.
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <iterator>
 #include <mutex>
 
+#include "console.hpp"
 #include "eco/laboratorio.hpp"
 
 using namespace eco;
@@ -36,6 +38,7 @@ static void riga(const Mondo& m, const Campione& c) {
   std::printf("%6d %5.1f %4.1f | %5.0f %4.2f %4.0f %4.0f %4.0f %4.0f %4.0f %4.0f | %4d %4d %4d %4d %4d %4d | %4d %4d %4d %4d %4d %4d | %4d %4d %4.0f %4d %4d %4d %4d %4d %4d | %4.2f %4.2f %4.2f %4.2f %4.2f %4.2f %4.2f %3d\n", c.giorno, double(c.temperatura), double(c.pioggia), double(c.erba), double(c.umidita), double(c.minerale), double(c.alberi), double(c.germogli), double(c.fiori), double(c.bombi), double(c.arvicole), c.per_piano[0], c.per_piano[1], c.per_piano[2], c.per_piano[3], c.per_piano[4], c.per_piano[5], c.nati, c.morti, c.predati, c.fame, c.malati, c.vecchiaia, c.villaggi, c.civili, double(c.scorte), c.campi, c.opere, c.tecniche, c.carovane, c.patti, c.liti, double(c.gini), double(c.cooperazione), double(c.diversita_culturale), double(c.omofilia), double(c.distanza_lingue), double(c.specializzazione), double(c.eterozigosi), c.specie_vive);
 }
 int main(int n, char** a) {
+  prepara_console();
   const std::string cosa = n > 1 ? a[1] : "";
   if ((cosa == "corri" || cosa == "cronaca") && n >= 5) {
     Mondo m = crea(avvio(a[2], std::uint32_t(std::atoi(a[3]))));

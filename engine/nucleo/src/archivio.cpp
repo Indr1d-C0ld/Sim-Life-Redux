@@ -1,6 +1,7 @@
 // Salvataggi: una sola descrizione dei campi serve per scrivere e per leggere.
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <type_traits>
 
@@ -171,7 +172,8 @@ bool salva(const Mondo& m, const std::string& file, std::string& errore) {
   const auto d = imballa(m);
   const std::string prov = file + ".parziale";
   { std::ofstream f(prov, std::ios::binary); f.write(reinterpret_cast<const char*>(d.data()), std::streamsize(d.size())); if (!f) { errore = "non riesco a scrivere " + prov; return false; } }
-  if (std::rename(prov.c_str(), file.c_str())) { errore = "non riesco a scrivere " + file; return false; }
+  std::error_code ec; std::filesystem::rename(prov, file, ec);        // anche sopra un file che c'è già: std::rename su Windows non lo fa
+  if (ec) { errore = "non riesco a scrivere " + file; return false; }
   return true;
 }
 bool sbircia(const std::string& file, Testata& t, std::string& errore) {

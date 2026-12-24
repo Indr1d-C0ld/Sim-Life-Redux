@@ -142,4 +142,4 @@ Prima di cominciare si sceglie anche la **misura** della mappa: piccola, media, 
 
 **F5** salva nella prima casella e **F9** la ricarica. Le altre sono nella pagina dei mondi. A ogni capodanno il gioco salva in una casella a parte. **F12** scatta una foto, **F10** sceglie fra pixel interi e schermo pieno, **F11** lo schermo intero, **X** il suono.
 
-I file stanno nella cartella dati dell'utente (`~/.local/share/ecotono`), o in quella indicata con `--cartella`. Medaglie e conti sono in `registro.txt`, un testo leggibile: copialo se vuoi portarli su un altro computer. Se il gioco non riesce a leggerlo, lo mette da parte come `registro.txt.illeggibile` e ne comincia uno nuovo.
+I file stanno nella cartella dati dell'utente (`~/.local/share/ecotono` su Linux, `%APPDATA%\ecotono` su Windows), o in quella indicata con `--cartella`. Medaglie e conti sono in `registro.txt`, un testo leggibile: copialo se vuoi portarli su un altro computer. Anche le partite si possono copiare, pure da Linux a Windows e viceversa. Se il gioco non riesce a leggerlo, lo mette da parte come `registro.txt.illeggibile` e ne comincia uno nuovo.

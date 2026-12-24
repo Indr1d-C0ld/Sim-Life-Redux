@@ -1,6 +1,7 @@
 // Il mondo di Ecotono: tutto lo stato della simulazione, copiabile con un'assegnazione.
 // Una copia più lo stesso «sale» produce lo stesso futuro, bit per bit: è la base del laboratorio.
 #pragma once
+#include "eco/matematica.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -27,7 +28,7 @@ struct Griglia {
   int x(int i) const { return i - y(i) * L; }
   bool dentro(int u, int v) const { return u >= 0 && v >= 0 && u < L && v < A; }
   int scacchi(int i, int j) const { return std::max(std::abs(x(i) - x(j)), std::abs(y(i) - y(j))); }
-  float distanza(int i, int j) const { return std::hypot(float(x(i) - x(j)), float(y(i) - y(j))); }
+  float distanza(int i, int j) const { return mat::hypot(float(x(i) - x(j)), float(y(i) - y(j))); }
   int settore(int i) const { return x(i) / LATO + y(i) / LATO * SL; }
   int centro_settore(int s) const { return std::min(L - 1, (s % SL) * LATO + 5) + std::min(A - 1, (s / SL) * LATO + 5) * L; }
   float quota_area() const { return float(N) / 14400.f; }            // 1 per il mondo di misura media: popolazioni e nidi crescono con lo spazio

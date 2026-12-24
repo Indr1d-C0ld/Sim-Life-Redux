@@ -1,0 +1,43 @@
+.TH ECOTONO 6 "@DATA@" "Ecotono @VERSIONE@" "Giochi"
+.SH NOME
+ecotono \- sandbox di vita artificiale in pixel art
+.SH SINTASSI
+.B ecotono
+[\fB\-\-scenario\fR \fInome\fR] [\fB\-\-seme\fR \fIn\fR] [\fB\-\-mappa\fR \fImisura\fR] [\fB\-\-cartella\fR \fIdir\fR]
+[\fB\-\-velocita\fR \fI1-5\fR] [\fB\-\-intero\fR] [\fB\-\-senza\-suono\fR] [\fB\-\-aiuto\fR]
+.SH DESCRIZIONE
+Un mondo di ecosistemi, genetica e villaggi da osservare, regolare e mettere alla prova. Senza argomenti riprende dalla pagina dei mondi.
+Nel gioco F1 apre l'aiuto e F2 l'agenda degli interventi.
+.SH OPZIONI
+.TP
+.BI \-\-scenario " nome"
+Parte da uno scenario; \fB\-\-aiuto\fR li elenca.
+.TP
+.BI \-\-seme " n"
+Lo stesso seme dà sempre lo stesso mondo.
+.TP
+.BI \-\-mappa " misura"
+\fIpiccola\fR, \fImedia\fR, \fIgrande\fR o \fIvasta\fR.
+.TP
+.BI \-\-cartella " dir"
+Dove tenere partite, foto e verbali.
+.TP
+.BI \-\-velocita " 1-5"
+Velocità iniziale.
+.TP
+.B \-\-intero
+Schermo intero (anche F11).
+.TP
+.B \-\-senza\-suono
+Silenzio.
+.SH FILE
+.TP
+.I ~/.local/share/ecotono/
+Partite, registro, foto, protocolli. Disinstallare il pacchetto non li tocca.
+.TP
+.I /usr/share/doc/ecotono/docs/MANUALE.md
+Il manuale.
+.SH VEDERE ANCHE
+.BR ecotono\-banco (6)
+.br
+https://github.com/Indr1d-C0ld/Sim-Life-Redux

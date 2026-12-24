@@ -1,0 +1,24 @@
+ECOTONO @VERSIONE@ per Windows
+
+Come si avvia
+  Estrai tutta la cartella dallo zip, poi apri ecotono.exe. SDL3.dll deve restare accanto.
+  Il programma non ha una firma digitale: la prima volta Windows può mostrare un avviso
+  di SmartScreen. Prima di proseguire si può controllare l'impronta del file scaricato con
+  SHA256SUMS.txt, che sta nella stessa pagina della release.
+
+Che cosa serve
+  Windows 10 (versione 1903 o successiva) o Windows 11, a 64 bit. Non si installa niente.
+
+Dove stanno le partite
+  %APPDATA%\ecotono   (partite, registro, foto, protocolli)
+
+Tasti principali
+  F1 aiuto   F2 agenda   F11 schermo intero   F12 foto
+
+Da riga di comando
+  ecotono.exe --aiuto                          tutte le opzioni
+  ecotono.exe --scenario comuni --mappa grande
+  banco.exe corri riserva 1 360                il laboratorio senza grafica
+
+Il manuale è in docs\MANUALE.md. Le licenze sono in LICENSE.txt e nella cartella licenze.
+Il codice sorgente di questa versione: https://github.com/Indr1d-C0ld/Sim-Life-Redux/tree/v@VERSIONE@

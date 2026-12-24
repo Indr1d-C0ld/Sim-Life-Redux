@@ -11,7 +11,7 @@ void giorno_clima(Mondo& m) {
   Caso c = caso(m, Uso::Clima);
   Clima& k = m.clima;
   const float anno = float(m.giorno % GIORNI_ANNO);
-  const float base = 11.5f + 11.5f * std::cos(6.2831853f * (anno - 44) / GIORNI_ANNO) + m.regole.calore + m.geo.calore + k.anomalia;
+  const float base = 11.5f + 11.5f * mat::cos(6.2831853f * (anno - 44) / GIORNI_ANNO) + m.regole.calore + m.geo.calore + k.anomalia;
   k.anomalia *= .955f;
   k.temperatura += .35f * (base + 3.2f * c.normale() - k.temperatura);
   k.direzione += .5f * c.normale() * .6f;
@@ -39,7 +39,7 @@ void giorno_suolo(Mondo& m) {
     if (t > 1 && m.neve[i] > 0) { const float s = std::min(m.neve[i], .035f * (t - 1) + .02f * pioggia); m.neve[i] -= s; acqua += s * 3.2f; }
     float u = m.umido[i];
     const float riva = m.dacqua[i] < 5 ? .011f * float(5 - m.dacqua[i]) : 0;
-    u += acqua * .066f * (1 + .5f * m.quota[i]) + riva * (1 - u) * 2.f + .004f * std::min(6.f, std::log2(m.flusso[i])) * (1 - u);
+    u += acqua * .066f * (1 + .5f * m.quota[i]) + riva * (1 - u) * 2.f + .004f * std::min(6.f, mat::log2(m.flusso[i])) * (1 - u);
     u -= u * (.030f + .040f * caldo) + (m.albero[i] ? .0025f * float(m.vigore[i]) / 255 : 0);
     m.umido[i] = limita(u); m.fresco[i] += (m.umido[i] - m.fresco[i]) * .03f;
     if (m.diga[i]) --m.diga[i];
@@ -117,7 +117,7 @@ void giorno_alberi(Mondo& m) {
       if (m.albero[i] == Quercia && c.prova(.05f) && m.frutti[i] < 4 && m.minerale[i] > N_FRUTTO) { m.minerale[i] -= N_FRUTTO; ++m.frutti[i]; }
       if (c.prova(.020f * float(k.seme))) {
         const float raggio = k.lontano * (.25f + 1.4f * c.uno() * c.uno()), a = c.uno() * 6.2831853f + (m.albero[i] != Quercia ? m.clima.direzione * .2f : 0);
-        const int x = m.x(i) + int(std::lround(raggio * std::cos(a))), y = m.y(i) + int(std::lround(raggio * std::sin(a)));
+        const int x = m.x(i) + int(std::lround(raggio * mat::cos(a))), y = m.y(i) + int(std::lround(raggio * mat::sin(a)));
         if (!m.dentro(x, y)) continue;
         const int j = x + y * m.L;
         if (m.albero[j] || m.opera[j] >= 0 || m.muro[j] || !terra(m, j) || m.usura[j] > 60) continue;

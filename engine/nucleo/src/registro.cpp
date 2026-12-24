@@ -70,7 +70,13 @@ std::string testo_medaglia(int id) {
   if (id >= NSERIE * 4) return IMPRESE[id - NSERIE * 4].testo;
   const Serie& s = SERIE[id / 4]; const double v = s.soglia[id % 4]; if (v == 1 && *s.una) return s.una; std::string t = s.molte; t.replace(t.find('#'), 1, migliaia(v)); return t;
 }
-std::string oggi_() { const std::time_t t = std::time(nullptr); std::tm x{}; localtime_r(&t, &x); char b[16]; std::strftime(b, sizeof b, "%d/%m/%Y", &x); return b; }
+std::string oggi_() { const std::time_t t = std::time(nullptr); std::tm x{};
+#ifdef _WIN32
+  localtime_s(&x, &t);
+#else
+  localtime_r(&t, &x);
+#endif
+  char b[16]; std::strftime(b, sizeof b, "%d/%m/%Y", &x); return b; }
 
 void Registro::primato(Primato p, double v, const Mondo& m) { Record& r = primati[size_t(p)]; if (v > r.v) { r.v = v; r.dove = {m.titolo, m.seme, m.giorno}; mutato = true; } }
 double Registro::valore(int k) const { const Serie& s = SERIE[k]; return s.fonte == Fonte::Conto ? conti[size_t(s.quale)] : s.fonte == Fonte::Primato ? primati[size_t(s.quale)].v : quanti(Insieme(s.quale)); }

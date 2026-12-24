@@ -74,42 +74,42 @@ float altezza(const Griglia& m, const std::string& sc, std::uint32_t s, int x, i
     Caso c{mescola(s * 977ull + 5)};
     for (int k = 0; k < 8; ++k) {
       const float a = (float(k % 4) + .5f + (c.uno() - .5f) * .28f) / 4, b = (float(k / 4) + .5f + (c.uno() - .5f) * .24f) / 2, raggio = .066f + .026f * c.uno();
-      const float d = std::hypot(u - a, (v - b) / r) / raggio;
+      const float d = mat::hypot(u - a, (v - b) / r) / raggio;
       isola = std::max(isola, 1.25f - d);
     }
     return .30f + .40f * limita(isola, -.5f, 1) + .28f * (n - .5f) + .22f * limita(isola) * cresta * g;
   }
   float h = .30f + .34f * (g - .25f) + .26f * (n - .5f);
   if (sc == "valli") {
-    const float dorso = std::exp(-std::pow((u - .5f - .05f * std::sin(v * 7 + float(s % 7))) * 15, 2.f));
-    return .36f + .22f * (n - .5f) + .75f * dorso * (.92f + .3f * n) + .1f * (g - .5f) + .5f * limita(.06f - bordo, 0, .06f) * 6 - .12f * std::exp(-std::pow((v - .5f) * 5, 2.f)) * (1 - dorso);
+    const float dorso = mat::exp(-mat::quadrato((u - .5f - .05f * mat::sin(v * 7 + float(s % 7))) * 15));
+    return .36f + .22f * (n - .5f) + .75f * dorso * (.92f + .3f * n) + .1f * (g - .5f) + .5f * limita(.06f - bordo, 0, .06f) * 6 - .12f * mat::exp(-mat::quadrato((v - .5f) * 5)) * (1 - dorso);
   }
   if (sc == "babele") {
-    const float a = std::abs(u - .335f - .03f * std::sin(v * 9)), b = std::abs(u - .665f - .03f * std::sin(v * 8 + 2));
-    return .38f + .24f * (n - .5f) + .1f * (g - .5f) + .5f * std::exp(-std::pow(std::min(a, b) * 32, 2.f)) + 1.6f * limita(.05f - bordo, 0, .05f);
+    const float a = std::abs(u - .335f - .03f * mat::sin(v * 9)), b = std::abs(u - .665f - .03f * mat::sin(v * 8 + 2));
+    return .38f + .24f * (n - .5f) + .1f * (g - .5f) + .5f * mat::exp(-mat::quadrato(std::min(a, b) * 32)) + 1.6f * limita(.05f - bordo, 0, .05f);
   }
   if (sc == "comuni") {
-    const float d = std::hypot((u - .5f) * 1.35f, (v - .5f) * 1.02f);
+    const float d = mat::hypot((u - .5f) * 1.35f, (v - .5f) * 1.02f);
     return .36f + .16f * (n - .5f) + .75f * limita(d - .33f, 0, 1) * 1.7f * (.7f + .6f * cresta);
   }
   if (sc == "cenere") {
-    const float d = std::hypot((u - .5f) * r, v - .5f);
-    return .34f + .24f * (n - .5f) + .58f * std::exp(-d * d * 26) - .22f * std::exp(-d * d * 420) - .5f * limita(.05f - bordo, 0, .05f) * 5;
+    const float d = mat::hypot((u - .5f) * r, v - .5f);
+    return .34f + .24f * (n - .5f) + .58f * mat::exp(-d * d * 26) - .22f * mat::exp(-d * d * 420) - .5f * limita(.05f - bordo, 0, .05f) * 5;
   }
-  if (sc == "deriva") return .37f + .20f * (n - .5f) + .16f * (g - .5f) + .16f * std::exp(-std::pow((u - .5f) * 9, 2.f)) * (.5f + n) - 4.f * limita(.055f - bordo, 0, .055f);
+  if (sc == "deriva") return .37f + .20f * (n - .5f) + .16f * (g - .5f) + .16f * mat::exp(-mat::quadrato((u - .5f) * 9)) * (.5f + n) - 4.f * limita(.055f - bordo, 0, .055f);
   if (sc == "ponte") {                          // due terre e uno stretto profondo una cinquantina di metri
-    const float s_ = std::abs(u - .5f - .05f * std::sin(v * 6 + float(s % 9))), stretto = std::exp(-std::pow(s_ * 13, 2.f)), largo_ = .040f * (n - .5f);
-    const float t = .40f + .26f * (n - .5f) + .18f * (g - .4f) + .22f * std::exp(-std::pow((std::abs(u - .5f) - .3f) * 9, 2.f)) * cresta;
+    const float s_ = std::abs(u - .5f - .05f * mat::sin(v * 6 + float(s % 9))), stretto = mat::exp(-mat::quadrato(s_ * 13)), largo_ = .040f * (n - .5f);
+    const float t = .40f + .26f * (n - .5f) + .18f * (g - .4f) + .22f * mat::exp(-mat::quadrato((std::abs(u - .5f) - .3f) * 9)) * cresta;
     return t * (1 - stretto) + (.205f + largo_) * stretto - 4.f * limita(.05f - bordo, 0, .05f);
   }
   if (sc == "climi") {                          // una pianura larga e bassa davanti al mare
-    const float monte = std::exp(-std::pow((v - .16f - .05f * std::sin(u * 9)) * 6.5f, 2.f)), costa = limita((v - .42f) / .58f);
+    const float monte = mat::exp(-mat::quadrato((v - .16f - .05f * mat::sin(u * 9)) * 6.5f)), costa = limita((v - .42f) / .58f);
     return .44f + .20f * (n - .5f) + .14f * (g - .5f) + .42f * monte * (.35f + .9f * cresta) - .30f * costa - .10f * costa * costa;
   }
   if (sc == "giardino") return .38f + .14f * (n - .5f) + .10f * (g - .5f) - 6.f * limita(.035f - bordo, 0, .035f);
   // riserva e derivate: catena a nord-ovest, mare a sud-est, colline nel mezzo
-  const float asse = (u * .8f + (1 - v) * .1f), monte = std::exp(-std::pow((asse - .26f - .07f * std::sin(v * 6 + float(s % 11))) * 6.5f, 2.f));
-  h += .52f * monte * (.35f + .9f * cresta) + .10f * std::exp(-std::pow((u - .74f) * 6, 2.f) - std::pow((v - .26f) * 5, 2.f)) * (1 + cresta);
+  const float asse = (u * .8f + (1 - v) * .1f), monte = mat::exp(-mat::quadrato((asse - .26f - .07f * mat::sin(v * 6 + float(s % 11))) * 6.5f));
+  h += .52f * monte * (.35f + .9f * cresta) + .10f * mat::exp(-mat::quadrato((u - .74f) * 6) - mat::quadrato((v - .26f) * 5)) * (1 + cresta);
   h -= .75f * limita((u * .75f + v * .62f) - 1.02f, 0, 1);
   h -= .55f * limita(.035f - (1 - u) * .8f, 0, .035f) * 10;
   return h;
@@ -263,7 +263,7 @@ Mondo crea(const Avvio& av) {
     m.fresco[i] = m.umido[i];
     if (!terra(m, i)) continue;
     const float f = limita(1.25f - std::max(0.f, m.quota[i] - .45f) * 2.2f, .15f, 1);
-    const float cr = sc == "cenere" ? limita((std::hypot(float(m.x(i) - m.L / 2), float(m.y(i) - m.A / 2)) - 24 * k0) / (10 * k0)) : 1;
+    const float cr = sc == "cenere" ? limita((mat::hypot(float(m.x(i) - m.L / 2), float(m.y(i) - m.A / 2)) - 24 * k0) / (10 * k0)) : 1;
     m.minerale[i] = (nuda ? .55f : .34f) * f + (1 - cr) * .5f;
     m.humus[i] = (nuda ? .25f : .62f) * f * cr;
     m.lettiera[i] = nuda ? .05f : .2f * cr;
@@ -273,11 +273,11 @@ Mondo crea(const Avvio& av) {
     const float macchia = strati(s + 21, float(m.x(i)) * .075f, float(m.y(i)) * .075f, 4);
     float densita = limita((macchia - .47f) * 4.2f) * cr;
     if (sc == "giardino") densita *= .35f;
-    if (sc == "comuni") densita *= limita((std::hypot(float(m.x(i) - m.L / 2) * .66f, float(m.y(i) - m.A / 2)) - 26 * k0) / (8 * k0));
+    if (sc == "comuni") densita *= limita((mat::hypot(float(m.x(i) - m.L / 2) * .66f, float(m.y(i) - m.A / 2)) - 26 * k0) / (8 * k0));
     if (nuda) densita = macchia > .72f ? .05f : 0;
     if (c.prova(densita * .72f)) {
       float tot = 0, id[NALBERI] = {};
-      for (int q = 1; q < NALBERI; ++q) { id[q] = std::pow(idoneita(m, q, i), 3.f); tot += id[q]; }
+      for (int q = 1; q < NALBERI; ++q) { id[q] = mat::pow(idoneita(m, q, i), 3.f); tot += id[q]; }
       float t = c.uno() * (tot + .02f);
       for (int q = 1; q < NALBERI; ++q) if ((t -= id[q]) < 0) {
         m.albero[i] = std::uint8_t(q);
@@ -299,7 +299,7 @@ Mondo crea(const Avvio& av) {
 
   if (sc == "babele") for (int i = 0; i < m.N; ++i) {     // muri lungo i crinali
     const float v = (float(m.y(i)) + .5f) / m.A;
-    const int a = int((.335f + .03f * std::sin(v * 9)) * m.L), b = int((.665f + .03f * std::sin(v * 8 + 2)) * m.L);
+    const int a = int((.335f + .03f * mat::sin(v * 9)) * m.L), b = int((.665f + .03f * mat::sin(v * 8 + 2)) * m.L);
     if ((m.x(i) == a || m.x(i) == b || m.x(i) == a + 1 || m.x(i) == b + 1) && terra(m, i)) { m.muro[i] = 1; m.lettiera[i] += m.erba[i]; m.erba[i] = 0; ripulisci_flora(m, i); }
   }
 

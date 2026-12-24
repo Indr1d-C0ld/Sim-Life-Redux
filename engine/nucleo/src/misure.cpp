@@ -99,8 +99,8 @@ void misura(Mondo& m) {
   }
   c.civili = int(civili.size());
   double h = 0;
-  for (const auto& s : m.specie) if (s.viva > 0 && c.animali) { ++c.specie_vive; const double p = double(s.viva) / c.animali; h -= p * std::log(p); }
-  c.diversita = c.animali ? float(std::exp(h)) : 0;
+  for (const auto& s : m.specie) if (s.viva > 0 && c.animali) { ++c.specie_vive; const double p = double(s.viva) / c.animali; h -= p * mat::log(p); }
+  c.diversita = c.animali ? float(mat::exp(h)) : 0;
   c.cooperazione = c.specializzazione > 0 ? c.cooperazione / c.specializzazione : 0;
   c.specializzazione = adulti ? float(esperti) / float(adulti) : 0;
   std::uint32_t tec = 0; float gg = 0, gp = 0;

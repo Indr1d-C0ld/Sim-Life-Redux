@@ -59,8 +59,8 @@ namespace {
 void assegna_placche(Mondo& m) {
   for (int i = 0; i < m.N; ++i) {
     // il confine ondeggia: due seni lunghi bastano a togliere le rette
-    const float x = float(m.x(i)) + 5 * std::sin(float(m.y(i)) * .17f + float(m.seme % 13)) + 2.5f * std::sin(float(m.y(i)) * .41f), y = float(m.y(i)) + 4 * std::sin(float(m.x(i)) * .13f + float(m.seme % 7)) + 2 * std::sin(float(m.x(i)) * .37f);
-    float meglio = 1e9f; int k = 0; for (size_t q = 0; q < m.placche.size(); ++q) { const float d = std::hypot(x - m.placche[q].x, y - m.placche[q].y); if (d < meglio) { meglio = d; k = int(q); } }
+    const float x = float(m.x(i)) + 5 * mat::sin(float(m.y(i)) * .17f + float(m.seme % 13)) + 2.5f * mat::sin(float(m.y(i)) * .41f), y = float(m.y(i)) + 4 * mat::sin(float(m.x(i)) * .13f + float(m.seme % 7)) + 2 * mat::sin(float(m.x(i)) * .37f);
+    float meglio = 1e9f; int k = 0; for (size_t q = 0; q < m.placche.size(); ++q) { const float d = mat::hypot(x - m.placche[q].x, y - m.placche[q].y); if (d < meglio) { meglio = d; k = int(q); } }
     m.placca[i] = std::uint8_t(k);
   }
 }
@@ -95,7 +95,7 @@ void posa(Colonna& c, int giorno, Roccia tipo, int umido, int spesso) {
   Strato* s = c.n ? &c.s[c.n - 1] : nullptr;
   if (s && s->tipo == tipo && giorno - s->dal < GIORNI_ANNO / 2 && tipo != Roccia::Cenere) { s->al = giorno; s->spesso = std::uint16_t(std::min(65000, s->spesso + spesso)); s->umido = std::uint8_t((s->umido * 3 + umido) / 4); return; }
   if (c.n == NSTRATI) {                          // colonna piena: i due strati vicini più sottili diventano uno, mai le ceneri
-    int k = 0; long meno = 1L << 40; for (int q = 0; q + 6 < c.n; ++q) { const long t = long(c.s[q].spesso) + c.s[q + 1].spesso + (c.s[q].tipo == Roccia::Cenere || c.s[q + 1].tipo == Roccia::Cenere ? 1L << 30 : 0) + q * 4; if (t < meno) { meno = t; k = q; } }
+    int k = 0; std::int64_t meno = std::int64_t(1) << 40; for (int q = 0; q + 6 < c.n; ++q) { const std::int64_t t = std::int64_t(c.s[q].spesso) + c.s[q + 1].spesso + (c.s[q].tipo == Roccia::Cenere || c.s[q + 1].tipo == Roccia::Cenere ? std::int64_t(1) << 30 : 0) + q * 4; if (t < meno) { meno = t; k = q; } }
     Strato &a = c.s[k], &b = c.s[k + 1]; if (b.spesso > a.spesso) a.tipo = b.tipo; a.al = b.al; a.spesso = std::uint16_t(std::min(65000, a.spesso + b.spesso)); a.umido = std::uint8_t((a.umido + b.umido) / 2);
     for (int q = k + 1; q + 1 < c.n; ++q) c.s[q] = c.s[q + 1];
     --c.n;
@@ -111,7 +111,7 @@ void prepara_terra(Mondo& m) {
   for (int k = 0; k < quante; ++k) {
     const float a = c.uno() * 6.2831853f, v = .5f + 1.1f * c.uno();
     const float x = k < gx ? (float(k) + .5f) / gx * m.L : (float(k - gx) + .5f) / float(quante - gx) * m.L, y = k < gx ? m.A * .24f : m.A * .76f;
-    m.placche.push_back({x + (c.uno() - .5f) * 26 * k0, y + (c.uno() - .5f) * 18 * k0, v * std::cos(a), v * std::sin(a)});
+    m.placche.push_back({x + (c.uno() - .5f) * 26 * k0, y + (c.uno() - .5f) * 18 * k0, v * mat::cos(a), v * mat::sin(a)});
   }
   if (m.scenario == "deriva") m.placche = {{45 * k0, 45 * k0, 1.5f, .15f}, {115 * k0, 45 * k0, -1.5f, -.15f}, {80 * k0, 2 * k0, 0, -.6f}, {80 * k0, 88 * k0, 0, .6f}};
   assegna_placche(m);
@@ -125,7 +125,7 @@ void bocca(Mondo& m, int cella, float forza) {
   const float R = 6 + 12 * forza;
   for (int i = 0; i < m.N; ++i) {
     const float d = m.distanza(i, cella); if (d > R) continue;
-    m.quota[i] = limita(m.quota[i] + .20f * forza * std::exp(-d * d / (6 + 16 * forza)) - (d < 1.2f ? .05f : 0), 0, .97f);
+    m.quota[i] = limita(m.quota[i] + .20f * forza * mat::exp(-d * d / (6 + 16 * forza)) - (d < 1.2f ? .05f : 0), 0, .97f);
     if (!terra(m, i)) continue;
     if (d < 1.5f + 3 * forza * c.uno()) m.fuoco[i] = 3;
     const float q = limita(1 - d / R); m.cenere[i] = std::uint8_t(std::max<int>(m.cenere[i], int(q * 46 * (.6f + .6f * c.uno())))); m.minerale[i] += .22f * q; m.aggiunti += double(.22f * q);
@@ -165,7 +165,7 @@ void giorno_terra(Mondo& m) {
     for (int i = 0; i < m.N; ++i) {
       float d; const float s = stretta(m, i, &d);
       if (s != 0) {
-        const float delta = s * (s > 0 ? .0052f : .0034f) * deriva * std::exp(-d * d / 9);
+        const float delta = s * (s > 0 ? .0052f : .0034f) * deriva * mat::exp(-d * d / 9);
         m.quota[i] = limita(m.quota[i] + delta, .02f, .965f);
         if (d < 1.6f && std::fabs(s) > .5f) { margine.push_back(i); forte = std::max(forte, std::fabs(s)); }
       }
@@ -227,7 +227,7 @@ void giorno_strati(Mondo& m) {
     const size_t s = size_t(m.settore(r.cella)); Caso k = caso(m, Uso::Fossili, 1000000ull + r.id); const Colonna& c = m.colonne[s]; const Strato& t = c.s[c.n - 1];
     if (r.stato == 0) {
       const int e = m.giorno - r.morto; const bool cenere = t.tipo == Roccia::Cenere && t.dal >= r.morto;
-      float p = (cenere ? .9f : posato[s] ? .30f + (t.tipo == Roccia::Torba || t.tipo == Roccia::Argilla ? .16f : 0) : .03f) * std::exp(-float(e) / 34) * (r.causa == 2 ? .5f : 1) * (r.civile ? 1.6f : 1);     // i villaggi seppelliscono
+      float p = (cenere ? .9f : posato[s] ? .30f + (t.tipo == Roccia::Torba || t.tipo == Roccia::Argilla ? .16f : 0) : .03f) * mat::exp(-float(e) / 34) * (r.causa == 2 ? .5f : 1) * (r.civile ? 1.6f : 1);     // i villaggi seppelliscono
       if (k.prova(limita(p))) { r.stato = 1; r.sepolto = cenere ? t.dal : m.giorno; r.qualita = std::uint8_t(limita(float(r.qualita) / 255 - (cenere ? 0 : float(e) * .006f), .08f, 1) * 255); }
       else if (e > 70) r.stato = 9;
     } else {

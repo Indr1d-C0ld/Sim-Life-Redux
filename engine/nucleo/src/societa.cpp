@@ -666,7 +666,7 @@ void sera_societa(Mondo& m) {
         int meta = -1; float meglio = .9f;
         for (int k = 0; k < 60; ++k) {
           const float r = 9 + 15 * q.uno(), ang = q.uno() * 6.2831853f;
-          const int x = m.x(v.cella) + int(r * std::cos(ang)), y = m.y(v.cella) + int(r * std::sin(ang));
+          const int x = m.x(v.cella) + int(r * mat::cos(ang)), y = m.y(v.cella) + int(r * mat::sin(ang));
           if (!m.dentro(x, y)) continue;
           const int j = x + y * m.L;
           if (!terra(m, j) || !percorribile(m, j) || m.quota[j] > .66f || m.opera[j] >= 0 || m.terra_di[j] >= 0) continue;

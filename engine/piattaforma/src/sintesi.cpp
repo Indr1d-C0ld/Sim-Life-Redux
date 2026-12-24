@@ -54,7 +54,7 @@ void Sintesi::musica(const Voci& v) {
     suona(nota(n), (.050f + .035f * caso()) * v.musica, 2.4f, .25f + .5f * caso(), .7f, 3, .006f);
     if (caso() < .14f) suona(nota(n + 12), .022f * v.musica, 2.0f, .7f, .4f, 2, .02f);
   }
-  ++frase_; prossima_nota_ = passo_ + long(battito * float(FREQ) * (frase_ % 2 ? 1.04f : .96f)); if (frase_ % 64 == 0) prossima_nota_ += long(6 * FREQ + caso() * 9 * FREQ);      // silenzio: si sente il luogo
+  ++frase_; prossima_nota_ = passo_ + std::int64_t(battito * float(FREQ) * (frase_ % 2 ? 1.04f : .96f)); if (frase_ % 64 == 0) prossima_nota_ += std::int64_t(6 * FREQ + caso() * 9 * FREQ);      // silenzio: si sente il luogo
 }
 
 void Sintesi::rendi(float* lr, int campioni, const Voci& v) {
@@ -69,11 +69,11 @@ void Sintesi::rendi(float* lr, int campioni, const Voci& v) {
     if (passo_ >= prossima_nota_) { if (ora_.musica > .02f) musica(ora_); else prossima_nota_ = passo_ + FREQ / 4; }
     if (passo_ >= prossimo_uccello_) {             // versi diversi: trilli, fischi discendenti, richiami doppi
       if (ora_.uccelli > .03f) { const float f = 1900 + 2600 * caso(), p = .1f + .8f * caso(), a = (.012f + .024f * caso()) * ora_.uccelli; const int tipo = int(caso() * 3); const int n = tipo == 0 ? 3 + int(caso() * 5) : tipo == 1 ? 1 : 2; for (int k = 0; k < n; ++k) suona(f * (tipo == 0 ? 1 + .06f * float(k & 1) : tipo == 1 ? 1.2f : 1 - .16f * float(k)), a, .09f + .05f * caso(), p, .3f, 1, .012f + .075f * float(k), tipo == 1 ? .99996f : tipo == 0 ? 1.00002f : .99999f); }
-      prossimo_uccello_ = passo_ + long(float(FREQ) * (.18f + 2.4f * caso() * (1.4f - std::min(1.f, ora_.uccelli))));
+      prossimo_uccello_ = passo_ + std::int64_t(float(FREQ) * (.18f + 2.4f * caso() * (1.4f - std::min(1.f, ora_.uccelli))));
     }
     if (passo_ >= prossimo_colpo_) {               // legno e pietra, lontani
       if (ora_.gente > .05f) suona(240 + 260 * caso(), .030f * ora_.gente * (.4f + caso()), .09f, .2f + .6f * caso(), 2.4f, 1.73f, .002f);
-      prossimo_colpo_ = passo_ + long(float(FREQ) * (caso() < .6f ? .34f : 1.2f + 3 * caso()));
+      prossimo_colpo_ = passo_ + std::int64_t(float(FREQ) * (caso() < .6f ? .34f : 1.2f + 3 * caso()));
     }
     const float w1 = bianco(), w2 = bianco(); rosa_[0] += (w1 - rosa_[0]) * .035f; rosa_[1] += (w2 - rosa_[1]) * .035f;
     float l = 0, r = 0;

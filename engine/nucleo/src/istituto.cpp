@@ -36,7 +36,7 @@ void archivia(Mondo& m, Scritto s) {
   m.biblioteca.push_back({std::make_shared<const Scritto>(std::move(s)), 0, ""});
 }
 
-static std::string n0(double x) { return std::to_string(long(std::lround(x))); }
+static std::string n0(double x) { return std::to_string(std::llround(x)); }
 static std::string monografia(const Mondo& m, int k, const Rilievo& a, const Rilievo& b, float da, float ad) {
   const Campione &x = a.misure, &y = b.misure; const bool su = ad > da; const int perc = int(std::lround(100 * (ad - da) / da));
   std::string s = "Dal giorno " + std::to_string(x.giorno) + " al giorno " + std::to_string(y.giorno) + " la mia misura, " + ISTITUTO[k].misura + ", passa da " + n0(da) + " a " + n0(ad) + ": " + (perc > 0 ? "+" : "−") + std::to_string(std::abs(perc)) + "%.\n";

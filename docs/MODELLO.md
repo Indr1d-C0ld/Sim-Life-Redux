@@ -21,6 +21,8 @@ Un tick è un giorno, diviso in quattro passi di movimento. L'anno dura 120 gior
 
 Non esiste un generatore globale. Ogni estrazione dipende da seme, giorno, uso e individuo. Due mondi uguali restano uguali bit per bit, e un intervento cambia solo ciò che tocca. È la condizione che rende possibili gli esperimenti a coppie.
 
+Vale anche fra computer diversi. Le funzioni matematiche di sistema non bastano: fra un processore con istruzioni FMA e uno senza, `exp` cambia l'ultima cifra circa una volta ogni 1.500, e in un mondo che si ripete una cifra può cambiare la storia. Il nucleo usa quindi le proprie copie (`eco/matematica.hpp`), le stesse su Linux e su Windows. Due prove controllano le impronte delle funzioni e di cinque mondi.
+
 ## Ambiente (`ambiente.cpp`, `genera.cpp`)
 
 - **Acque.** Le quote decidono dove scorre l'acqua, con un'espansione a priorità dagli sbocchi. Le conche piccole diventano laghi. Una conca chiusa oltre 420 celle evapora e tiene un lago salato nel punto più basso. Alzare o abbassare il terreno ricalcola i fiumi.

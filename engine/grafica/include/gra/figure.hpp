@@ -42,4 +42,5 @@ const Figura& bombo(int k);
 const Figura& arvicola(int k);
 const Figura& nido();
 const Figura& icona(std::string_view nome);      // simboli dell'interfaccia, 13x13
+Tela emblema(int lato);                          // l'icona del programma, da 16 a 256; gli angoli sono VUOTO. Prima serve prepara_colori()
 }  // namespace gra

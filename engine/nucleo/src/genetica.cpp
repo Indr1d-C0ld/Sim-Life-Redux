@@ -62,15 +62,15 @@ int distanza_genetica(const Genoma& a, const Genoma& b) {
 Tratti esprimi(const Genoma& g, int) {
   Tratti t;
   auto v = [&](int l) { return valore(g, l); };
-  t.massa = .25f * std::exp(2.6f * v(TAGLIA));
+  t.massa = .25f * mat::exp(2.6f * v(TAGLIA));
   t.passo = limita(1.3f + 2.9f * v(ZAMPE) - .15f * std::abs(t.massa - 1), 1, 4);
   t.vista = 2.5f + 4 * v(VISTA);
   t.fiuto = v(FIUTO);
   t.dieta = v(ZANNE);
   t.metabolismo = .72f + .56f * v(METABOLISMO);
-  t.vita = (130 + 330 * v(LONGEVITA)) * std::pow(t.massa, .18f) * (1.25f - .5f * v(METABOLISMO));
-  t.maturita = 14 + 11 * std::pow(t.massa, .6f) * (1.3f - .6f * v(FERTILITA));
-  t.prole = std::max(1.f, (.8f + 1.7f * v(FERTILITA)) * std::pow(t.massa, -.25f));
+  t.vita = (130 + 330 * v(LONGEVITA)) * mat::pow(t.massa, .18f) * (1.25f - .5f * v(METABOLISMO));
+  t.maturita = 14 + 11 * mat::pow(t.massa, .6f) * (1.3f - .6f * v(FERTILITA));
+  t.prole = std::max(1.f, (.8f + 1.7f * v(FERTILITA)) * mat::pow(t.massa, -.25f));
   t.pelo = v(PELO); t.gregario = v(GREGARIO); t.prudente = v(PRUDENTE); t.plastico = v(PLASTICO);
   t.parata = v(PARATA); t.cura = v(CURA); t.fiero = v(FIERO);
   t.arma = limita(.62f * v(ZANNE) + .42f * v(PALCHI) + .12f * v(FIERO));

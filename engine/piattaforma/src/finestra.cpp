@@ -36,6 +36,10 @@ Finestra::~Finestra() {
   if (finestra_) SDL_DestroyWindow(finestra_);
   SDL_Quit();
 }
+void Finestra::insegna(const gra::Tela& t, const gra::Tavolozza& p) {
+  std::vector<std::uint32_t> q; q.reserve(t.dati().size()); for (const auto c : t.dati()) q.push_back(c == gra::VUOTO ? 0 : 0xff000000u | p.rgb[c]);
+  if (SDL_Surface* s = SDL_CreateSurfaceFrom(t.w(), t.h(), SDL_PIXELFORMAT_ARGB8888, q.data(), t.w() * 4)) { SDL_SetWindowIcon(finestra_, s); SDL_DestroySurface(s); }
+}
 void Finestra::scrittura(bool si) { if (si != SDL_TextInputActive(finestra_)) { if (si) SDL_StartTextInput(finestra_); else SDL_StopTextInput(finestra_); } }
 void Finestra::schermo_intero(bool si) { if (SDL_SetWindowFullscreen(finestra_, si)) intero_ = si; }
 

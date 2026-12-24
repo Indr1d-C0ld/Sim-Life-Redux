@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>it.melchior.ecotono</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>Ecotono</name>
+  <summary>Artificial life sandbox in pixel art</summary>
+  <summary xml:lang="it">Sandbox di vita artificiale in pixel art</summary>
+  <description>
+    <p>Ecosystems, genetics, evolution and hare villages with their own languages and customs, plus a laboratory with paired experiments. Offline. The interface is in Italian.</p>
+    <p xml:lang="it">Ecosistemi, genetica, evoluzione e villaggi di lepri con lingue e costumi propri, più un laboratorio con esperimenti a coppie. Senza rete.</p>
+  </description>
+  <launchable type="desktop-id">it.melchior.ecotono.desktop</launchable>
+  <url type="homepage">https://github.com/Indr1d-C0ld/Sim-Life-Redux</url>
+  <url type="bugtracker">https://github.com/Indr1d-C0ld/Sim-Life-Redux/issues</url>
+  <developer id="io.github.indr1d_c0ld"><name>Indr1d-C0ld</name></developer>
+  <content_rating type="oars-1.1"><content_attribute id="violence-cartoon">mild</content_attribute></content_rating>
+  <screenshots><screenshot type="default"><image>https://raw.githubusercontent.com/Indr1d-C0ld/Sim-Life-Redux/v@VERSIONE@/docs/immagini/campo-primavera.png</image></screenshot></screenshots>
+  <releases><release version="@VERSIONE@" date="@DATA@"/></releases>
+</component>

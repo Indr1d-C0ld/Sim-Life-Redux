@@ -25,6 +25,6 @@ class Sintesi {
   Voci ora_;
   std::array<Filtro, 10> fi_{};
   float rosa_[2] = {}, lento_ = 0, onda_ = 0, grillo_ = 0, goccia_ = 0, gocciaf_ = 0, crepita_ = 0;
-  long passo_ = 0, prossima_nota_ = 0, prossimo_uccello_ = 0, prossimo_colpo_ = 0; int accordo_ = 0, grado_ = 4, frase_ = 0;
+  std::int64_t passo_ = 0, prossima_nota_ = 0, prossimo_uccello_ = 0, prossimo_colpo_ = 0; int accordo_ = 0, grado_ = 4, frase_ = 0;
   std::vector<float> eco_[6]; int punta_[6] = {}; float smorza_[6] = {};
 };

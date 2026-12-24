@@ -8,7 +8,7 @@ constexpr float N_ALBERO = 1.2f, N_FIORE = .04f, N_FRUTTO = .25f, N_LEGNA = .2f,
 constexpr float ENERGIA = 2.6f;                    // energia ricavata da un'unità di nutrienti vegetali
 constexpr float TRATTIENE = .12f;                  // quota di ciò che si mangia che resta nel corpo
 
-inline float maschera(float x, float ottimo, float largo) { const float d = (x - ottimo) / largo; return std::exp(-d * d); }
+inline float maschera(float x, float ottimo, float largo) { const float d = (x - ottimo) / largo; return mat::exp(-d * d); }
 inline void al_suolo(Mondo& m, int i, float n) { m.lettiera[i] += n; }
 // preleva nutrienti minerali dalla cella, al massimo quanti ce ne sono
 inline float preleva(Mondo& m, int i, float n) { const float q = std::min(n, m.minerale[i]); m.minerale[i] -= q; return q; }

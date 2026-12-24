@@ -1,7 +1,9 @@
 // Schermate senza finestra: foto <file.png> [comandi...]
 //   cartella=dir (salvataggi)  nuovo=scenario:seme[:misura]  giorni=n  tasto=x  digita=testo  premi=nome  muovi=x,y  clic=x,y  carta=0|1  velo=n[:par]  passi=n  velocita=n  medaglie=0|1 (gli avvisi)  registro=file  villaggio  animale=piano  attendi (fine dell'esperimento)  scrivi=file
+//   foto <file.png> emblema <lato>         l'icona del programma, con gli angoli vuoti (indice 0): la usa tools/emblema.py
 //   foto <file.png> misure <scenario:seme> <scenario:seme>      due mondi nelle quattro misure della mappa, un pixel per cella
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <thread>
 
@@ -22,6 +24,7 @@ static int tavola_misure(const char* file, int n, char** a) {
   return salva_png(file, t, tavolozza_base()) ? 0 : 1;
 }
 int main(int n, char** a) {
+  if (n == 4 && !std::strcmp(a[2], "emblema")) { gra::prepara_colori(); return gra::salva_png(a[1], gra::emblema(std::atoi(a[3])), gra::tavolozza_base()) ? 0 : 1; }
   if (n > 3 && !std::strcmp(a[2], "misure")) return tavola_misure(a[1], n - 3, a + 3);
   if (n < 2) { std::puts("foto <file.png> [comandi]"); return 2; }
   std::string cartella; for (int k = 2; k < n; ++k) if (std::strncmp(a[k], "cartella=", 9) == 0) cartella = a[k] + 9;

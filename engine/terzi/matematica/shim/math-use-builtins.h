@@ -1,0 +1,1 @@
+/* le definizioni stanno in matematica.h */

@@ -127,7 +127,7 @@ void calamita(Mondo& m, Calamita q, int cella) {
       for (int i = 0; i < m.N; ++i) {
         const float d = m.distanza(i, cella);
         if (d > 22) continue;
-        m.quota[i] = limita(m.quota[i] + .30f * std::exp(-d * d / 26) - (d < 1.6f ? .16f : 0), 0, .97f);
+        m.quota[i] = limita(m.quota[i] + .30f * mat::exp(-d * d / 26) - (d < 1.6f ? .16f : 0), 0, .97f);
         if (!terra(m, i)) continue;
         if (d < 7 + 2 * c.uno()) { m.fuoco[i] = 3; }
         const int cen = int(limita(1 - d / 22) * 70 * (.6f + .6f * c.uno()));

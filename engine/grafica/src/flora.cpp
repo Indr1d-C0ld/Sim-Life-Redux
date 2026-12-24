@@ -19,7 +19,10 @@ void ramo(Figura& f, float x, float y, float a, float l, float g, int liv, Dado&
   if (punte && liv <= 1) punte->push_back({px, py, d() * 4 - 2, 0, 1});
   if (liv <= 0) return;
   const int figli = 2 + (d() > .55f);
-  for (int k = 0; k < figli; ++k) ramo(f, px, py, a + stretto * (float(k) - float(figli - 1) / 2) * (.75f + .35f * d()) + (d() - .5f) * .3f, l * (.62f + .2f * d()), g * .62f, liv - 1, d, r, punte, stretto);
+  for (int k = 0; k < figli; ++k) {
+    const float lungo = l * (.62f + .2f * d());      // i dadi si tirano qui e non fra gli argomenti: lì l'ordine lo sceglie il compilatore
+    const float verso = a + stretto * (float(k) - float(figli - 1) / 2) * (.75f + .35f * d()) + (d() - .5f) * .3f; ramo(f, px, py, verso, lungo, g * .62f, liv - 1, d, r, punte, stretto);
+  }
 }
 
 // Chioma: per ogni pixel il globo più vicino all'occhio dà la normale, quindi la luce; ciuffi di due o tre pixel fanno le foglie.

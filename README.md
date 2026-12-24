@@ -1,24 +1,42 @@
+<img src="docs/immagini/emblema.png" align="right" width="128" alt="L'icona di Ecotono: una lepre dei villaggi contro il sole">
+
 # Ecotono
 
 **Un mondo in pixel art dove le specie cambiano e le società imparano.** Ecotono è insieme un gioco, una simulazione e un piccolo laboratorio: prati, boschi e fiumi seguono un ciclo chiuso dei nutrienti, gli animali ereditano il corpo e il carattere dai genitori, i villaggi si passano costumi, parole e tecniche, il suolo conserva le ossa di chi c'era. Puoi osservare, intervenire, programmare ciò che accadrà, oppure copiare il mondo e misurare che cosa cambia.
 
 ![Un villaggio nella riserva, in primavera](docs/immagini/campo-primavera.png)
 
-*Versione 50, nativa · C++20 e SDL3 · 960 × 540 pixel · 256 colori · interfaccia italiana · funziona senza rete · GPL-3.0*
+*Versione 50, nativa · C++20 e SDL3 · 960 × 540 pixel · 256 colori · Linux e Windows · interfaccia italiana · funziona senza rete · GPL-3.0*
 
 È la continuazione di **[Sim-Life-Redux v47](https://github.com/Indr1d-C0ld/Sim-Life-Redux/tree/v47.0.0)** (HTML e JavaScript), riscritta da zero per girare come programma nativo. La v47 resta completa nel tag `v47.0.0` e si gioca ancora nel browser: basta scaricare `Gallerie.html` dalla [sua release](https://github.com/Indr1d-C0ld/Sim-Life-Redux/releases/tag/v47.0.0). Che cosa è cambiato, e che cosa della versione precedente qui ancora manca, è scritto [più sotto](#rispetto-alla-versione-47).
 
 ## Avvio
 
-### Il pacchetto pronto
+### I pacchetti pronti
 
-Per Linux a 64 bit (x86_64), con glibc 2.38 o successiva e le librerie grafiche e audio di un normale desktop. È stato provato su Debian 13; altrove, se una libreria manca, conviene compilare dai sorgenti. Si scarica dalla [pagina delle release](https://github.com/Indr1d-C0ld/Sim-Life-Redux/releases/latest), si estrae e si avvia:
+Si scaricano dalla [pagina delle release](https://github.com/Indr1d-C0ld/Sim-Life-Redux/releases/latest). Dentro ci sono anche `banco`, il laboratorio a riga di comando, e il manuale. `SHA256SUMS.txt` contiene le impronte.
+
+| Sistema | File | Che cosa serve |
+|---|---|---|
+| **Windows** | `ecotono-50.0.1-windows-x86_64.zip` | Windows 10 (1903 o successivo) o 11, a 64 bit |
+| **Debian** | `ecotono_50.0.1_amd64.deb` | Debian 13 o successiva; sulle derivate serve il pacchetto `libsdl3-0` |
+| **Altri Linux** | `ecotono-50.0.1-linux-x86_64.tar.gz` | x86_64, glibc 2.38 o successiva, le librerie di un normale desktop |
+
+**Windows.** Si estrae tutta la cartella e si apre `ecotono.exe`. Il programma non ha una firma digitale, quindi la prima volta può comparire l'avviso di SmartScreen. Le partite stanno in `%APPDATA%\ecotono`.
+
+**Debian.** Si installa con il comando qui sotto; il gioco compare nel menu, e da terminale si chiama `ecotono`. Il laboratorio si chiama `ecotono-banco`.
 
 ```bash
-tar xf ecotono-50.0.0-linux-x86_64.tar.gz && ./ecotono-50.0.0-linux-x86_64/ecotono
+sudo apt install ./ecotono_50.0.1_amd64.deb
 ```
 
-Dentro ci sono anche `banco`, il laboratorio a riga di comando, il manuale e la libreria SDL3.
+**Altri Linux.** Si estrae e si avvia; SDL3 è già dentro.
+
+```bash
+tar xf ecotono-50.0.1-linux-x86_64.tar.gz && ./ecotono-50.0.1-linux-x86_64/ecotono
+```
+
+Le partite passano da un sistema all'altro senza conversioni: su Linux stanno in `~/.local/share/ecotono`.
 
 ### Dai sorgenti
 
@@ -45,7 +63,7 @@ Lo script compila ciò che serve e avvia il gioco. Si può scegliere subito un m
 | `--cartella dir` | dove tenere partite, foto e verbali |
 | `--intero`, `--senza-suono` | schermo intero, silenzio |
 
-Servono un compilatore C++20, CMake 3.25, Ninja e SDL3 3.2 o successivo. Se esiste `tools/deps/sysroot` viene usata la SDL3 che contiene, altrimenti quella del sistema. Il gioco è sviluppato e provato su Linux; per Windows e macOS non ci sono pacchetti.
+Servono un compilatore C++20, CMake 3.25, Ninja e SDL3 3.2 o successivo. Se esiste `tools/deps/sysroot` viene usata la SDL3 che contiene, altrimenti quella del sistema. Il gioco è sviluppato su Linux e la versione per Windows si compila da lì: come si fa è scritto [più sotto](#i-pacchetti). Per macOS non ci sono pacchetti.
 
 Senza SDL3 si possono comunque compilare il laboratorio a riga di comando, le schermate e le prove:
 
@@ -312,7 +330,7 @@ engine/build/banco lab riserva 1 0 agenda:2 0 1 120 14 nuovi
 - **Voci.** Tre suoni senza significato fissato, un premio a chi si capisce, un conto della fiducia. Il resto viene dall'uso.
 - **Terra.** Placche, vulcani, mare che sale e scende, sedimenti, erosione. Un fossile richiede una morte, una sepoltura in tempo e uno strato più recente.
 - **Agenda.** I programmi del giorno si applicano per primi, prima del clima. Un'agenda vuota non cambia nulla.
-- **Caso.** Ogni evento pesca da un generatore numerato: stesso seme e stesse mosse danno lo stesso mondo, bit per bit.
+- **Caso.** Ogni evento pesca da un generatore numerato: stesso seme e stesse mosse danno lo stesso mondo, bit per bit, su Linux e su Windows, con processori x86-64 di generazioni diverse. Per questo il nucleo porta con sé le proprie funzioni matematiche: quelle di sistema cambiano l'ultima cifra da un computer all'altro.
 
 Il modello completo, con le fonti e i limiti, è in [docs/MODELLO.md](docs/MODELLO.md).
 
@@ -348,17 +366,16 @@ Rispetto alla 48 era cambiata una regola di base: un fiore brucato perde salute 
 | `engine/nucleo` | il mondo e il laboratorio, senza grafica: deterministico |
 | `engine/grafica` | tela indicizzata, terreno, creature, edifici, carattere tipografico |
 | `engine/app` | il gioco, `banco` (simulazioni a riga di comando), `foto` (schermate senza finestra) |
-| `engine/piattaforma` | finestra e suono con SDL3 |
+| `engine/piattaforma` | finestra e suono con SDL3, icona, file per Debian e per Windows |
 | `engine/test` | le prove, con [doctest](https://github.com/doctest/doctest) |
+| `engine/terzi` | `doctest` e le [funzioni matematiche](engine/terzi/matematica/README.md) uguali su ogni sistema |
 | `docs` | [manuale](docs/MANUALE.md), [modello](docs/MODELLO.md), immagini, verbali |
 
 ```bash
 engine/costruisci.sh --prove
 ```
 
-`tools/pacchetto.sh` prepara il pacchetto Linux delle release.
-
-Le 70 prove controllano fra l'altro: stesso seme stesso mondo, bilancio dei nutrienti anche quando la terra si muove, risultati uguali con uno o più fili, salvataggi e registri anche rovinati, leggi di Mendel, strati in ordine, genealogie coerenti, geografia di ogni scenario in ogni misura, programmi che cominciano e finiscono nel giorno giusto, protocolli che vanno e tornano su file, medaglie tutte diverse, interfaccia sotto migliaia di comandi a caso, suono senza saturazione. Il codice è stato provato anche con AddressSanitizer, UndefinedBehaviorSanitizer e ThreadSanitizer.
+Le 74 prove girano su Linux e, con Wine, sulla versione per Windows. Controllano fra l'altro: stesso seme stesso mondo, la stessa impronta su ogni sistema, bilancio dei nutrienti anche quando la terra si muove, risultati uguali con uno o più fili, salvataggi e registri anche rovinati, leggi di Mendel, strati in ordine, genealogie coerenti, geografia di ogni scenario in ogni misura, programmi che cominciano e finiscono nel giorno giusto, protocolli che vanno e tornano su file, medaglie tutte diverse, interfaccia sotto migliaia di comandi a caso, suono senza saturazione. Il codice è stato provato anche con AddressSanitizer, UndefinedBehaviorSanitizer e ThreadSanitizer.
 
 La simulazione, la scultura delle creature e il ridisegno del terreno girano in fili separati da quello che disegna. Le immagini di questa pagina si rifanno tutte con uno script, che per ognuna conserva seme, giorno e comandi:
 
@@ -366,8 +383,24 @@ La simulazione, la scultura delle creature e il ridisegno del terreno girano in 
 tools/immagini.sh
 ```
 
+### I pacchetti
+
+Si preparano tutti da Linux e finiscono in `engine/build`, con le impronte in `SHA256SUMS.txt`:
+
+```bash
+tools/pacchetto.sh
+```
+
+Se ne può chiedere uno solo: `linux`, `debian` o `windows`. Per Windows servono [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) e la [SDL3 per MinGW](https://github.com/libsdl-org/SDL/releases); dove metterli è scritto in [windows.cmake](tools/windows.cmake). Con Wine si lanciano anche le prove della versione per Windows:
+
+```bash
+tools/prove-windows.sh
+```
+
+L'icona è disegnata dal gioco, misura per misura: `tools/emblema.py` ne rifà i file.
+
 ## Origini e licenza
 
 SimLife è un gioco di Maxis del 1992, ideato da Ken Karakotsios. Le regole di specie vengono dallo studio del suo codice DOS. I file originali e i disassemblati **non sono in questo repository** e nessuna loro parte è nel gioco. Questo progetto non è affiliato a Maxis né a Electronic Arts.
 
-Ecotono è software libero, con licenza [GPL-3.0](LICENSE). `doctest` è di Viktor Kirilov (MIT), SDL3 di Sam Lantinga e altri (zlib). Il pacchetto Linux contiene anche sndio (ISC).
+Ecotono è software libero, con licenza [GPL-3.0](LICENSE). `doctest` è di Viktor Kirilov (MIT), SDL3 di Sam Lantinga e altri (zlib). Le funzioni matematiche del nucleo vengono da glibc (LGPL-2.1 o successiva) e da CORE-MATH (MIT): vedi [engine/terzi/matematica](engine/terzi/matematica/README.md). Il pacchetto Linux contiene anche sndio (ISC); quello per Windows i runtime di LLVM e mingw-w64.
