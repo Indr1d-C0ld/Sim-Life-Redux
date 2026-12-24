@@ -28,7 +28,7 @@ const std::vector<Ipotesi> IPOTESI = {
 float misura_di(const Rilievo& r, int k) {
   switch (k) {
     case 0: return float(r.misure.animali); case 1: return float(r.piante.size()); case 2: return float(r.misure.genotipi); case 4: return float(r.misure.fossili);
-    default: { std::set<int> q; for (const auto& a : r.animali) q.insert(cx(a.cella) / 5 + cy(a.cella) / 5 * (L / 5)); return float(q.size()); }
+    default: { const Griglia m = r.griglia(); std::set<int> q; for (const auto& a : r.animali) q.insert(m.x(a.cella) / 5 + m.y(a.cella) / 5 * (m.L / 5)); return float(q.size()); }
   }
 }
 void archivia(Mondo& m, Scritto s) {
@@ -46,7 +46,7 @@ static std::string monografia(const Mondo& m, int k, const Rilievo& a, const Ril
       s += std::string("Il cambiamento più grande riguarda: ") + confronto(P[chi], x.per_piano[size_t(chi)], y.per_piano[size_t(chi)]) + ". Nello stesso periodo l'erba va " + confronto("", x.erba, y.erba).substr(1) + "."; break; }
     case 1: s += confronto("I bombi vanno", x.bombi, y.bombi) + "; l'umidità media dal " + n0(x.umidita * 100) + "% al " + n0(y.umidita * 100) + "%. I rami vivi dell'erbario sono " + std::to_string(y.rami) + "."; break;
     case 2: s += confronto("Le piante vanno", double(a.piante.size()), double(b.piante.size())) + ": una popolazione più " + (b.piante.size() < a.piante.size() ? "piccola perde combinazioni per puro caso." : "grande ne conserva di più."); break;
-    case 3: { std::array<int, int(Manto::N)> p{}, q{}; for (int i = 0; i < N; ++i) { ++p[a.manto[size_t(i)]]; ++q[b.manto[size_t(i)]]; } int chi = 0, d = -1; for (int z = 3; z < int(Manto::N); ++z) if (z != int(Manto::Neve) && std::abs(q[size_t(z)] - p[size_t(z)]) > d) { d = std::abs(q[size_t(z)] - p[size_t(z)]); chi = z; }
+    case 3: { std::array<int, int(Manto::N)> p{}, q{}; for (int i = 0; i < m.N; ++i) { ++p[a.manto[size_t(i)]]; ++q[b.manto[size_t(i)]]; } int chi = 0, d = -1; for (int z = 3; z < int(Manto::N); ++z) if (z != int(Manto::Neve) && std::abs(q[size_t(z)] - p[size_t(z)]) > d) { d = std::abs(q[size_t(z)] - p[size_t(z)]); chi = z; }
       s += std::string("Il manto cambiato di più: ") + confronto(NOME_MANTO[chi], p[size_t(chi)], q[size_t(chi)]) + " celle. " + confronto("Gli animali vanno", x.animali, y.animali) + "."; break; }
     default: s += "Un fossile richiede una morte, una sepoltura e uno strato più recente. Le morti fra i due rilievi e l'erosione spiegano la differenza, che non misura quanti animali vivevano."; break;
   }

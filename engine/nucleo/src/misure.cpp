@@ -1,13 +1,14 @@
 // Il giorno, le statistiche e la cronaca.
 #include <cstring>
 
+#include "eco/agenda.hpp"
 #include "interno.hpp"
 
 namespace eco {
 
 void annota(Mondo& m, Fatto f, int cella, std::string testo) {
   if (m.cronaca.size() >= CRONACA_MASSIMO) m.cronaca.erase(m.cronaca.begin(), m.cronaca.begin() + long(CRONACA_TAGLIO));
-  m.cronaca.push_back({m.giorno, f, std::int16_t(cella), std::move(testo)});
+  m.cronaca.push_back({m.giorno, f, Cella(cella), std::move(testo)});
 }
 
 // Chi vive su una terra diversa da quella in cui è nato: la prima volta che una specie ci riesce si annota.
@@ -25,6 +26,7 @@ void avanza(Mondo& m) {
   ++m.giorno;
   m.oggi = Campione{};
   m.segni.clear();
+  giorno_agenda(m);
   if (m.giorno == 30 && m.scenario == "pestilenza") calamita(m, Calamita::Pestilenza, -1);
   giorno_clima(m);
   giorno_terra(m);
@@ -40,6 +42,7 @@ void avanza(Mondo& m) {
   sgombera(m);
   giorno_erbario(m);
   giorno_strati(m);
+  sera_agenda(m);
   misura(m);
   if (m.giorno % GIORNI_STAGIONE == 0 && !m.in_prova) { riconosci_terre(m); rileva(m); viaggiatori(m); giorno_istituto(m); }
   if (m.giorno % 10 == 0) giorno_scoperte(m);
@@ -47,7 +50,7 @@ void avanza(Mondo& m) {
 
 double nutrienti(const Mondo& m) {
   double q = 0;
-  for (int i = 0; i < N; ++i) q += double(m.erba[i]) + m.minerale[i] + m.lettiera[i] + m.humus[i] + m.carogna[i] + double(N_ALBERO) * m.vigore[i] / 255 * (m.albero[i] != 0) + (m.fiore[i].vivo ? N_FIORE : 0) + double(N_FRUTTO) * m.frutti[i];
+  for (int i = 0; i < m.N; ++i) q += double(m.erba[i]) + m.minerale[i] + m.lettiera[i] + m.humus[i] + m.carogna[i] + double(N_ALBERO) * m.vigore[i] / 255 * (m.albero[i] != 0) + (m.fiore[i].vivo ? N_FIORE : 0) + double(N_FRUTTO) * m.frutti[i];
   for (const auto& a : m.animali) q += double(a.riserva) + a.beni;
   for (const auto& v : m.villaggi) q += double(v.cibo) + v.legna * N_LEGNA + v.fibre * N_FIBRA;
   for (const auto& k : m.carovane) q += double(k.cibo) + k.legna * N_LEGNA + k.fibre * N_FIBRA;
@@ -68,7 +71,7 @@ void misura(Mondo& m) {
   Campione& c = m.oggi;
   c.giorno = m.giorno; c.temperatura = m.clima.temperatura; c.pioggia = m.clima.pioggia;
   int terre = 0, gelate = 0;
-  for (int i = 0; i < N; ++i) {
+  for (int i = 0; i < m.N; ++i) {
     if (!terra(m, i)) continue;
     ++terre; gelate += m.neve[i] > .35f;
     c.erba += m.erba[i]; c.minerale += m.minerale[i]; c.umidita += m.umido[i];
@@ -150,10 +153,12 @@ std::uint64_t impronta(const Mondo& m) {
   auto uno = [&](std::uint64_t x) { h = mescola(h ^ x) + 0x9e3779b97f4a7c15ull; };
   auto f = [&](float x) { std::uint32_t b; std::memcpy(&b, &x, 4); uno(b); };
   uno(std::uint64_t(m.giorno)); uno(m.uid);
-  for (int i = 0; i < N; ++i) { f(m.erba[i]); f(m.minerale[i]); f(m.umido[i]); uno(std::uint64_t(m.albero[i]) | std::uint64_t(m.vigore[i]) << 8 | std::uint64_t(m.fiore[i].vivo) << 16 | std::uint64_t(m.fiore[i].cromo[0]) << 24 | std::uint64_t(m.arvicole[i]) << 32 | std::uint64_t(m.usura[i]) << 40); }
+  for (int i = 0; i < m.N; ++i) { f(m.erba[i]); f(m.minerale[i]); f(m.umido[i]); uno(std::uint64_t(m.albero[i]) | std::uint64_t(m.vigore[i]) << 8 | std::uint64_t(m.fiore[i].vivo) << 16 | std::uint64_t(m.fiore[i].cromo[0]) << 24 | std::uint64_t(m.arvicole[i]) << 32 | std::uint64_t(m.usura[i]) << 40); }
   for (const auto& a : m.animali) { uno(a.id); uno(std::uint64_t(a.cella)); f(a.energia); f(a.beni); uno(a.sapere); for (int k = 0; k < NLOCI; ++k) uno(std::uint64_t(a.g.a[0][k]) << 8 | a.g.a[1][k]); }
   for (const auto& v : m.villaggi) { f(v.cibo); f(v.legna); uno(v.capo); uno(v.noto); }
   for (const auto& b : m.bombi) uno(std::uint64_t(b.cella) << 16 | b.carico);
+  for (const auto& p : m.agenda.v) { uno(std::uint64_t(p.id) << 32 | std::uint64_t(p.fatti) << 8 | std::uint64_t(p.sospeso)); f(p.valore); }
+  for (const auto& p : m.agenda.prese) { uno(std::uint64_t(p.legge)); f(p.base); f(p.imposta); }
   if (m.in_prova) return h;
   // la memoria della terra e delle piante fa parte dello stato
   f(m.geo.mare); f(m.geo.calore); uno(m.uid_pianta);

@@ -1,10 +1,10 @@
 # Ecotono
 
-**Un mondo in pixel art dove le specie cambiano e le società imparano.** Ecotono è insieme un gioco, una simulazione e un piccolo laboratorio: prati, boschi e fiumi seguono un ciclo chiuso dei nutrienti, gli animali ereditano il corpo e il carattere dai genitori, i villaggi si passano costumi, parole e tecniche, il suolo conserva le ossa di chi c'era. Puoi osservare, intervenire, oppure copiare il mondo e misurare che cosa cambia.
+**Un mondo in pixel art dove le specie cambiano e le società imparano.** Ecotono è insieme un gioco, una simulazione e un piccolo laboratorio: prati, boschi e fiumi seguono un ciclo chiuso dei nutrienti, gli animali ereditano il corpo e il carattere dai genitori, i villaggi si passano costumi, parole e tecniche, il suolo conserva le ossa di chi c'era. Puoi osservare, intervenire, programmare ciò che accadrà, oppure copiare il mondo e misurare che cosa cambia.
 
 ![Un villaggio nella riserva, in primavera](docs/immagini/campo-primavera.png)
 
-*Versione 49, nativa · C++20 e SDL3 · 960 × 540 pixel · 256 colori · interfaccia italiana · funziona senza rete · GPL-3.0*
+*Versione 50, nativa · C++20 e SDL3 · 960 × 540 pixel · 256 colori · interfaccia italiana · funziona senza rete · GPL-3.0*
 
 È la continuazione di **[Sim-Life-Redux v47](https://github.com/Indr1d-C0ld/Sim-Life-Redux/tree/v47.0.0)** (HTML e JavaScript), riscritta da zero per girare come programma nativo. La v47 resta completa nel tag `v47.0.0` e si gioca ancora nel browser: basta scaricare `Gallerie.html` dalla [sua release](https://github.com/Indr1d-C0ld/Sim-Life-Redux/releases/tag/v47.0.0). Che cosa è cambiato, e che cosa della versione precedente qui ancora manca, è scritto [più sotto](#rispetto-alla-versione-47).
 
@@ -15,7 +15,7 @@
 Per Linux a 64 bit (x86_64), con glibc 2.38 o successiva e le librerie grafiche e audio di un normale desktop. È stato provato su Debian 13; altrove, se una libreria manca, conviene compilare dai sorgenti. Si scarica dalla [pagina delle release](https://github.com/Indr1d-C0ld/Sim-Life-Redux/releases/latest), si estrae e si avvia:
 
 ```bash
-tar xf ecotono-49.0.0-linux-x86_64.tar.gz && ./ecotono-49.0.0-linux-x86_64/ecotono
+tar xf ecotono-50.0.0-linux-x86_64.tar.gz && ./ecotono-50.0.0-linux-x86_64/ecotono
 ```
 
 Dentro ci sono anche `banco`, il laboratorio a riga di comando, il manuale e la libreria SDL3.
@@ -33,13 +33,14 @@ cd Sim-Life-Redux && ./gioca.sh
 Lo script compila ciò che serve e avvia il gioco. Si può scegliere subito un mondo:
 
 ```bash
-./gioca.sh --scenario pestilenza --seme 7
+./gioca.sh --scenario pestilenza --seme 7 --mappa grande
 ```
 
 | Opzione | Effetto |
 |---|---|
 | `--scenario nome` | parte da uno scenario (`--aiuto` li elenca) |
 | `--seme n` | lo stesso seme dà sempre lo stesso mondo |
+| `--mappa misura` | `piccola`, `media`, `grande` o `vasta` |
 | `--velocita 1-5` | velocità iniziale |
 | `--cartella dir` | dove tenere partite, foto e verbali |
 | `--intero`, `--senza-suono` | schermo intero, silenzio |
@@ -99,6 +100,29 @@ Un esempio di risposta. In «Due valli» le lepri partono dallo stesso ceppo e u
 
 In vent'anni la barriera le allontana, ma non basta ancora a farne due specie: gran parte della distanza è varietà interna. Che cosa succede quando si apre un passo con «Abbassa» è da provare.
 
+## Quattro misure
+
+![Lo stesso arcipelago e la stessa riserva nelle quattro misure, un pixel per cella](docs/immagini/misure.png)
+
+Ogni scenario si può cominciare su una mappa **piccola** (80 × 45 celle), **media** (160 × 90), **grande** (240 × 135) o **vasta** (320 × 180). La cella resta la stessa: cambia quanta terra c'è, e quindi quante popolazioni possono vivere senza incontrarsi.
+
+Non è solo una questione di spazio. Qui ci sono otto riserve per misura, lasciate a sé stesse per sei anni con gli arrivi dai margini spenti. Il numero fra parentesi dice in quanti mondi su otto la forma è ancora viva.
+
+| Misura | Lepri | Volpi | Lupi | Castori | Forme rimaste, su 6 | Villaggi |
+|---|---:|---:|---:|---:|---:|---:|
+| Piccola | 131 (8) | 12 (7) | 6 (5) | 1 (3) | 4,9 | 8 |
+| Media | 345 (8) | 30 (8) | 18 (8) | 3 (5) | 5,6 | 28 |
+| Grande | 726 (8) | 67 (8) | 31 (8) | 4 (6) | 5,8 | 58 |
+| Vasta | 1347 (8) | 101 (8) | 65 (8) | 11 (8) | 6,0 | 104 |
+
+Più terra, più forme che restano: è la relazione fra specie e area, e nessuna regola la contiene. Viene dal fatto che poche decine di animali spariscono per caso più facilmente di molte centinaia. Otto mondi per misura bastano a vedere l'andamento, non a misurarlo con precisione.
+
+```bash
+engine/build/banco misure riserva 8 720
+```
+
+Il modello è stato tarato sulla media. Un giorno su una mappa vasta costa circa sei volte tanto.
+
 ## Le pagine
 
 | Tasto | Pagina | Contenuto |
@@ -117,7 +141,8 @@ In vent'anni la barriera le allontana, ma non basta ancora a farne due specie: g
 | **Y** | Enciclopedia | areali, relazioni osservate, anatomia comparata, crescita |
 | **U** | Museo | quattro sale dove camminare |
 | **Q** | Istituto | cinque naturalisti, dieci campagne, la biblioteca |
-| **Esc** | Mondi | scenari, semi, partite salvate |
+| **F2** | Agenda | interventi programmati: che cosa, dove, quando; protocolli |
+| **Esc** | Mondi | scenari, semi, misura della mappa, partite salvate |
 
 | | |
 |---|---|
@@ -128,6 +153,27 @@ In vent'anni la barriera le allontana, ma non basta ancora a farne due specie: g
 Tutto si fa col mouse. **H** apre l'aiuto; l'elenco completo dei comandi è nel [manuale](docs/MANUALE.md). **F5** salva, **F9** ricarica, **F10** cambia la scala dei pixel, **F11** lo schermo intero, **F12** scatta una foto. All'inizio di ogni anno il gioco salva da solo.
 
 Tredici mani modificano il mondo: semina, fiori, acqua, alza, abbassa, pioggia, fuoco, libera, rimuovi, contagio, concime, muro, taglia. Sei calamità lo mettono alla prova: siccità, alluvione, gelo, incendio, eruzione, pestilenza.
+
+## L'agenda
+
+![Sei programmi, l'area di uno sulla cartina, il calendario di tre anni](docs/immagini/agenda.png)
+
+Le mani agiscono subito e dove clicchi. L'agenda agisce **quando e dove hai deciso**: dieci gradi in più per due settimane ogni estate, nessuna caccia dentro un cerchio per un anno, un quinto del bosco tagliato ogni stagione, un recinto che dopo tre anni cade.
+
+- **Che cosa.** Diciannove azioni: temperatura, pioggia, crescita, caccia e contagio locali; pascolo e arvicole imposti; animali da liberare, togliere, nutrire o cambiare in un gene; alberi, fiori, concime, fuoco, taglio; barriere, calamità, leggi tenute a un valore.
+- **Dove.** Tutto il mondo, un cerchio o un rettangolo da disegnare sulla cartina, solo nei boschi, nei prati, sulle rive, nelle terre dei villaggi o fuori, a una certa quota, su una parte delle celle.
+- **Quando.** Un giorno o una stagione, una volta, ogni mese, ogni anno, a un intervallo scelto, per un numero di volte o senza fine.
+
+| | |
+|---|---|
+| ![Sei misure dell'area, prima e dopo un taglio ogni mese](docs/immagini/agenda-traccia.png) | ![Il confine di una riserva di caccia sulla carta](docs/immagini/agenda-mappa.png) |
+| Ogni sera si misura l'area; le fasce chiare sono i giorni attivi | Il confine si può tenere in vista sul mondo |
+
+Un'agenda si scrive in un **protocollo**, un file di testo che si rilegge in un altro mondo, anche di misura diversa. Otto sono già pronti.
+
+![Il protocollo «Quarantena»](docs/immagini/agenda-protocolli.png)
+
+Vedere che qualcosa è cambiato dopo un intervento non dimostra che sia stato l'intervento: intanto sono passate le stagioni. Per questo ogni programma ha un pulsante, *Metti alla prova*, che porta [nel laboratorio](#il-laboratorio) due copie dello stesso mondo, con e senza.
 
 ## Quello che il mondo conserva
 
@@ -183,14 +229,14 @@ Le relazioni fra le specie sono quelle **osservate** nella partita, con quante v
 
 ## Medaglie e registro
 
-![La bacheca con le 132 medaglie](docs/immagini/medaglie.png)
+![La bacheca con le 136 medaglie](docs/immagini/medaglie.png)
 
-Le medaglie sono **132**, ognuna con la sua icona: ventinove serie da quattro gradi e sedici imprese. La forma della cornice dice la categoria, il metallo il grado. L'icona del grado che manca si colora dal basso, man mano che ti avvicini. Alcune chiedono di guardare a lungo, altre di provare: una previsione smentita vale quanto una confermata.
+Le medaglie sono **136**, ognuna con la sua icona: trenta serie da quattro gradi e sedici imprese. La forma della cornice dice la categoria, il metallo il grado. L'icona del grado che manca si colora dal basso, man mano che ti avvicini. Alcune chiedono di guardare a lungo, altre di provare: una previsione smentita vale quanto una confermata.
 
 | | |
 |---|---|
 | ![Le quattro serie della categoria Flora](docs/immagini/medaglie-flora.png) | ![Il registro: conti, primati, mondi](docs/immagini/registro.png) |
-| Ogni categoria si guarda da vicino | Trentatré conti, tredici primati, i mondi visitati; si esporta in CSV |
+| Ogni categoria si guarda da vicino | Trentaquattro conti, tredici primati, i mondi visitati; si esporta in CSV |
 
 ![L'avviso di una medaglia appena presa](docs/immagini/avviso.png)
 
@@ -200,16 +246,16 @@ Il registro dura da una partita all'altra e guarda soltanto: tenerlo aperto non 
 
 ![Il laboratorio con un esperimento concluso](docs/immagini/laboratorio.png)
 
-Ogni coppia è fatta di due mondi identici, con lo stesso caso. Uno solo riceve il trattamento. Alla fine si confrontano diciotto esiti:
+Ogni coppia è fatta di due mondi identici, con lo stesso caso. Uno solo riceve il trattamento. Alla fine si confrontano diciotto esiti, ventitré quando in prova c'è un programma dell'agenda:
 
 - la differenza è calcolata **dentro ogni coppia**, sulla media dell'ultimo sesto della prova;
 - l'intervallo al 95% viene da un bootstrap sulle coppie;
-- il p viene da una permutazione dei segni, corretta con il metodo di Holm per i diciotto confronti;
+- il p viene da una permutazione dei segni, corretta con il metodo di Holm per tutti i confronti;
 - gli arrivi di animali dai margini della mappa sono spenti in entrambi i rami, perché nasconderebbero l'effetto.
 
 Con meno di dieci coppie nessun esito può superare la correzione: il gioco lo segnala. I verbali si esportano in Markdown e CSV.
 
-Cinque esperimenti già pronti, riproducibili con il programma a riga di comando. Sono stati rifatti con le regole della 49, quindi i numeri sono diversi da quelli pubblicati con la 48:
+Sette esperimenti già pronti, riproducibili con il programma a riga di comando. I primi cinque risalgono alla 49 e valgono ancora, perché le regole non sono cambiate:
 
 **Senza caccia** (la riserva, 12 mondi diversi, 360 giorni, [verbale](docs/verbali/predazione.md)). La predazione passa dal 100% a zero. Senza predatori le lepri raddoppiano, erba e alberi calano. L'aumento dei caprioli ha un intervallo tutto sopra lo zero, ma non supera la correzione.
 
@@ -237,17 +283,35 @@ Cinque esperimenti già pronti, riproducibili con il programma a riga di comando
 
 **Nessun richiamo** (la riserva, 12 mondi diversi, 360 giorni, [verbale](docs/verbali/richiami.md)). Se gli animali smettono di chiamarsi, **nessun esito cambia in modo misurabile**: le lepri sono 404 con le voci e 408 senza. In questo modello un allarme salva qualcuno, non una popolazione.
 
+**Taglio a rotazione** (la riserva, 12 mondi diversi, 360 giorni, [verbale](docs/verbali/taglio-rotazione.md)). Ogni trenta giorni si abbatte un quinto degli alberi e si riseminano querce. Il bosco adulto si riduce a un terzo e la semina non lo ricostruisce in tempo. L'erba guadagna; l'aumento dei caprioli ha un intervallo tutto sopra lo zero, ma non supera la correzione.
+
+| Esito | Controllo | Trattamento | Differenza, 95% | p di Holm |
+|---|---:|---:|---:|---:|
+| Alberi adulti | 1779 | 565 | −1213 (−1423 … −1009) | 0,009 |
+| Germogli | 139 | 704 | +565 (539 … 595) | 0,009 |
+| Erba | 4601 | 5027 | +426 (243 … 635) | 0,023 |
+| Caprioli | 240 | 308 | +68 (36 … 97) | 0,066 |
+
+**Una riserva di caccia** (la riserva, 14 mondi diversi, 120 giorni, [verbale](docs/verbali/riserva-caccia.md)). In un cerchio al centro della mappa per un anno nessuno caccia. **Nessun esito supera la correzione**, nemmeno dentro il confine: i selvatici nell'area sono 120 senza riserva e 121 con. Quando si toglie la caccia ovunque l'effetto è grande; in un cerchio di ventiquattro celle di raggio, per un anno, non si vede.
+
+![Il taglio messo alla prova sullo stesso mondo, con le misure dell'area](docs/immagini/agenda-laboratorio.png)
+
 ```bash
 engine/build/banco lab riserva 1 0 predazione 100 0 360 12 nuovi
 ```
 
+```bash
+engine/build/banco lab riserva 1 0 agenda:2 0 1 120 14 nuovi
+```
+
 ## Come funziona, in breve
 
-- **Natura.** 160 × 90 celle, 120 giorni l'anno. Minerali, humus, lettiera ed erba si scambiano la stessa quantità di nutrienti: il bilancio si chiude, e una prova automatica lo controlla in ogni scenario.
+- **Natura.** Da 80 × 45 a 320 × 180 celle, 120 giorni l'anno. Minerali, humus, lettiera ed erba si scambiano la stessa quantità di nutrienti: il bilancio si chiude, e una prova automatica lo controlla in ogni scenario.
 - **Genetica.** Trentadue geni in doppia copia su quattro cromosomi, con ricombinazione e mutazione. La distanza fra genomi e la nascita di una specie seguono le regole di SimLife, ricostruite dal codice della versione DOS 1.03: ventiquattro geni da otto bit, soglia di trentuno bit, trentadue specie al massimo.
 - **Società.** Sei costumi con cinque varianti, sei parole, sedici tecniche che dipendono l'una dall'altra. Si imita chi è vicino, chi ha fama, la maggioranza. Dal costume nascono tributo, limite al raccolto, ospitalità e onore.
 - **Voci.** Tre suoni senza significato fissato, un premio a chi si capisce, un conto della fiducia. Il resto viene dall'uso.
 - **Terra.** Placche, vulcani, mare che sale e scende, sedimenti, erosione. Un fossile richiede una morte, una sepoltura in tempo e uno strato più recente.
+- **Agenda.** I programmi del giorno si applicano per primi, prima del clima. Un'agenda vuota non cambia nulla.
 - **Caso.** Ogni evento pesca da un generatore numerato: stesso seme e stesse mosse danno lo stesso mondo, bit per bit.
 
 Il modello completo, con le fonti e i limiti, è in [docs/MODELLO.md](docs/MODELLO.md).
@@ -256,7 +320,7 @@ Il modello completo, con le fonti e i limiti, è in [docs/MODELLO.md](docs/MODEL
 
 ## Rispetto alla versione 47
 
-| | v47 | v49 nativa |
+| | v47 | v50 nativa |
 |---|---|---|
 | Programma | HTML e JavaScript | C++20 e SDL3 |
 | Mondi | 45 file, ciascuno con alcune regole | un solo programma, tutte le regole insieme, quattordici scenari |
@@ -264,14 +328,18 @@ Il modello completo, con le fonti e i limiti, è in [docs/MODELLO.md](docs/MODEL
 | Società | clan, insediamenti, scambi | in più costumi, lingue, tecniche cumulative, tributo, beni comuni, prestigio |
 | Regole di specie | proprie | quelle ricostruite da SimLife 1.03 |
 | Museo, istituto, fossili, geologia, erbario, voci, enciclopedia | distribuiti fra mondi diversi | tutti nella stessa partita |
-| Medaglie | 64 | 132, con icona, grado e avanzamento |
+| Mappa | dimensione a scelta | quattro misure, fino a 57.600 celle |
+| Interventi programmati | area, date, ripetizioni | in più filtri per ambiente, protocolli su file, misure dell'area, prova in laboratorio |
+| Medaglie | 64 | 136, con icona, grado e avanzamento |
 | Suono | versi degli animali | ambiente, musica, richiami e segnali calcolati in tempo reale |
 
-Con la 49 sono arrivate le funzioni della v47 che mancavano ancora: museo, istituto, strati e fossili, geologia, erbario con le genealogie, voci con l'inganno, crescita, enciclopedia, medaglie. Sono **riscritte, non copiate**: regole e aspetto sono diversi.
+Con la 49 sono arrivati museo, istituto, strati e fossili, geologia, erbario con le genealogie, voci con l'inganno, crescita, enciclopedia, medaglie. Con la 50 la mappa a scelta e gli interventi programmati, le ultime due funzioni che mancavano. Sono **riscritte, non copiate**: regole e aspetto sono diversi.
 
-**Restano soltanto nella v47:** i suoi 45 mondi come file separati, le dimensioni della mappa a scelta, gli interventi programmati a una data. Le partite della v47 non si caricano qui; quelle della 48 sì.
+**Resta soltanto nella v47** la forma a 45 mondi separati, ciascuno in un suo file. Le partite della v47 non si caricano qui; quelle della 48 e della 49 sì.
 
-Rispetto alla 48 cambia anche una regola di base: un fiore brucato perde salute e bocciolo, e muore solo se era già debole. Con «Richiami», «Crescita dal cibo», «Deriva» e «Ciclo del clima» a zero, tutto il resto procede come nella 48, bit per bit: è stato controllato su nove mondi, per 150 giorni.
+Sulla mappa media, senza programmi in agenda, la 50 dà gli stessi mondi della 49, bit per bit: è stato controllato su ventotto mondi, due per scenario.
+
+Rispetto alla 48 era cambiata una regola di base: un fiore brucato perde salute e bocciolo, e muore solo se era già debole. Con «Richiami», «Crescita dal cibo», «Deriva» e «Ciclo del clima» a zero, tutto il resto procede come nella 48, bit per bit: è stato controllato su nove mondi, per 150 giorni.
 
 ## Per chi sviluppa
 
@@ -290,12 +358,12 @@ engine/costruisci.sh --prove
 
 `tools/pacchetto.sh` prepara il pacchetto Linux delle release.
 
-Le 47 prove controllano fra l'altro: stesso seme stesso mondo, bilancio dei nutrienti anche quando la terra si muove, risultati uguali con uno o più fili, salvataggi e registri anche rovinati, leggi di Mendel, strati in ordine, genealogie coerenti, geografia di ogni scenario, medaglie tutte diverse, interfaccia sotto migliaia di comandi a caso, suono senza saturazione. Il codice è stato provato anche con AddressSanitizer, UndefinedBehaviorSanitizer e ThreadSanitizer.
+Le 70 prove controllano fra l'altro: stesso seme stesso mondo, bilancio dei nutrienti anche quando la terra si muove, risultati uguali con uno o più fili, salvataggi e registri anche rovinati, leggi di Mendel, strati in ordine, genealogie coerenti, geografia di ogni scenario in ogni misura, programmi che cominciano e finiscono nel giorno giusto, protocolli che vanno e tornano su file, medaglie tutte diverse, interfaccia sotto migliaia di comandi a caso, suono senza saturazione. Il codice è stato provato anche con AddressSanitizer, UndefinedBehaviorSanitizer e ThreadSanitizer.
 
-La simulazione, la scultura delle creature e il ridisegno del terreno girano in fili separati da quello che disegna. Le immagini di questa pagina si rifanno con `foto`, per esempio:
+La simulazione, la scultura delle creature e il ridisegno del terreno girano in fili separati da quello che disegna. Le immagini di questa pagina si rifanno tutte con uno script, che per ognuna conserva seme, giorno e comandi:
 
 ```bash
-engine/build/foto scheda.png nuovo=riserva:7 giorni=26 villaggio
+tools/immagini.sh
 ```
 
 ## Origini e licenza

@@ -81,7 +81,7 @@ const Rapporto& rapporto(const Mondo& m, int a, int b) { static const Rapporto v
 int costruisci(Mondo& m, int v, Opera o, int cella) {
   if (cella < 0 || m.opera[cella] >= 0 || !terra(m, cella)) return -1;
   Edificio e;
-  e.tipo = o; e.cella = std::int16_t(cella); e.villaggio = std::int16_t(v); e.nato = std::int16_t(m.giorno);
+  e.tipo = o; e.cella = cella; e.villaggio = std::int16_t(v); e.nato = std::int16_t(m.giorno);
   e.integro = o == Opera::Campo || o == Opera::Tomba ? 1 : .3f;
   e.variante = std::uint8_t(mescola(std::uint64_t(cella) * 77 + std::uint64_t(v)) & 7);
   ripulisci_flora(m, cella);
@@ -96,9 +96,9 @@ int costruisci(Mondo& m, int v, Opera o, int cella) {
 
 int fonda(Mondo& m, int cella, int specie, int da) {
   const Animale* primo = nullptr;
-  for (const auto& a : m.animali) if (a.specie == specie && scacchi(a.cella, cella) <= 3) { primo = &a; break; }
+  for (const auto& a : m.animali) if (a.specie == specie && m.scacchi(a.cella, cella) <= 3) { primo = &a; break; }
   Villaggio v;
-  v.nome = nome_villaggio(m, cella, primo); v.cella = std::int16_t(cella); v.specie = std::int16_t(specie); v.nato = std::int16_t(m.giorno); v.da = std::int16_t(da);
+  v.nome = nome_villaggio(m, cella, primo); v.cella = cella; v.specie = std::int16_t(specie); v.nato = std::int16_t(m.giorno); v.da = std::int16_t(da);
   v.legna = 5; v.cibo = 0;                          // la legna dei fondatori è già tagliata: si conta come entrata
   m.aggiunti += 5 * N_LEGNA;
   int usi[8] = {}; for (const auto& w : m.villaggi) if (w.finito < 0) ++usi[w.tinta & 7];
@@ -116,30 +116,30 @@ void lascia_villaggio(Mondo& m, Animale& a) {
   a.villaggio = -1; a.mestiere = Mestiere::Nessuno; a.bersaglio = -1;
 }
 
-std::vector<std::int16_t> strada(const Mondo& m, int da, int a) {          // A*: le strade già battute costano meno
-  std::vector<float> g(size_t(N), 1e9f);
-  std::vector<std::int16_t> da_dove(size_t(N), -1);
+std::vector<Cella> strada(const Mondo& m, int da, int a) {          // A*: le strade già battute costano meno
+  std::vector<float> g(size_t(m.N), 1e9f);
+  std::vector<Cella> da_dove(size_t(m.N), -1);
   using Voce = std::pair<float, int>;
   std::priority_queue<Voce, std::vector<Voce>, std::greater<>> coda;
   g[size_t(da)] = 0; coda.push({0, da});
   int visite = 0;
-  while (!coda.empty() && ++visite < 9000) {
+  while (!coda.empty() && ++visite < std::max(9000, m.proporzione(9000))) {
     const auto [f, i] = coda.top(); coda.pop();
     if (i == a) break;
-    if (f > g[size_t(i)] + .4f * float(scacchi(i, a)) + 1e-3f) continue;
+    if (f > g[size_t(i)] + .4f * float(m.scacchi(i, a)) + 1e-3f) continue;
     for (int d = 1; d < 9; ++d) {
-      const int x = cx(i) + DX[d], y = cy(i) + DY[d];
-      if (!dentro(x, y)) continue;
-      const int j = x + y * L;
+      const int x = m.x(i) + DX[d], y = m.y(i) + DY[d];
+      if (!m.dentro(x, y)) continue;
+      const int j = x + y * m.L;
       if (!percorribile(m, j)) continue;
       const float c = (d == 2 || d == 4 || d == 5 || d == 7 ? 1.f : 1.41f) * (m.usura[j] > 70 ? .42f : m.usura[j] > 30 ? .7f : 1 + (m.albero[j] ? .5f : 0)) + 14 * std::abs(m.quota[j] - m.quota[i]) + (guado(m, j) ? 2 : 0) + (m.opera[j] >= 0 && m.opere[size_t(m.opera[j])].tipo == Opera::Campo ? 1.f : 0);
       const float q = g[size_t(i)] + c;
-      if (q < g[size_t(j)]) { g[size_t(j)] = q; da_dove[size_t(j)] = std::int16_t(i); coda.push({q + .4f * float(scacchi(j, a)), j}); }
+      if (q < g[size_t(j)]) { g[size_t(j)] = q; da_dove[size_t(j)] = i; coda.push({q + .4f * float(m.scacchi(j, a)), j}); }
     }
   }
-  std::vector<std::int16_t> via;
+  std::vector<Cella> via;
   if (da_dove[size_t(a)] < 0) return via;
-  for (int i = a; i >= 0; i = da_dove[size_t(i)]) via.push_back(std::int16_t(i));
+  for (int i = a; i >= 0; i = da_dove[size_t(i)]) via.push_back(i);
   std::reverse(via.begin(), via.end());
   return via;
 }
@@ -191,7 +191,7 @@ void mattino_societa(Mondo& m) {
     for (auto* a : g) {
       const float cap = capienza(a->t);
       v.malati += a->morbo == 2;
-      if (a->bersaglio == -2 || scacchi(a->cella, v.cella) > 8) { v.benessere += a->energia / cap; continue; }
+      if (a->bersaglio == -2 || m.scacchi(a->cella, v.cella) > 8) { v.benessere += a->energia / cap; continue; }
       if (a->energia < cap * .80f) {
         float vuole = std::min((cap * .88f - a->energia) / cotto, .30f * a->t.massa + .05f);
         float q = std::min(vuole, a->beni); a->beni -= q; vuole -= q;
@@ -220,7 +220,7 @@ void mattino_societa(Mondo& m) {
     std::sort(g.begin(), g.end(), [](const Animale* a, const Animale* b) { return a->id < b->id; });
     size_t campo = 0;
     for (auto* a : g) {
-      if (a->bersaglio == -2 || float(a->eta) < a->t.maturita * .6f || a->morbo == 2 || a->energia < capienza(a->t) * .22f || scacchi(a->cella, v.cella) > 5) continue;
+      if (a->bersaglio == -2 || float(a->eta) < a->t.maturita * .6f || a->morbo == 2 || a->energia < capienza(a->t) * .22f || m.scacchi(a->cella, v.cella) > 5) continue;
       Caso q = caso(m, Uso::Lavoro, a->id);
       int scelta = 0; float meglio = .12f;
       for (int j = 1; j < int(Mestiere::N); ++j) {
@@ -235,11 +235,11 @@ void mattino_societa(Mondo& m) {
         float ricco = .10f; dove = -1;
         const int r = 3 + std::min(4, v.abitanti / 9);
         for (int z = 0; z < 12; ++z) {
-          const int x = cx(v.cella) + q.intero(2 * r + 1) - r, y = cy(v.cella) + q.intero(2 * r + 1) - r;
-          if (!dentro(x, y)) continue;
-          const int j = x + y * L;
+          const int x = m.x(v.cella) + q.intero(2 * r + 1) - r, y = m.y(v.cella) + q.intero(2 * r + 1) - r;
+          if (!m.dentro(x, y)) continue;
+          const int j = x + y * m.L;
           if (!percorribile(m, j) || !terra(m, j) || m.opera[j] >= 0) continue;
-          const float p = std::max(0.f, m.erba[j] - .62f * v.misura * media_costume(*a, MISURA) - .05f) + .5f * float(m.frutti[j]) - .02f * distanza(j, v.cella);
+          const float p = std::max(0.f, m.erba[j] - .62f * v.misura * media_costume(*a, MISURA) - .05f) + .5f * float(m.frutti[j]) - .02f * m.distanza(j, v.cella);
           if (p > ricco) { ricco = p; dove = j; }
         }
         if (dove < 0) { a->atto = Atto::Bruca; continue; }
@@ -247,20 +247,20 @@ void mattino_societa(Mondo& m) {
       } else if (scelta == 2) { dove = m.opere[size_t(campi[vi][campo++ % campi[vi].size()])].cella; a->atto = Atto::Coltiva; }
       else if (scelta == 3) {
         float meglio_a = -1; dove = -1;
-        disco(v.cella, 8, [&](int j) { if (m.albero[j] && m.vigore[j] > 90 && percorribile(m, j)) { const float p = float(m.vigore[j]) / 255 - .11f * distanza(j, v.cella); if (p > meglio_a) { meglio_a = p; dove = j; } } });
+        disco(m, v.cella, 8, [&](int j) { if (m.albero[j] && m.vigore[j] > 90 && percorribile(m, j)) { const float p = float(m.vigore[j]) / 255 - .11f * m.distanza(j, v.cella); if (p > meglio_a) { meglio_a = p; dove = j; } } });
         if (dove < 0) { a->atto = Atto::Bruca; continue; }
         a->atto = Atto::Taglia;
       } else if (scelta == 4) {
         for (size_t k = 0; k < m.opere.size(); ++k) { const size_t z = (k + a->id) % m.opere.size(); const Edificio& e = m.opere[z]; if (e.villaggio == int(vi) && !e.rudere && e.integro < .85f && e.tipo != Opera::Campo) { dove = e.cella; break; } }
         a->atto = Atto::Costruisce;
       } else if (scelta == 5) {
-        const int d = 1 + q.intero(8), x = cx(v.cella) + 3 * DX[d], y = cy(v.cella) + 3 * DY[d];
-        if (dentro(x, y) && percorribile(m, x + y * L)) dove = x + y * L;
+        const int d = 1 + q.intero(8), x = m.x(v.cella) + 3 * DX[d], y = m.y(v.cella) + 3 * DY[d];
+        if (m.dentro(x, y) && percorribile(m, x + y * m.L)) dove = x + y * m.L;
         ++v.guardie; a->atto = Atto::Guardia;
       } else if (scelta == 6) a->atto = Atto::Insegna;
       else { ++v.guaritori; a->atto = Atto::Cura; }
       a->mestiere = Mestiere(scelta);
-      a->bersaglio = std::int16_t(dove);
+      a->bersaglio = dove;
     }
   }
 }
@@ -309,14 +309,14 @@ void raccogli(Mondo& m, Villaggio& v, Animale& a, float quanto) {        // ripa
 int cella_libera(const Mondo& m, const Villaggio& v, Opera o, Caso& c) {
   int meglio = -1; float punti = -1e9f;
   const int r = o == Opera::Campo ? 5 : o == Opera::Tomba ? 6 : 4;
-  disco(v.cella, r, [&](int j) {
+  disco(m, v.cella, r, [&](int j) {
     if (m.opera[j] >= 0 || !percorribile(m, j) || !terra(m, j) || m.quota[j] > .74f || (m.terra_di[j] >= 0 && &m.villaggi[size_t(m.terra_di[j])] != &v)) return;
-    int intorno = 0; vicini(j, [&](int q) { intorno += m.opera[q] >= 0 && m.opere[size_t(m.opera[q])].tipo != Opera::Campo; });
-    const float d = distanza(j, v.cella);
+    int intorno = 0; vicini(m, j, [&](int q) { intorno += m.opera[q] >= 0 && m.opere[size_t(m.opera[q])].tipo != Opera::Campo; });
+    const float d = m.distanza(j, v.cella);
     float p = c.uno() * .5f;
     if (o == Opera::Campo) p += m.minerale[j] + .6f * m.humus[j] + .8f * m.umido[j] - .10f * std::abs(d - 2.8f) - (m.albero[j] ? .4f : 0) - .2f * float(intorno);
     else if (o == Opera::Tomba) p += .3f * d;
-    else p += -.28f * std::abs(d - (o == Opera::Casa ? 2.f : 2.6f)) - .16f * float(intorno) - (m.albero[j] ? .25f : 0) - (cx(j) == cx(v.cella) && cy(j) == cy(v.cella) + 1 ? 1 : 0);
+    else p += -.28f * std::abs(d - (o == Opera::Casa ? 2.f : 2.6f)) - .16f * float(intorno) - (m.albero[j] ? .25f : 0) - (m.x(j) == m.x(v.cella) && m.y(j) == m.y(v.cella) + 1 ? 1 : 0);
     if (p > punti) { punti = p; meglio = j; }
   });
   return meglio;
@@ -334,7 +334,7 @@ void progetta(Mondo& m, int vi, const std::array<int, int(Opera::N)>& n, int rot
     m.lettiera[j] += COSTO[int(o)].legna * N_LEGNA + f * N_FIBRA;
     const int k = costruisci(m, vi, o, j);
     if (k < 0) return true;
-    if (o == Opera::Arnia) { Nido q; q.cella = std::int16_t(j); q.miele = 14; q.arnia = std::int16_t(k); m.nidi.push_back(q); for (int z = 0; z < 2; ++z) { Bombo b; b.id = ++m.uid_bombo; b.nido = std::int16_t(m.nidi.size() - 1); b.cella = q.cella; for (auto& w : b.orma) w = b.cella; m.bombi.push_back(b); } }
+    if (o == Opera::Arnia) { Nido q; q.cella = j; q.miele = 14; q.arnia = std::int16_t(k); m.nidi.push_back(q); for (int z = 0; z < 2; ++z) { Bombo b; b.id = ++m.uid_bombo; b.nido = std::int16_t(m.nidi.size() - 1); b.cella = q.cella; for (auto& w : b.orma) w = b.cella; m.bombi.push_back(b); } }
     if (o == Opera::Mercato || o == Opera::Archivio || o == Opera::Mulino || o == Opera::Menhir) annota(m, Fatto::Villaggio, j, v.nome + " costruisce: " + NOME_OPERA[int(o)] + ".");
     return true;
   };
@@ -363,12 +363,12 @@ void campi(Mondo& m, const std::vector<int>& lavorati) {
     const float t = temperatura(m, i), resa = .6f + .9f * float(e.resa) / 255, arido = float(e.arido) / 255;
     float umido = m.umido[i];
     if (sa(v.noto, IRRIGAZIONE)) umido = std::max(umido, .5f);
-    int bombi = 0; for (const auto& q : m.nidi) if (q.vivo && scacchi(q.cella, i) < 7) ++bombi;
-    float d = .040f * limita((t - 3) / 13) * limita(umido * 1.5f + arido * .4f) * (lavorati[k] ? 1.45f : .45f) * (1 + .12f * float(std::min(2, bombi))) * m.regole.crescita / 100;
+    int bombi = 0; for (const auto& q : m.nidi) if (q.vivo && m.scacchi(q.cella, i) < 7) ++bombi;
+    float d = .040f * limita((t - 3) / 13) * limita(umido * 1.5f + arido * .4f) * (lavorati[k] ? 1.45f : .45f) * (1 + .12f * float(std::min(2, bombi))) * m.regole.crescita / 100 * qui(m.locale.crescita, i);
     // le radici del campo pescano anche nelle celle accanto
     const float serve = d * 3.2f * resa;
     float presi = preleva(m, i, serve * .4f);
-    vicini(i, [&](int j) { if (terra(m, j)) presi += preleva(m, j, (serve - presi) * .3f); });
+    vicini(m, i, [&](int j) { if (terra(m, j)) presi += preleva(m, j, (serve - presi) * .3f); });
     if (serve > 0) d *= limita(presi / serve);
     if (sa(v.noto, ROTAZIONE) && lavorati[k]) { m.minerale[i] += .006f; m.aggiunti += .006; }       // azoto fissato dall'aria
     e.crescita += d;
@@ -384,7 +384,7 @@ void campi(Mondo& m, const std::vector<int>& lavorati) {
       const float farina = sa(v.noto, MULINO) ? 1.f : .86f;
       v.cibo += quanto * farina; m.lettiera[i] += quanto * (1 - farina);
       e.crescita = 0;
-      m.segni.push_back({std::int16_t(i), Segno::Raccolto});
+      m.segni.push_back({Cella(i), Segno::Raccolto});
       // chi sceglie i semi sposta la resa; il clima asciutto premia le varietà resistenti
       e.resa = std::uint8_t(limita(float(e.resa) + c.normale() * 9 + (sa(v.noto, SEMI) ? 5 : 0), 0, 255));
       e.arido = std::uint8_t(limita(float(e.arido) + c.normale() * 9 + (umido < .3f ? 6 : -1), 0, 255));
@@ -397,7 +397,7 @@ void viaggi(Mondo& m) {
   for (auto& k : m.carovane) {
     if (!k.viva) continue;
     Animale* a = trova(m, k.mercante);
-    auto perde = [&](const char*) { k.viva = 0; const int i = k.via.empty() ? 0 : k.via[size_t(std::clamp(int(k.punto), 0, int(k.via.size()) - 1))]; m.lettiera[i] += k.cibo + k.legna * N_LEGNA + k.fibre * N_FIBRA; k.cibo = k.legna = k.fibre = 0; if (a) a->bersaglio = -1; };
+    auto perde = [&](const char*) { k.viva = 0; const int i = k.via.empty() ? 0 : int(k.via[size_t(std::clamp(int(k.punto), 0, int(k.via.size()) - 1))]); m.lettiera[i] += k.cibo + k.legna * N_LEGNA + k.fibre * N_FIBRA; k.cibo = k.legna = k.fibre = 0; if (a) a->bersaglio = -1; };
     if (!a || a->villaggio != k.da) { perde("il mercante non c'è più"); continue; }
     Villaggio &da = m.villaggi[size_t(k.da)], &meta = m.villaggi[size_t(k.a)];
     if (da.finito >= 0 || (meta.finito >= 0 && !k.ritorno)) { if (da.finito >= 0) { perde(""); continue; } k.ritorno = 1; }
@@ -405,7 +405,7 @@ void viaggi(Mondo& m) {
     k.punto = limita(k.punto + (k.ritorno ? -passo : passo), 0, float(k.via.size() - 1));
     k.prima = prima;
     for (int p = 0; p <= PASSI; ++p) a->orma[p] = k.via[size_t(std::lround(prima + (k.punto - prima) * float(p) / PASSI))];
-    if (cx(a->orma[PASSI]) != cx(a->orma[0])) a->verso = cx(a->orma[PASSI]) > cx(a->orma[0]) ? 1 : -1;
+    if (m.x(a->orma[PASSI]) != m.x(a->orma[0])) a->verso = m.x(a->orma[PASSI]) > m.x(a->orma[0]) ? 1 : -1;
     a->cella = a->orma[PASSI]; a->atto = Atto::Mercante; a->mestiere = Mestiere::Mercante;
     for (int p = int(std::min(prima, k.punto)); p <= int(std::max(prima, k.punto)); ++p) { const int j = k.via[size_t(p)]; if (terra(m, j)) m.usura[j] = std::uint8_t(std::min(220, m.usura[j] + (sa(da.noto, SELCIATO) ? 12 : 7))); }
     if (!percorribile(m, a->cella)) { perde("la via è interrotta"); continue; }
@@ -424,7 +424,7 @@ void viaggi(Mondo& m) {
       if (r.scambi == 1) annota(m, Fatto::Scambio, meta.cella, da.nome + " e " + meta.nome + " aprono una via di scambio.");
       Caso c = caso(m, Uso::Scambio, a->id);
       int visti = 0;
-      for (auto& b : m.animali) if (b.villaggio == k.a && scacchi(b.cella, meta.cella) < 6 && visti < 6) {
+      for (auto& b : m.animali) if (b.villaggio == k.a && m.scacchi(b.cella, meta.cella) < 6 && visti < 6) {
         ++visti;
         incontro(m, *a, b, c, .7f); incontro(m, b, *a, c, .7f);
         if (c.prova(.16f * m.regole.insegnamento / 100)) { int t = lezione(*a, b, c); if (t >= 0) { const bool nuova = !sa(meta.noto, t); impara(m, b, t); if (nuova) annota(m, Fatto::Tecnica, meta.cella, meta.nome + " apprende da " + da.nome + ": " + TECNICHE[t].nome + "."); } if ((t = lezione(b, *a, c)) >= 0) a->sapere |= T_(t); }
@@ -455,7 +455,7 @@ void commercio(Mondo& m, Censo& c) {
     for (size_t j = 0; j < m.villaggi.size(); ++j) {
       const Villaggio& w = m.villaggi[j];
       if (j == vi || w.finito >= 0 || w.abitanti < 3) continue;
-      const float d = distanza(v.cella, w.cella);
+      const float d = m.distanza(v.cella, w.cella);
       if (d > 46) continue;
       const Rapporto& r = rapporto(m, int(vi), int(j));
       if (r.fiducia < -.25f) continue;
@@ -467,7 +467,7 @@ void commercio(Mondo& m, Censo& c) {
     }
     if (meta < 0) continue;
     Animale* chi = nullptr; float punti = -1;
-    for (const auto id : c.gente[vi]) { Animale* a = trova(m, id); if (!a || a->gravida || a->morbo == 2 || float(a->eta) < a->t.maturita || a->bersaglio == -2 || a->id == v.capo || a->villaggio != int(vi) || a->energia < capienza(a->t) * .5f || scacchi(a->cella, v.cella) > 4) continue; const float p = a->mano[int(Mestiere::Mercante)] + a->t.passo * .2f + media_costume(*a, OSPITALITA) + q.uno(); if (p > punti) { punti = p; chi = a; } }
+    for (const auto id : c.gente[vi]) { Animale* a = trova(m, id); if (!a || a->gravida || a->morbo == 2 || float(a->eta) < a->t.maturita || a->bersaglio == -2 || a->id == v.capo || a->villaggio != int(vi) || a->energia < capienza(a->t) * .5f || m.scacchi(a->cella, v.cella) > 4) continue; const float p = a->mano[int(Mestiere::Mercante)] + a->t.passo * .2f + media_costume(*a, OSPITALITA) + q.uno(); if (p > punti) { punti = p; chi = a; } }
     if (!chi) continue;
     Carovana k;
     k.da = std::int16_t(vi); k.a = std::int16_t(meta); k.partita = std::int16_t(m.giorno); k.mercante = chi->id; k.specie = std::uint8_t(chi->specie);
@@ -492,7 +492,7 @@ void razzie(Mondo& m, Censo& c) {
     for (size_t j = 0; j < m.villaggi.size(); ++j) {
       const Villaggio& w = m.villaggi[j];
       if (j == vi || w.finito >= 0 || w.cibo < 2) continue;
-      const float d = distanza(v.cella, w.cella);
+      const float d = m.distanza(v.cella, w.cella);
       const Rapporto& r = rapporto(m, int(vi), int(j));
       if (d > 26 || r.patto) continue;
       const float p = w.cibo * .1f - 1.6f * r.fiducia + 1 - .05f * d;
@@ -540,7 +540,7 @@ void sera_societa(Mondo& m) {
     if (a.villaggio < 0 || a.bersaglio < 0) continue;
     Villaggio& v = m.villaggi[size_t(a.villaggio)];
     const int j = a.bersaglio;
-    if (std::min(scacchi(a.orma[2], j), std::min(scacchi(a.orma[1], j), scacchi(a.orma[3], j))) > 1) continue;   // non è arrivato
+    if (std::min(m.scacchi(a.orma[2], j), std::min(m.scacchi(a.orma[1], j), m.scacchi(a.orma[3], j))) > 1) continue;   // non è arrivato
     Caso q = caso(m, Uso::Lavoro, 900000ull + a.id);
     float& mano = a.mano[int(a.mestiere)];
     const float abile = 1 + .09f * std::min(8.f, mano);
@@ -602,7 +602,7 @@ void sera_societa(Mondo& m) {
     if (g.empty()) {
       v.finito = std::int16_t(m.giorno); v.capo = 0;
       m.lettiera[v.cella] += v.cibo + v.legna * N_LEGNA + v.fibre * N_FIBRA; v.cibo = v.legna = v.fibre = 0;
-      for (int i = 0; i < N; ++i) if (m.terra_di[i] == int(vi)) m.terra_di[i] = -1;
+      for (int i = 0; i < m.N; ++i) if (m.terra_di[i] == int(vi)) m.terra_di[i] = -1;
       annota(m, Fatto::Rovina, v.cella, v.nome + " è abbandonato. Restano le rovine.");
       continue;
     }
@@ -644,7 +644,7 @@ void sera_societa(Mondo& m) {
       // dono a chi è vicino nel cuore e ha fame
       if (a->beni > .25f && a->costume[DONO] > 0) for (const auto& l : a->legame) if (l.forza > .6f) {
         Animale* b = trova(m, l.id);
-        if (!b || b->energia > capienza(b->t) * .45f || scacchi(a->cella, b->cella) > 5 || !z.prova(.20f * float(a->costume[DONO]))) continue;
+        if (!b || b->energia > capienza(b->t) * .45f || m.scacchi(a->cella, b->cella) > 5 || !z.prova(.20f * float(a->costume[DONO]))) continue;
         const float d = std::min(a->beni * .4f, .15f); a->beni -= d; b->beni += d; a->donato += d; b->ricevuto += d;
         a->fama = limita(a->fama + 1.6f, 0, 100); lega(*b, a->id, .5f);
         m.segni.push_back({a->cella, Segno::Dono}); break;
@@ -660,19 +660,19 @@ void sera_societa(Mondo& m) {
 
     // 4. scissione: troppa gente o fame lunga, un gruppo di parenti cerca un'altra terra
     int attivi = 0; for (const auto& w : m.villaggi) attivi += w.finito < 0;
-    if (g.size() >= 9 && attivi < 44 && q.prova((v.carestia > 6 ? .05f : 0) + .0011f * std::max(0.f, float(g.size()) - 13))) {
+    if (g.size() >= 9 && attivi < m.proporzione(44) && q.prova((v.carestia > 6 ? .05f : 0) + .0011f * std::max(0.f, float(g.size()) - 13))) {
       Animale* guida = nullptr; for (auto* a : g) if (a->id != v.capo && float(a->eta) > a->t.maturita && a->bersaglio != -2 && a->morbo != 2 && (!guida || a->t.fiero + .01f * a->fama > guida->t.fiero + .01f * guida->fama)) guida = a;
       if (guida) {
         int meta = -1; float meglio = .9f;
         for (int k = 0; k < 60; ++k) {
           const float r = 9 + 15 * q.uno(), ang = q.uno() * 6.2831853f;
-          const int x = cx(v.cella) + int(r * std::cos(ang)), y = cy(v.cella) + int(r * std::sin(ang));
-          if (!dentro(x, y)) continue;
-          const int j = x + y * L;
+          const int x = m.x(v.cella) + int(r * std::cos(ang)), y = m.y(v.cella) + int(r * std::sin(ang));
+          if (!m.dentro(x, y)) continue;
+          const int j = x + y * m.L;
           if (!terra(m, j) || !percorribile(m, j) || m.quota[j] > .66f || m.opera[j] >= 0 || m.terra_di[j] >= 0) continue;
-          bool vicino = false; for (const auto& w : m.villaggi) if (w.finito < 0 && scacchi(w.cella, j) < 9) vicino = true;
+          bool vicino = false; for (const auto& w : m.villaggi) if (w.finito < 0 && m.scacchi(w.cella, j) < 9) vicino = true;
           if (vicino) continue;
-          float p = 0; int quanti = 0; disco(j, 3, [&](int z) { if (terra(m, z)) { p += m.erba[z] + .3f * m.minerale[z] + (m.albero[z] ? .25f : 0); ++quanti; } });
+          float p = 0; int quanti = 0; disco(m, j, 3, [&](int z) { if (terra(m, z)) { p += m.erba[z] + .3f * m.minerale[z] + (m.albero[z] ? .25f : 0); ++quanti; } });
           p = quanti ? p / float(quanti) * 1.6f + (m.dacqua[j] < 5 ? .3f : 0) : 0;
           if (p > meglio && strada(m, v.cella, j).size() > 2) { meglio = p; meta = j; }
         }
@@ -708,9 +708,9 @@ void sera_societa(Mondo& m) {
       int meta = -1; float meglio = .55f;
       for (size_t j = 0; j < m.villaggi.size(); ++j) {
         const Villaggio& w = m.villaggi[j];
-        if (int(j) == a.villaggio || w.finito >= 0 || w.specie != a.specie || distanza(w.cella, a.cella) > 24) continue;
+        if (int(j) == a.villaggio || w.finito >= 0 || w.specie != a.specie || m.distanza(w.cella, a.cella) > 24) continue;
         const Animale* capo = w.capo ? trova(m, w.capo) : nullptr;
-        const float p = w.ospitale + .7f * (capo ? somiglianza(a, *capo) : .3f) + .5f * w.benessere - .02f * distanza(w.cella, a.cella) + .3f * q.uno() - .4f;
+        const float p = w.ospitale + .7f * (capo ? somiglianza(a, *capo) : .3f) + .5f * w.benessere - .02f * m.distanza(w.cella, a.cella) + .3f * q.uno() - .4f;
         if (p > meglio) { meglio = p; meta = int(j); }
       }
       if (meta >= 0) { lascia_villaggio(m, a); a.villaggio = std::int16_t(meta); for (auto& l : a.legame) l.forza *= .5f; }
@@ -718,18 +718,18 @@ void sera_societa(Mondo& m) {
       continue;
     }
     int presso = -1, d = 99;
-    for (size_t j = 0; j < m.villaggi.size(); ++j) if (m.villaggi[j].finito < 0) { const int s = scacchi(m.villaggi[j].cella, a.cella); if (s < d) { d = s; presso = int(j); } }
+    for (size_t j = 0; j < m.villaggi.size(); ++j) if (m.villaggi[j].finito < 0) { const int s = m.scacchi(m.villaggi[j].cella, a.cella); if (s < d) { d = s; presso = int(j); } }
     if (presso >= 0 && d <= 5) {
       const Villaggio& v = m.villaggi[size_t(presso)];
       if (v.specie == a.specie && q.prova((.04f + .16f * v.ospitale) * (.4f + a.t.gregario))) a.villaggio = std::int16_t(presso);
     } else if (d > 9 && m.quota[a.cella] < .66f && terra(m, a.cella) && m.opera[a.cella] < 0 && q.prova(.018f * a.t.gregario * (.4f + a.t.plastico))) {
       int soci = 0, attivi = 0;
       for (const auto& w : m.villaggi) attivi += w.finito < 0;
-      for (const auto& b : m.animali) soci += b.specie == a.specie && b.villaggio < 0 && scacchi(b.cella, a.cella) <= 3;
-      if (soci >= 4 && attivi < 44) {
+      for (const auto& b : m.animali) soci += b.specie == a.specie && b.villaggio < 0 && m.scacchi(b.cella, a.cella) <= 3;
+      if (soci >= 4 && attivi < m.proporzione(44)) {
         const int cella = a.cella, sp = a.specie;
         const int v = fonda(m, cella, sp, -1);
-        for (auto& b : m.animali) if (b.specie == sp && b.villaggio < 0 && scacchi(b.cella, cella) <= 3) b.villaggio = std::int16_t(v);
+        for (auto& b : m.animali) if (b.specie == sp && b.villaggio < 0 && m.scacchi(b.cella, cella) <= 3) b.villaggio = std::int16_t(v);
       }
     }
   }
@@ -745,19 +745,19 @@ void sera_societa(Mondo& m) {
       const Villaggio &a = m.villaggi[i], &b = m.villaggi[j];
       if (a.finito >= 0 || b.finito >= 0) continue;
       Rapporto& r = rapporto(m, int(i), int(j));
-      const float d = distanza(a.cella, b.cella);
+      const float d = m.distanza(a.cella, b.cella);
       r.fiducia *= .985f;
       if (d < 26 && voce[i] && voce[j]) r.fiducia = limita(r.fiducia + .018f * (somiglianza(*voce[i], *voce[j]) - .34f) - .012f * (distanza_lingua(*voce[i], *voce[j]) - .4f) - (d < 11 ? .012f * (a.onore + b.onore) * .5f : 0), -1, 1);
       if (!r.patto && r.fiducia > .55f) { r.patto = 1; annota(m, Fatto::Patto, a.cella, a.nome + " e " + b.nome + " stringono un patto."); }
       else if (r.patto && r.fiducia < .15f) { r.patto = 0; annota(m, Fatto::Patto, a.cella, "Si scioglie il patto fra " + a.nome + " e " + b.nome + "."); }
     }
     m.terra_di.riempi(-1);
-    std::vector<float> vicina(size_t(N), 1e9f);
+    std::vector<float> vicina(size_t(m.N), 1e9f);
     for (size_t vi = 0; vi < m.villaggi.size(); ++vi) {
       const Villaggio& v = m.villaggi[vi];
       if (v.finito >= 0) continue;
       const float r = 2.6f + .75f * std::sqrt(float(v.abitanti));
-      disco(v.cella, int(r) + 1, [&](int j) { const float d = distanza(j, v.cella); if (d <= r && terra(m, j) && d / r < vicina[size_t(j)]) { vicina[size_t(j)] = d / r; m.terra_di[j] = std::int16_t(vi); } });
+      disco(m, v.cella, int(r) + 1, [&](int j) { const float d = m.distanza(j, v.cella); if (d <= r && terra(m, j) && d / r < vicina[size_t(j)]) { vicina[size_t(j)] = d / r; m.terra_di[j] = std::int16_t(vi); } });
     }
   }
 }

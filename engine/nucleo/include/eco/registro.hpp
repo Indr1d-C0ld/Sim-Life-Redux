@@ -8,16 +8,16 @@
 
 namespace eco {
 enum class Conto : std::uint8_t { Giorni, Nati, Morti, Predati, Fame, Malati, Vecchiaia, SpecieNate, Estinte, Liberate, Rami, Eruzioni, Passaggi, Freddo, Gridi, Falsi, Aiuti, Villaggi, Rovine, Tecniche, Dimenticate, Liti,
-  Esperimenti, Coppie, Effetti, Campagne, Monografie, Vetrine, Passi, Foto, Interventi, Calamita, Partite, N };
+  Esperimenti, Coppie, Effetti, Campagne, Monografie, Vetrine, Passi, Foto, Interventi, Calamita, Partite, Programmi, N };
 enum class Primato : std::uint8_t { Animali, Generazione, Fiori, Bombi, Alberi, Fossili, Tecniche, Opere, Patti, Villaggio, Eta, Genotipi, Intesa, N };
-enum class Insieme : std::uint8_t { Scenari, Ipotesi, Scoperte, Veli, Calamita, Pagine, N };
+enum class Insieme : std::uint8_t { Scenari, Ipotesi, Scoperte, Veli, Calamita, Pagine, Misure, N };
 struct Voce_ { const char *chiave, *nome; };
 extern const Voce_ CONTI[int(Conto::N)], PRIMATI[int(Primato::N)], INSIEMI[int(Insieme::N)];
 
 enum class Fonte : std::uint8_t { Conto, Primato, Insieme };
 struct Serie { int categoria; const char *nome, *una, *molte; Fonte fonte; int quale; double soglia[4]; const char* grado[4]; };      // «molte» ha un # al posto del numero
 struct Impresa { const char *nome, *testo; };
-constexpr int NSERIE = 29, NIMPRESE = 16, NMEDAGLIE = NSERIE * 4 + NIMPRESE, NCATEGORIE = 9;
+constexpr int NSERIE = 30, NIMPRESE = 16, NMEDAGLIE = NSERIE * 4 + NIMPRESE, NCATEGORIE = 9;
 extern const Serie SERIE[NSERIE];
 extern const Impresa IMPRESE[NIMPRESE];
 extern const char* const CATEGORIE[NCATEGORIE];
@@ -57,7 +57,7 @@ struct Registro {
 
  private:
   bool prendi(int id, const Mondo& m);
-  struct { bool nuovo = false; size_t specie = 0, rami = 0, villaggi = 0, passaggi = 0, scritti = 0; int eruzioni = 0, pace = 0, rovine = 0, epoche = 0; int giorno = -1; std::vector<int> minimo; size_t fatti = 0; } da_;
+  struct { bool nuovo = false; size_t specie = 0, rami = 0, villaggi = 0, passaggi = 0, scritti = 0; int eruzioni = 0, pace = 0, rovine = 0, epoche = 0, avvii = 0; int giorno = -1; std::vector<int> minimo; size_t fatti = 0; } da_;
   std::vector<int> appena_;
 };
 std::string oggi_();                             // la data del computer, gg/mm/aaaa

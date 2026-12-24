@@ -4,7 +4,7 @@
 #include <memory>
 #include <thread>
 
-#include "eco/mondo.hpp"
+#include "eco/agenda.hpp"
 
 namespace eco {
 
@@ -13,6 +13,9 @@ const std::vector<Fattore>& fattori();          // tutte le leggi, più alcuni i
 
 struct Esito { const char* chiave; const char* nome; float (*legge)(const Campione&); int decimali; };
 extern const std::vector<Esito> ESITI;
+struct EsitoArea { const char* chiave; const char* nome; float Traccia::* campo; int decimali; };
+extern const std::vector<EsitoArea> ESITI_AREA;      // misurati solo nel perimetro del programma in esame
+int fattore(const char* chiave);                  // −1 se non esiste
 
 struct Protocollo {
   int fattore = 0;
@@ -20,6 +23,7 @@ struct Protocollo {
   int giorni = 240, coppie = 12;
   bool mondi_nuovi = false;                      // false: repliche dello stesso mondo; true: semi diversi dello stesso scenario
   int fili = 0;
+  std::uint32_t programma = 0;                   // con il fattore «agenda»: quale programma manca nel controllo, 0 tutti
 };
 struct Riga {                                    // un esito, con la differenza media fra trattamento e controllo
   float controllo = 0, trattamento = 0, differenza = 0, basso = 0, alto = 0, p = 1, p_holm = 1;
@@ -30,7 +34,10 @@ struct Verbale {
   Protocollo pro;
   std::string scenario; int giorno = 0; std::uint32_t seme = 0;
   std::vector<Riga> righe;                       // una per esito
-  std::vector<std::array<std::vector<float>, 6>> serie;   // per esito: media, basso e alto di controllo e trattamento, un punto al giorno
+  std::vector<Riga> area;                        // una per esito dell'area, se si prova un solo programma
+  std::string soggetto;                          // il nome del programma in esame
+  std::vector<std::string> programmi;            // che cosa fa ogni programma in esame, una riga ciascuno
+  std::vector<std::array<std::vector<float>, 6>> serie;   // per esito, prima quelli del mondo e poi quelli dell'area: media, basso e alto di controllo e trattamento, un punto al giorno
   double secondi = 0;
 };
 Verbale esegui(const Mondo& base, const Protocollo& p, std::atomic<int>* fatti = nullptr, std::atomic<bool>* ferma = nullptr);

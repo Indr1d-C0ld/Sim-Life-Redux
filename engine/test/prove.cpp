@@ -20,14 +20,14 @@ TEST_CASE("i nutrienti si spostano, non nascono e non spariscono") {
     for (int g = 0; g < 150; ++g) avanza(m);
     INFO(s.chiave);
     CHECK(std::abs(nutrienti(m) - n0 - m.aggiunti + m.tolti) < 2e-3 * std::max(1.0, n0 / 1000));
-    for (int i = 0; i < N; ++i) { REQUIRE(m.erba[i] >= -1e-4f); REQUIRE(m.minerale[i] >= -1e-3f); REQUIRE(m.lettiera[i] >= -1e-3f); REQUIRE(m.umido[i] >= 0); REQUIRE(m.umido[i] <= 1); }
+    for (int i = 0; i < m.N; ++i) { REQUIRE(m.erba[i] >= -1e-4f); REQUIRE(m.minerale[i] >= -1e-3f); REQUIRE(m.lettiera[i] >= -1e-3f); REQUIRE(m.umido[i] >= 0); REQUIRE(m.umido[i] <= 1); }
   }
 }
 TEST_CASE("anche gli interventi tengono la contabilità dei nutrienti") {
   Mondo m = corsa("riserva", 7, 60);
   const double n0 = nutrienti(m) - m.aggiunti + m.tolti;
   Caso c{99};
-  for (int k = 0; k < 300; ++k) interviene(m, Mano(c.intero(int(Mano::N))), c.intero(N), c.intero(6), c.intero(4));
+  for (int k = 0; k < 300; ++k) interviene(m, Mano(c.intero(int(Mano::N))), c.intero(m.N), c.intero(6), c.intero(4));
   for (int k = 0; k < int(Calamita::N); ++k) { calamita(m, Calamita(k), -1); for (int g = 0; g < 8; ++g) avanza(m); }
   CHECK(std::abs(nutrienti(m) - n0 - m.aggiunti + m.tolti) < .05);
 }
@@ -82,19 +82,19 @@ TEST_CASE("distanza genetica di SimLife: 24 byte, otto gradini l'uno") {
 TEST_CASE("il mondo nasce giocabile") {
   for (const auto& s : SCENARI) for (std::uint32_t seme = 1; seme < 4; ++seme) {
     const Mondo m = crea({s.chiave, seme}); int terre = 0, fiumi = 0;
-    for (int i = 0; i < N; ++i) { terre += terra(m, i); fiumi += m.acqua[i] == Acqua::Fiume; }
-    INFO(s.chiave, " seme ", seme); CHECK(terre > N / 5); if (std::string(s.chiave) != "arcipelago") CHECK(fiumi > 40);
-    for (const auto& a : m.animali) { REQUIRE(a.cella >= 0); REQUIRE(a.cella < N); REQUIRE(percorribile(m, a.cella)); }
+    for (int i = 0; i < m.N; ++i) { terre += terra(m, i); fiumi += m.acqua[i] == Acqua::Fiume; }
+    INFO(s.chiave, " seme ", seme); CHECK(terre > m.N / 5); if (std::string(s.chiave) != "arcipelago") CHECK(fiumi > 40);
+    for (const auto& a : m.animali) { REQUIRE(a.cella >= 0); REQUIRE(a.cella < m.N); REQUIRE(percorribile(m, a.cella)); }
     if (std::string(s.chiave) != "vuota") CHECK(m.animali.size() > 200);
   }
 }
 TEST_CASE("i fiumi scendono sempre") {
   const Mondo m = crea({"riserva", 9});
-  for (int i = 0; i < N; ++i) if (m.valle[i] >= 0) { int j = i, passi = 0; while (m.valle[j] >= 0 && passi < N) { j = m.valle[j]; ++passi; } REQUIRE(passi < N); }
+  for (int i = 0; i < m.N; ++i) if (m.valle[i] >= 0) { int j = i, passi = 0; while (m.valle[j] >= 0 && passi < m.N) { j = m.valle[j]; ++passi; } REQUIRE(passi < m.N); }
 }
 TEST_CASE("nessuno occupa celle impossibili e gli id restano ordinati") {
   Mondo m = crea({"riserva", 21});
-  for (int g = 0; g < 200; ++g) { avanza(m); std::uint32_t prima = 0; for (const auto& a : m.animali) { REQUIRE(a.id > prima); prima = a.id; REQUIRE(a.vivo); REQUIRE(a.cella >= 0); REQUIRE(a.cella < N); REQUIRE(a.energia > -4); if (a.villaggio >= 0) REQUIRE(m.villaggi[size_t(a.villaggio)].finito < 0); } }
+  for (int g = 0; g < 200; ++g) { avanza(m); std::uint32_t prima = 0; for (const auto& a : m.animali) { REQUIRE(a.id > prima); prima = a.id; REQUIRE(a.vivo); REQUIRE(a.cella >= 0); REQUIRE(a.cella < m.N); REQUIRE(a.energia > -4); if (a.villaggio >= 0) REQUIRE(m.villaggi[size_t(a.villaggio)].finito < 0); } }
 }
 TEST_CASE("le leggi agiscono") {
   Mondo a = crea({"riserva", 4}), b = crea({"riserva", 4});
@@ -130,11 +130,11 @@ TEST_CASE("la pestilenza arriva al trentesimo giorno, si allarga e poi si spegne
 
 // Le regioni che un animale può percorrere a piedi: per ogni cella il numero della sua, −1 se non si passa.
 static std::vector<int> regioni(const Mondo& m, std::vector<int>& grandezza) {
-  std::vector<int> z(size_t(N), -1); grandezza.clear();
-  for (int i = 0; i < N; ++i) {
+  std::vector<int> z(size_t(m.N), -1); grandezza.clear();
+  for (int i = 0; i < m.N; ++i) {
     if (z[size_t(i)] >= 0 || !terra(m, i) || !percorribile(m, i)) continue;
     std::vector<int> p{i}; const int n = int(grandezza.size()); z[size_t(i)] = n;
-    for (size_t k = 0; k < p.size(); ++k) for (int d = 1; d < 9; ++d) { const int x = cx(p[k]) + DX[d], y = cy(p[k]) + DY[d], j = x + y * L; if (dentro(x, y) && z[size_t(j)] < 0 && (terra(m, j) || m.acqua[j] == Acqua::Fiume) && percorribile(m, j)) { z[size_t(j)] = n; p.push_back(j); } }
+    for (size_t k = 0; k < p.size(); ++k) for (int d = 1; d < 9; ++d) { const int x = m.x(p[k]) + DX[d], y = m.y(p[k]) + DY[d], j = x + y * m.L; if (m.dentro(x, y) && z[size_t(j)] < 0 && (terra(m, j) || m.acqua[j] == Acqua::Fiume) && percorribile(m, j)) { z[size_t(j)] = n; p.push_back(j); } }
     grandezza.push_back(int(p.size()));
   }
   return z;
@@ -142,13 +142,13 @@ static std::vector<int> regioni(const Mondo& m, std::vector<int>& grandezza) {
 TEST_CASE("la geografia di ogni scenario mantiene ciò che il testo promette") {
   for (std::uint32_t seme = 1; seme <= 5; ++seme) {
     CAPTURE(seme); std::vector<int> g;
-    { const Mondo m = crea({"valli", seme}); const auto z = regioni(m, g); std::array<int, 2> n{}, casa{-1, -1}; for (const auto& a : m.animali) if (a.specie == 0) { const int lato = cx(a.cella) >= L / 2; ++n[size_t(lato)]; casa[size_t(lato)] = z[size_t(a.cella)]; } CHECK(n[0] > 200); CHECK(n[1] > 200); CHECK(casa[0] != casa[1]); }
+    { const Mondo m = crea({"valli", seme}); const auto z = regioni(m, g); std::array<int, 2> n{}, casa{-1, -1}; for (const auto& a : m.animali) if (a.specie == 0) { const int lato = m.x(a.cella) >= m.L / 2; ++n[size_t(lato)]; casa[size_t(lato)] = z[size_t(a.cella)]; } CHECK(n[0] > 200); CHECK(n[1] > 200); CHECK(casa[0] != casa[1]); }
     { const Mondo m = crea({"arcipelago", seme}); regioni(m, g); int isole = 0; for (const int q : g) isole += q > 250; CHECK(isole >= 4); }
-    { const Mondo m = crea({"babele", seme}); std::array<int, 3> n{}; for (const auto& a : m.animali) if (a.specie == 0) ++n[size_t(std::min(2, cx(a.cella) * 3 / L))]; for (const int q : n) CHECK(q > 100); }
-    { const Mondo m = crea({"comuni", seme}); int prato = 0; for (int i = 0; i < N; ++i) prato += terra(m, i) && !m.albero[i] && std::hypot(double(cx(i) - L / 2), double(cy(i) - A / 2)) < 38; CHECK(prato > 2600); }
-    { Mondo m = crea({"ponte", seme}); std::array<int, 2> n{}, casa{-1, -1}; auto z = regioni(m, g); for (const auto& a : m.animali) if (a.specie == 0) { const int lato = cx(a.cella) >= L / 2; ++n[size_t(lato)]; casa[size_t(lato)] = z[size_t(a.cella)]; } CHECK(n[0] > 120); CHECK(n[1] > 120); CHECK(casa[0] != casa[1]);
+    { const Mondo m = crea({"babele", seme}); std::array<int, 3> n{}; for (const auto& a : m.animali) if (a.specie == 0) ++n[size_t(std::min(2, m.x(a.cella) * 3 / m.L))]; for (const int q : n) CHECK(q > 100); }
+    { const Mondo m = crea({"comuni", seme}); int prato = 0; for (int i = 0; i < m.N; ++i) prato += terra(m, i) && !m.albero[i] && std::hypot(double(m.x(i) - m.L / 2), double(m.y(i) - m.A / 2)) < 38; CHECK(prato > 2600); }
+    { Mondo m = crea({"ponte", seme}); std::array<int, 2> n{}, casa{-1, -1}; auto z = regioni(m, g); for (const auto& a : m.animali) if (a.specie == 0) { const int lato = m.x(a.cella) >= m.L / 2; ++n[size_t(lato)]; casa[size_t(lato)] = z[size_t(a.cella)]; } CHECK(n[0] > 120); CHECK(n[1] > 120); CHECK(casa[0] != casa[1]);
       m.animali.clear(); m.regole.voci = 0; for (int k = 0; k < 420; ++k) avanza(m); int uniti = 0; for (const auto& p : m.passaggi) uniti += p.tipo == Passaggio::Ponte; CHECK(uniti >= 1); for (int k = 0; k < 240; ++k) avanza(m); int divisi = 0; for (const auto& p : m.passaggi) divisi += p.tipo == Passaggio::Distacco; CHECK(divisi >= 1); }
-    { Mondo m = crea({"climi", seme}); int prima = 0, dopo = 0; for (int i = 0; i < N; ++i) prima += terra(m, i); m.animali.clear(); for (int k = 0; k < 440; ++k) avanza(m); for (int i = 0; i < N; ++i) dopo += terra(m, i); CHECK(dopo > prima + 700); }
-    for (const auto& s : SCENARI) { const Mondo m = crea({s.chiave, seme}); int t = 0; for (int i = 0; i < N; ++i) t += terra(m, i); CAPTURE(s.chiave); CHECK(t > N * 45 / 100); }
+    { Mondo m = crea({"climi", seme}); int prima = 0, dopo = 0; for (int i = 0; i < m.N; ++i) prima += terra(m, i); m.animali.clear(); for (int k = 0; k < 440; ++k) avanza(m); for (int i = 0; i < m.N; ++i) dopo += terra(m, i); CHECK(dopo > prima + 700); }
+    for (const auto& s : SCENARI) { const Mondo m = crea({s.chiave, seme}); int t = 0; for (int i = 0; i < m.N; ++i) t += terra(m, i); CAPTURE(s.chiave); CHECK(t > m.N * 45 / 100); }
   }
 }

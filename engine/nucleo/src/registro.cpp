@@ -12,10 +12,10 @@ const Voce_ CONTI[int(Conto::N)] = {{"giorni", "Giorni osservati"}, {"nati", "An
   {"specie", "Specie nate"}, {"estinte", "Specie estinte"}, {"liberate", "Specie tue liberate"}, {"rami", "Rami di fiori nati"}, {"eruzioni", "Eruzioni"}, {"passaggi", "Ponti, distacchi, traversate"}, {"freddo", "Giorni di mezza terra innevata"},
   {"gridi", "Richiami"}, {"falsi", "Richiami falsi"}, {"aiuti", "Soccorsi"}, {"villaggi", "Villaggi fondati"}, {"rovine", "Villaggi finiti"}, {"tecniche", "Tecniche scoperte"}, {"dimenticate", "Tecniche dimenticate"}, {"liti", "Liti fra villaggi"},
   {"esperimenti", "Esperimenti conclusi"}, {"coppie", "Coppie di mondi confrontate"}, {"effetti", "Effetti oltre la correzione"}, {"campagne", "Campagne concluse"}, {"monografie", "Scritti entrati in biblioteca"}, {"vetrine", "Vetrine esaminate"}, {"passi", "Passi nel museo"},
-  {"foto", "Foto scattate"}, {"interventi", "Interventi sul mondo"}, {"calamita", "Calamità mandate"}, {"partite", "Mondi cominciati"}};
+  {"foto", "Foto scattate"}, {"interventi", "Interventi sul mondo"}, {"calamita", "Calamità mandate"}, {"partite", "Mondi cominciati"}, {"programmi", "Interventi programmati avviati"}};
 const Voce_ PRIMATI[int(Primato::N)] = {{"animali", "Animali insieme"}, {"generazione", "Generazione più lontana"}, {"fiori", "Fiori insieme"}, {"bombi", "Bombi insieme"}, {"alberi", "Alberi adulti"}, {"fossili", "Fossili conservati"},
   {"tecniche", "Tecniche note insieme"}, {"opere", "Opere in piedi"}, {"patti", "Patti in vigore"}, {"villaggio", "Il villaggio più grande"}, {"eta", "Il mondo più vecchio, in giorni"}, {"genotipi", "Genotipi di fiori"}, {"intesa", "Intesa fra le voci, %"}};
-const Voce_ INSIEMI[int(Insieme::N)] = {{"scenari", "Scenari visitati"}, {"ipotesi", "Ipotesi provate"}, {"scoperte", "Scoperte diverse"}, {"veli", "Veli usati"}, {"calamita_diverse", "Calamità diverse"}, {"pagine", "Pagine aperte"}};
+const Voce_ INSIEMI[int(Insieme::N)] = {{"scenari", "Scenari visitati"}, {"ipotesi", "Ipotesi provate"}, {"scoperte", "Scoperte diverse"}, {"veli", "Veli usati"}, {"calamita_diverse", "Calamità diverse"}, {"pagine", "Pagine aperte"}, {"misure", "Misure del mondo"}};
 const char* const CATEGORIE[NCATEGORIE] = {"Vita", "Eredità", "Flora", "Terra", "Voci", "Società", "Scienza", "Sguardo", "Imprese"};
 const char* const GRADI[4] = {"bronzo", "argento", "oro", "platino"};
 
@@ -52,7 +52,8 @@ const Serie SERIE[NSERIE] = {
   {7, "Tempo", "", "Osserva # giorni.", C_(Giorni), {120, 1200, 6000, 24000}, {"Calendario", "Meridiana", "Pendolo", "Sole e luna"}},
   {7, "Viaggi", "", "Visita # scenari diversi.", I_(Scenari), {2, 5, 9, 14}, {"Due mondi", "Bussola", "Mappamondo", "Carta nautica"}},
   {7, "Museo", "", "Esamina # vetrine da vicino.", C_(Vetrine), {5, 25, 75, 200}, {"Biglietto", "Stivali", "Chiave", "Direzione"}},
-  {7, "Interventi", "", "Intervieni # volte sul mondo.", C_(Interventi), {50, 500, 2500, 10000}, {"Innaffiatoio", "Vanga", "Temporale", "Mano del cielo"}}};
+  {7, "Interventi", "", "Intervieni # volte sul mondo.", C_(Interventi), {50, 500, 2500, 10000}, {"Innaffiatoio", "Vanga", "Temporale", "Mano del cielo"}},
+  {6, "Agenda", "Fai partire un intervento programmato.", "Fai partire # interventi programmati.", C_(Programmi), {1, 20, 100, 500}, {"Promemoria", "Sveglia", "Almanacco", "Orologio delle sfere"}}};      // in fondo: i numeri delle serie già scritte nei registri non cambiano
 #undef C_
 #undef P_
 #undef I_
@@ -82,7 +83,7 @@ std::vector<int> Registro::premia(const Mondo& m) {
   return std::exchange(appena_, {});
 }
 void Registro::comincia(const Mondo& m, bool nuovo) {
-  da_ = {}; da_.nuovo = nuovo; da_.specie = m.specie.size(); da_.rami = m.rami.size(); da_.villaggi = m.villaggi.size(); da_.passaggi = m.passaggi.size(); da_.scritti = m.biblioteca.size(); da_.eruzioni = m.geo.eruzioni; da_.giorno = m.giorno; da_.fatti = m.cronaca.size();
+  da_ = {}; da_.nuovo = nuovo; da_.specie = m.specie.size(); da_.rami = m.rami.size(); da_.villaggi = m.villaggi.size(); da_.passaggi = m.passaggi.size(); da_.scritti = m.biblioteca.size(); da_.eruzioni = m.geo.eruzioni; da_.avvii = m.agenda.avvii; da_.giorno = m.giorno; da_.fatti = m.cronaca.size();
   for (const auto& v : m.villaggi) da_.rovine += v.finito >= 0;
   for (const auto& s : m.scoperte) segna(Insieme::Scoperte, s.id);
 }
@@ -94,6 +95,7 @@ void Registro::giorno(const Mondo& m) {
   const auto cresce = [&](Conto q, size_t& prima, size_t ora) { if (ora > prima) somma(q, double(ora - prima)); prima = ora; };
   cresce(Conto::SpecieNate, da_.specie, m.specie.size()); cresce(Conto::Rami, da_.rami, m.rami.size()); cresce(Conto::Villaggi, da_.villaggi, m.villaggi.size()); cresce(Conto::Passaggi, da_.passaggi, m.passaggi.size()); cresce(Conto::Monografie, da_.scritti, m.biblioteca.size());
   if (m.geo.eruzioni > da_.eruzioni) somma(Conto::Eruzioni, m.geo.eruzioni - da_.eruzioni); da_.eruzioni = m.geo.eruzioni;
+  if (m.agenda.avvii > da_.avvii) somma(Conto::Programmi, m.agenda.avvii - da_.avvii); da_.avvii = m.agenda.avvii; segna(Insieme::Misure, formato_di(m));
   int fini = 0, grande = 0; for (const auto& v : m.villaggi) if (v.finito >= 0) ++fini; else { grande = std::max(grande, int(v.abitanti)); if (v.abitanti >= 40 && v.gini < .05f && m.giorno - v.nato > 60) compi(PartiUguali, m); } if (fini > da_.rovine) somma(Conto::Rovine, fini - da_.rovine); da_.rovine = fini;
   segui_cronaca(m, da_.fatti); for (; da_.fatti < m.cronaca.size(); ++da_.fatti) switch (m.cronaca[da_.fatti].tipo) { case Fatto::Estinzione: somma(Conto::Estinte); break; case Fatto::Tecnica: somma(Conto::Tecniche); break; case Fatto::Perdita: somma(Conto::Dimenticate); break; default: break; }
   if (c.ghiaccio >= .5f) somma(Conto::Freddo, passati);

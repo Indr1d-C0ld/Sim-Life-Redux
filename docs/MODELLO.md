@@ -4,7 +4,18 @@ Che cosa calcola Ecotono, da dove vengono le regole e dove finiscono le sue pret
 
 ## Tempo e spazio
 
-Il mondo ha 160 × 90 celle. Un tick è un giorno, diviso in quattro passi di movimento. L'anno dura 120 giorni, con quattro stagioni di 30. L'ordine del giorno è fisso: terra e clima, suolo, fuoco, alberi, fiori, bombi, arvicole, mattino dei villaggi, animali, sera dei villaggi, misure (`misure.cpp`).
+La mappa si sceglie alla nascita del mondo e poi non cambia più. Una cella è sempre la stessa cella: cambia quanto mondo c'è, non quanto è fine.
+
+| Misura | Celle | Rispetto alla media |
+|---|---:|---:|
+| Piccola | 80 × 45 | un quarto |
+| Media | 160 × 90 | 1 |
+| Grande | 240 × 135 | 2,25 volte |
+| Vasta | 320 × 180 | 4 volte |
+
+Lo scenario conserva la sua forma, per esempio le otto isole o la cresta fra le due valli, e si allarga con la mappa. Animali, villaggi e fiori iniziali crescono con l'area, così la densità di partenza è la stessa. Distanze di vista, passi e raggi restano in celle: su una mappa vasta due popolazioni si incontrano davvero meno. Il modello è stato tarato sulla media, e lì ogni mondo della versione 49 nasce e procede uguale bit per bit.
+
+Un tick è un giorno, diviso in quattro passi di movimento. L'anno dura 120 giorni, con quattro stagioni di 30. L'ordine del giorno è fisso: agenda, terra e clima, suolo, fuoco, alberi, fiori, bombi, arvicole, mattino dei villaggi, animali, sera dei villaggi, misure (`misure.cpp`), misure delle aree in agenda.
 
 ## Caso ripetibile
 
@@ -95,6 +106,20 @@ Ogni anno i cinque naturalisti confrontano la propria misura con quella dell'ann
 
 Una campagna parte da una previsione su **un solo esito, dichiarato prima**. Per questo il suo p non viene corretto, a differenza di quelli del laboratorio, dove si guardano diciotto esiti insieme. I verdetti sono tre: regge, smentita, incerta.
 
+## Agenda (`agenda.cpp`)
+
+Un programma dice che cosa fare, dove, quando. All'inizio di ogni giorno si applicano quelli attivi, nell'ordine in cui sono stati scritti.
+
+**Che cosa.** Diciannove azioni di due tipi. Cinque cambiano un fattore locale finché durano, e poi il luogo torna com'era: temperatura, pioggia, crescita, pressione di caccia, contagio. Se due aree si sovrappongono, i gradi si sommano e le percentuali si moltiplicano. Le altre agiscono sulle cose, ogni giorno in cui il programma è attivo: pascolo e arvicole imposti, animali liberati o rimossi, riserve d'energia, un gene spostato in chi vive lì, alberi, fiori, concime, fuoco, taglio, calamità. La barriera è un muro che cade quando il programma finisce. Una legge tenuta dall'agenda vale per tutto il mondo e alla fine torna al valore di prima; se nel frattempo la cambi tu, torna al tuo.
+
+**Dove.** Tutto il mondo, un cerchio o un rettangolo, ristretti a prati, boschi, rive, terre dei villaggi o terre selvatiche, a una fascia di quota e a una parte delle celle. Quale parte è deciso da un numero proprio del programma, quindi le celle sono le stesse ogni giorno. I filtri invece si guardano giorno per giorno: se un bosco brucia, il giorno dopo non è più bosco.
+
+**Quando.** Primo giorno, durata, intervallo, quante volte. Il primo giorno utile è domani: il passato non si programma.
+
+Ogni sera si misura l'intero perimetro, filtri esclusi: erba, alberi adulti, umidità, temperatura, selvatici, abitanti. Le sei serie partono dal giorno in cui il programma è stato scritto. **Un confronto fra prima e dopo non dice che cosa ha fatto l'intervento**, perché nel frattempo passano le stagioni: per quello serve il laboratorio, che fa vivere lo stesso mondo con e senza.
+
+Tutto ciò che un programma aggiunge o toglie entra nel conto dei nutrienti, come per gli interventi a mano. Un'agenda vuota non cambia nulla: gli stessi mondi della 49 danno la stessa impronta.
+
 ## Ventotto scoperte (`scoperte.cpp`)
 
 Ogni dieci giorni il programma cerca nei dati ventotto fenomeni noti, dalla cascata trofica al collasso di un villaggio. Una scoperta riporta la misura che l'ha fatta scattare e la fonte. Le soglie sono nostre: servono a riconoscere un andamento, non a dimostrare una teoria.
@@ -108,7 +133,9 @@ Per ogni coppia si copia il mondo, si cambia una cosa sola in una delle due copi
 | Effetto | media delle differenze dentro le coppie |
 | Intervallo | bootstrap percentile al 95% |
 | p | permutazione dei segni, bilaterale (esatta quando le coppie sono poche) |
-| Confronti multipli | Holm su diciotto esiti |
+| Confronti multipli | Holm su diciotto esiti; ventitré se si prova un solo programma dell'agenda |
+
+Con il fattore «L'agenda» il controllo vive senza il programma in esame e il trattamento con. Gli altri programmi restano in entrambi. Quando in esame c'è un programma solo, cinque esiti in più si misurano dentro la sua area: erba, alberi, selvatici, abitanti, umidità. Con i mondi nuovi la stessa agenda viene riportata in ciascuno, alla stessa distanza dall'inizio della prova.
 
 ## Registro e medaglie (`registro.cpp`)
 
@@ -118,6 +145,7 @@ Il registro legge le misure del giorno e le somma. Non scrive mai nel mondo: una
 
 - È un modello, non una previsione. Le grandezze non hanno unità reali.
 - Le celle sono grandi: un branco sta in una cella, una valle in poche decine.
+- Le misure piccola, grande e vasta non sono state tarate: usano i parametri della media. Nella piccola le popolazioni sono così ridotte che una forma può sparire per caso.
 - Molti parametri sono scelti perché il mondo resti vivo e leggibile, non stimati da dati.
 - Le società delle lepri usano schemi ricavati da studi su persone, molto semplificati. Non dicono nulla su popoli reali.
 - Nel primo anno la popolazione dei villaggi di solito esplode, esaurisce l'erba e crolla. È un effetto dell'avvio, con mondi pieni di risorse e senza campi. Per gli esperimenti sulle società conviene partire dal secondo o terzo anno.

@@ -4,7 +4,7 @@
 namespace eco {
 
 const char* const NOME_ATTO[19] = {"riposa", "cammina", "bruca", "beve", "caccia", "fugge", "corteggia", "raccoglie", "coltiva", "taglia legna", "costruisce", "fa la guardia", "insegna", "commercia", "cura i malati", "prende parte al rito", "accudisce i piccoli", "combatte", "migra"};
-constexpr size_t TETTO = 5200;
+constexpr int TETTO = 5200;                       // nel mondo di misura media; negli altri segue la superficie
 
 float capienza(const Tratti& t) { return 1 + 6 * std::pow(t.massa, .8f); }
 static float cresciuto(const Animale& a) { return .35f + .65f * a.sviluppo; }
@@ -24,9 +24,9 @@ Animale* trova(Mondo& m, std::uint32_t id) {        // gli animali restano in or
 const Animale* trova(const Mondo& m, std::uint32_t id) { return trova(const_cast<Mondo&>(m), id); }
 
 Animale* nuovo_animale(Mondo& m, int sp, int cella, const Genoma* g, const Animale* madre) {
-  if (m.animali.size() >= TETTO || !percorribile(m, cella)) return nullptr;
+  if (int(m.animali.size()) >= m.proporzione(TETTO) || !percorribile(m, cella)) return nullptr;
   Animale a;
-  a.id = ++m.uid; a.specie = std::int16_t(sp); a.cella = std::int16_t(cella);
+  a.id = ++m.uid; a.specie = std::int16_t(sp); a.cella = cella;
   for (auto& o : a.orma) o = a.cella;
   a.nato = std::int16_t(m.giorno); a.radice = a.id;
   Caso c = caso(m, Uso::Nascita, a.id);
@@ -38,7 +38,7 @@ Animale* nuovo_animale(Mondo& m, int sp, int cella, const Genoma* g, const Anima
   a.culla = a.cella; a.natale = m.massa[cella];
   if (madre) { a.madre = madre->id; a.radice = madre->radice; a.gen = std::int16_t(madre->gen + 1); a.villaggio = madre->villaggio; }
   // costumi e parole: chi cresce vicino parte da abitudini simili
-  const std::uint64_t zona = std::uint64_t(cx(cella) / 27 + 10 * (cy(cella) / 23)) * 97 + m.seme * 131ull;
+  const std::uint64_t zona = std::uint64_t(m.x(cella) / 27 + 10 * (m.y(cella) / 23)) * 97 + m.seme * 131ull;
   for (int k = 0; k < NTRATTI; ++k) a.costume[k] = std::uint8_t(madre ? madre->costume[k] : c.prova(.35f) ? c.intero(NVALORI) : int(mescola(zona + std::uint64_t(k)) % NVALORI));
   for (int k = 0; k < NPAROLE; ++k) a.parola[k] = std::uint8_t(madre ? madre->parola[k] : c.prova(.3f) ? c.intero(256) : int(mescola(zona + 40 + std::uint64_t(k)) % 256));
   impara_voce(m, a, madre);
@@ -142,7 +142,7 @@ void riclassifica(Mondo& m, const Animale& x, const Animale& y) {
     s.nome = madre.nome.substr(0, madre.nome.find(' ')) + " " + (sp0 == std::string::npos ? std::to_string(m.specie.size()) : s.latino.substr(sp0 + 1));
     meta = int(m.specie.size());
     m.specie.push_back(s);
-    m.odore.emplace_back(size_t(N), 0.f);
+    m.odore.emplace_back(size_t(m.N), 0.f);
     nuova = true;
   }
   auto segue = [&](const Animale& a) { return a.vivo && a.specie == sp && (a.id == cid || (distanza_genetica(a.g, g) <= T && distanza_genetica(a.g, g) < distanza_genetica(a.g, proto))); };
@@ -193,15 +193,15 @@ void indicizza(const Mondo& m, Banco& b) {
 }
 
 void tracce(Mondo& m, Banco& b) {
-  std::vector<float> tmp(static_cast<size_t>(N), 0.f);
+  std::vector<float> tmp(static_cast<size_t>(m.N), 0.f);
   for (size_t s = 0; s < m.specie.size(); ++s) {
     auto& o = m.odore[s];
     if (m.specie[s].viva <= 0) { if (!o.empty()) { o.clear(); o.shrink_to_fit(); } continue; }
-    if (o.empty()) o.assign(size_t(N), 0.f);
+    if (o.empty()) o.assign(size_t(m.N), 0.f);
     for (const auto& a : m.animali) if (a.vivo && size_t(a.specie) == s) o[size_t(a.cella)] += .5f + .5f * a.t.massa;
-    for (int y = 0; y < A; ++y) for (int x = 0; x < L; ++x) {
-      const int i = x + y * L;
-      const float sx = o[size_t(x ? i - 1 : i)], dx = o[size_t(x < L - 1 ? i + 1 : i)], su = o[size_t(y ? i - L : i)], giu = o[size_t(y < A - 1 ? i + L : i)];
+    for (int y = 0; y < m.A; ++y) for (int x = 0; x < m.L; ++x) {
+      const int i = x + y * m.L;
+      const float sx = o[size_t(x ? i - 1 : i)], dx = o[size_t(x < m.L - 1 ? i + 1 : i)], su = o[size_t(y ? i - m.L : i)], giu = o[size_t(y < m.A - 1 ? i + m.L : i)];
       tmp[size_t(i)] = (o[size_t(i)] * .44f + (sx + dx + su + giu) * .14f) * .80f;
     }
     o.swap(tmp);
@@ -212,13 +212,13 @@ void tracce(Mondo& m, Banco& b) {
   b.paura.resize(m.specie.size()); b.gusto.resize(m.specie.size());
   for (size_t s = 0; s < m.specie.size(); ++s) {
     if (m.specie[s].viva <= 0) continue;
-    b.paura[s].assign(size_t(N), 0.f); b.gusto[s].assign(size_t(N), 0.f);
+    b.paura[s].assign(size_t(m.N), 0.f); b.gusto[s].assign(size_t(m.N), 0.f);
     for (size_t z = 0; z < m.specie.size(); ++z) {
       if (z == s || m.specie[z].viva <= 0) continue;
       const float teme = preda_di(m, tipo[z], tipo[s]) * m.regole.predazione / 100, vuole = preda_di(m, tipo[s], tipo[z]);
       const auto& o = m.odore[z];
-      if (teme > .03f) for (size_t i = 0; i < size_t(N); ++i) b.paura[s][i] += teme * o[i];
-      if (vuole > .03f) for (size_t i = 0; i < size_t(N); ++i) b.gusto[s][i] += vuole * o[i];
+      if (teme > .03f) for (size_t i = 0; i < size_t(m.N); ++i) b.paura[s][i] += teme * o[i];
+      if (vuole > .03f) for (size_t i = 0; i < size_t(m.N); ++i) b.gusto[s][i] += vuole * o[i];
     }
   }
 }
@@ -244,20 +244,21 @@ void decide(Mondo& m, Banco& b, size_t k) {
   const int raggio = std::max(1, b.passi[k]);
   const float pericolo = paura[size_t(i)];
   // chi ha un compito nel villaggio lo svolge, a meno che non sia in pericolo o affamato
-  if (a.villaggio >= 0 && a.bersaglio < 0 && scacchi(i, m.villaggi[size_t(a.villaggio)].cella) > 7) { b.meta[k] = m.villaggi[size_t(a.villaggio)].cella; a.atto = Atto::Migra; return; }
+  if (a.villaggio >= 0 && a.bersaglio < 0 && m.scacchi(i, m.villaggi[size_t(a.villaggio)].cella) > 7) { b.meta[k] = m.villaggi[size_t(a.villaggio)].cella; a.atto = Atto::Migra; return; }
   if (a.villaggio >= 0 && a.bersaglio >= 0 && a.energia > cap * .16f) { b.meta[k] = a.bersaglio; return; }
-  if (a.t.dieta > .5f && fame > .40f && m.regole.predazione > 0) {      // cacciatori: la migliore preda in vista
+  if (a.t.dieta > .5f && fame > .40f && m.regole.predazione > 0 && qui(m.locale.caccia, i) > 0) {      // cacciatori: la migliore preda in vista
     const int vista = int(a.t.vista * (1 + .3f * a.t.fiuto));
     float meglio = .07f; int chi = -1;
-    disco(i, vista, [&](int j) {
+    disco(m, i, vista, [&](int j) {
       for (int q = b.testa[size_t(j)]; q >= 0; q = b.segue[size_t(q)]) {
         const Animale& p = m.animali[size_t(q)];
         if (p.specie == a.specie || p.id == a.id) continue;
+        if (!m.locale.caccia.empty() && m.locale.caccia[size_t(j)] <= 0) continue;      // qui la caccia è chiusa
         const float voglia = preda_di(m, a.t, p.t);
         if (voglia <= .04f) continue;
         // risposta funzionale di tipo III (Holling, 1959): una preda isolata lascia poche tracce e spesso passa inosservata
         if (c.uno() > .06f + .94f * std::tanh(.7f * std::max(0.f, m.odore[size_t(p.specie)][size_t(j)] - .7f))) continue;
-        const float punti = voglia * (.6f + fame) * (1.4f - .4f * cresciuto(p)) * (p.morbo == 2 ? 1.4f : 1) / (1.f + .45f * float(scacchi(i, j))) * (p.villaggio >= 0 && m.terra_di[j] >= 0 ? .45f : 1) * (.75f + .5f * c.uno());
+        const float punti = voglia * (.6f + fame) * (1.4f - .4f * cresciuto(p)) * (p.morbo == 2 ? 1.4f : 1) / (1.f + .45f * float(m.scacchi(i, j))) * (p.villaggio >= 0 && m.terra_di[j] >= 0 ? .45f : 1) * (.75f + .5f * c.uno());
         if (punti > meglio) { meglio = punti; chi = q; }
       }
     });
@@ -268,15 +269,15 @@ void decide(Mondo& m, Banco& b, size_t k) {
   const auto& gusto = b.gusto[size_t(a.specie)];
   const bool giovane = float(a.eta) > a.t.maturita * .7f && float(a.eta) < a.t.maturita * 2.2f;
   const std::uint64_t rotta = mescola(a.id * 31ull + std::uint64_t(a.eta / 9));
-  const int casa = a.villaggio >= 0 ? m.villaggi[size_t(a.villaggio)].cella : -1;
+  const int casa = a.villaggio >= 0 ? int(m.villaggi[size_t(a.villaggio)].cella) : -1;
   const Udito& u = udito(k); bool allarme = false;               // i richiami sentiti stamattina
   for (int corona = 0; corona < 3; ++corona) {
     const int r = corona == 0 ? 0 : corona == 1 ? (raggio + 1) / 2 : raggio;
     if (corona == 2 && r == (raggio + 1) / 2) break;
     for (int d = corona ? 1 : 0; d < (corona ? 9 : 1); ++d) {
-      const int x = cx(i) + DX[d] * r, y = cy(i) + DY[d] * r;
-      if (!dentro(x, y)) continue;
-      const int j = x + y * L;
+      const int x = m.x(i) + DX[d] * r, y = m.y(i) + DY[d] * r;
+      if (!m.dentro(x, y)) continue;
+      const int j = x + y * m.L;
       if (!terra(m, j) || !percorribile(m, j)) continue;
       float p = pasto_in(m, a, muso, j) * (.35f + 2.1f * fame);
       p -= paura[size_t(j)] * (.35f + 1.3f * a.t.prudente) * .8f;
@@ -286,10 +287,10 @@ void decide(Mondo& m, Banco& b, size_t k) {
       p += (m.albero[j] ? .16f : -.02f) * (muso - .35f) + (m.albero[j] ? .12f * std::min(1.f, pericolo) : 0);
       p -= .35f * m.neve[j] * (1 - .5f * a.t.pelo) + 1.4f * std::max(0.f, m.quota[j] - .60f);
       if (giovane && d) p += .20f * ((int(rotta & 7) + 1 == d) ? 1.f : 0.f);
-      if (casa >= 0) { const float dd = distanza(j, casa); p -= .09f * std::max(0.f, dd - 3.5f) * (1.15f - fame); }
+      if (casa >= 0) { const float dd = m.distanza(j, casa); p -= .09f * std::max(0.f, dd - 3.5f) * (1.15f - fame); }
       for (int z = 0; z < u.n; ++z) {                             // si dà ascolto secondo la fiducia, e secondo il senso che si attribuisce al timbro
         if (u.v[z].fede < .24f) continue;
-        const float q = u.v[z].fede / (1 + .5f * distanza(j, u.v[z].cella));
+        const float q = u.v[z].fede / (1 + .5f * m.distanza(j, u.v[z].cella));
         if (u.v[z].senso == PERICOLO) { p -= 1.1f * q; allarme = true; } else if (u.v[z].senso == CIBO) p += .55f * q * (.3f + fame);
       }
       p += .30f * c.uno();
@@ -302,17 +303,17 @@ void decide(Mondo& m, Banco& b, size_t k) {
 
 int un_passo(const Mondo& m, int i, int meta, Caso& c) {
   if (i == meta) return i;
-  const int dx = (cx(meta) > cx(i)) - (cx(meta) < cx(i)), dy = (cy(meta) > cy(i)) - (cy(meta) < cy(i));
-  const bool x_prima = std::abs(cx(meta) - cx(i)) > std::abs(cy(meta) - cy(i)) || (std::abs(cx(meta) - cx(i)) == std::abs(cy(meta) - cy(i)) && c.prova(.5f));
+  const int dx = (m.x(meta) > m.x(i)) - (m.x(meta) < m.x(i)), dy = (m.y(meta) > m.y(i)) - (m.y(meta) < m.y(i));
+  const bool x_prima = std::abs(m.x(meta) - m.x(i)) > std::abs(m.y(meta) - m.y(i)) || (std::abs(m.x(meta) - m.x(i)) == std::abs(m.y(meta) - m.y(i)) && c.prova(.5f));
   const int opz[5][2] = {{dx, dy}, {x_prima ? dx : 0, x_prima ? 0 : dy}, {x_prima ? 0 : dx, x_prima ? dy : 0}, {dx ? dx : 1, dy ? -dy : 1}, {dx ? -dx : -1, dy ? dy : -1}};
-  const int lontano = scacchi(i, meta);
+  const int lontano = m.scacchi(i, meta);
   for (int k = 0; k < 5; ++k) {
     const auto& o = opz[k];
     if (!o[0] && !o[1]) continue;
-    const int x = cx(i) + o[0], y = cy(i) + o[1];
-    if (!dentro(x, y)) continue;
-    const int j = x + y * L;
-    if (percorribile(m, j) && (k < 3 || scacchi(j, meta) <= lontano)) return j;
+    const int x = m.x(i) + o[0], y = m.y(i) + o[1];
+    if (!m.dentro(x, y)) continue;
+    const int j = x + y * m.L;
+    if (percorribile(m, j) && (k < 3 || m.scacchi(j, meta) <= lontano)) return j;
   }
   return i;
 }
@@ -356,10 +357,11 @@ void pascola(Mondo& m, Animale& a, float muso, float quota_giorno) {
 bool assale(Mondo& m, Banco& b, size_t k, size_t q, int passo) {
   Animale &a = m.animali[k], &p = m.animali[q];
   Caso c = caso(m, Uso::Caccia, a.id * 64ull + std::uint64_t(passo));
+  const float locale = qui(m.locale.caccia, p.cella); if (locale < 1 && !c.prova(locale)) return false;
   // il branco: chi insegue la stessa preda a due celle o meno
   float fa = forza(m, a);
   std::vector<size_t> branco{k};
-  if (a.t.gregario > .4f) disco(p.cella, 2, [&](int j) { for (int z = b.testa[size_t(j)]; z >= 0; z = b.segue[size_t(z)]) { const Animale& w = m.animali[size_t(z)]; if (size_t(z) != k && w.vivo && w.specie == a.specie && branco.size() < 7) { fa += forza(m, w) * (b.preda[size_t(z)] == int(q) ? 1 : .55f); branco.push_back(size_t(z)); } } });
+  if (a.t.gregario > .4f) disco(m, p.cella, 2, [&](int j) { for (int z = b.testa[size_t(j)]; z >= 0; z = b.segue[size_t(z)]) { const Animale& w = m.animali[size_t(z)]; if (size_t(z) != k && w.vivo && w.specie == a.specie && branco.size() < 7) { fa += forza(m, w) * (b.preda[size_t(z)] == int(q) ? 1 : .55f); branco.push_back(size_t(z)); } } });
   const int i = p.cella;
   // Prima bisogna raggiungerla: velocità, sorpresa, copertura, mimetismo.
   const float chiaro = valore(p.g, CHIARO), fondo = m.neve[i] > .3f ? .95f : m.albero[i] ? .28f : .52f, visibile = limita(std::abs(chiaro - fondo) * 1.6f);
@@ -369,10 +371,10 @@ bool assale(Mondo& m, Banco& b, size_t k, size_t q, int passo) {
     const Villaggio& v = m.villaggi[size_t(p.villaggio)];
     if (m.terra_di[i] == p.villaggio) fuga += .24f + ((v.noto >> PALIZZATA) & 1 ? .22f : 0) + .05f * std::min(4.f, float(v.case_));
   }
-  if (c.prova(limita(fuga, .05f, .95f))) { p.atto = Atto::Fugge; return false; }
+  if (c.prova(limita(locale > 1 ? fuga / locale : fuga, .05f, .95f))) { p.atto = Atto::Fugge; return false; }
   const float r = fa / std::max(.05f, forza(m, p));                 // soglie di SimLife 1.03: 2 e 8
   if (r < 2) return false;
-  if (r < 8 && !c.prova(limita(.26f + .095f * r) * limita(m.regole.predazione / 100, 0, 2))) { a.salute = limita(a.salute - .22f / r, .05f, 1); p.salute = limita(p.salute - .05f * r, .05f, 1); return false; }
+  if (r < 8 && !c.prova(limita(.26f + .095f * r) * limita(m.regole.predazione / 100, 0, 2) * std::max(1.f, locale))) { a.salute = limita(a.salute - .22f / r, .05f, 1); p.salute = limita(p.salute - .05f * r, .05f, 1); return false; }
   float carne = 8.5f * p.t.massa * cresciuto(p);
   incontra(m, Legami::Preda, a.specie, p.specie);
   muore(m, p, 2);
@@ -392,7 +394,7 @@ static void arrivi(Mondo& m) {
     Caso c = caso(m, Uso::Evento, 700 + std::uint64_t(s));
     if (!c.prova(.025f * m.regole.migranti / 100)) continue;
     int j = -1;
-    for (int q = 0; q < 40 && j < 0; ++q) { const bool lato = c.prova(.36f); const int x = lato ? (c.prova(.5f) ? 1 : L - 2) : c.intero(L), y = lato ? c.intero(A) : (c.prova(.5f) ? 1 : A - 2); if (terra(m, x + y * L) && percorribile(m, x + y * L)) j = x + y * L; }
+    for (int q = 0; q < 40 && j < 0; ++q) { const bool lato = c.prova(.36f); const int x = lato ? (c.prova(.5f) ? 1 : m.L - 2) : c.intero(m.L), y = lato ? c.intero(m.A) : (c.prova(.5f) ? 1 : m.A - 2); if (terra(m, x + y * m.L) && percorribile(m, x + y * m.L)) j = x + y * m.L; }
     if (j < 0) continue;
     const float larghi = 1.f; int entrati = 0;
     for (int q = 0; q < GRUPPO[s]; ++q) { const Genoma g = genoma_base(s, c, larghi); if (Animale* a = nuovo_animale(m, s, j, &g, nullptr)) { a->eta = std::int16_t(a->t.maturita * (1 + c.uno())); a->energia = capienza(a->t) * .8f; a->femmina = std::uint8_t(q & 1); ++entrati; } }
@@ -403,7 +405,7 @@ static void arrivi(Mondo& m) {
 void giorno_animali(Mondo& m) {
   thread_local Banco b;
   const size_t n = m.animali.size();
-  b.testa.assign(size_t(N), -1); b.segue.assign(n, -1); b.meta.assign(n, 0); b.preda.assign(n, -1); b.passi.assign(n, 0);
+  b.testa.assign(size_t(m.N), -1); b.segue.assign(n, -1); b.meta.assign(n, 0); b.preda.assign(n, -1); b.passi.assign(n, 0);
   tracce(m, b);
   indicizza(m, b);
 
@@ -436,9 +438,9 @@ void giorno_animali(Mondo& m) {
     const float vecchio = float(a.eta) / a.t.vita;
     if (vecchio > .8f && c.prova((vecchio - .8f) * .16f)) { muore(m, a, 1); continue; }
     if (!percorribile(m, a.cella)) {                                          // fuoco, acqua o muro sotto le zampe
-      int via = -1; vicini(a.cella, [&](int j) { if (via < 0 && percorribile(m, j) && terra(m, j)) via = j; });
+      int via = -1; vicini(m, a.cella, [&](int j) { if (via < 0 && percorribile(m, j) && terra(m, j)) via = j; });
       if (via < 0) { muore(m, a, 4); continue; }
-      a.cella = std::int16_t(via);
+      a.cella = via;
     }
     if (m.fuoco[a.cella] && c.prova(.5f)) { muore(m, a, 4); continue; }
     const float p = a.t.passo * (.6f + .4f * cresciuto(a)) * (a.morbo == 2 ? .5f : 1) * (m.neve[a.cella] > .4f ? .7f : 1) + (m.usura[a.cella] > 70 ? .5f : 0);
@@ -465,17 +467,17 @@ void giorno_animali(Mondo& m) {
         if (!p.vivo) { b.preda[k] = -1; meta = a.cella; } else meta = p.cella;
       }
       if (passo < b.passi[k] || (b.preda[k] >= 0 && passo < b.passi[k] + 1) || lavora) {
-        if (!(lavora && scacchi(a.cella, meta) <= (passo >= 2 ? 1 : 0))) {
+        if (!(lavora && m.scacchi(a.cella, meta) <= (passo >= 2 ? 1 : 0))) {
           const int j = un_passo(m, a.cella, meta, c);
           if (j != a.cella) {
-            if (cx(j) != cx(a.cella)) a.verso = cx(j) > cx(a.cella) ? 1 : -1;
-            a.cella = std::int16_t(j);
+            if (m.x(j) != m.x(a.cella)) a.verso = m.x(j) > m.x(a.cella) ? 1 : -1;
+            a.cella = j;
             a.energia -= .005f * a.t.massa;
             if (terra(m, j) && c.prova(a.villaggio >= 0 ? .7f : .12f) && m.usura[j] < 200) ++m.usura[j];
           }
         }
       }
-      if (b.preda[k] >= 0 && scacchi(a.cella, m.animali[size_t(b.preda[k])].cella) <= 1) { if (assale(m, b, k, size_t(b.preda[k]), passo)) b.meta[k] = a.cella; }
+      if (b.preda[k] >= 0 && m.scacchi(a.cella, m.animali[size_t(b.preda[k])].cella) <= 1) { if (assale(m, b, k, size_t(b.preda[k]), passo)) b.meta[k] = a.cella; }
       a.orma[passo + 1] = a.cella;
       if (a.bersaglio != -2 && (!lavora || passo == 1)) pascola(m, a, valore(a.g, MUSO), .30f * std::pow(a.t.massa, .75f));
     }
@@ -493,12 +495,12 @@ void giorno_animali(Mondo& m) {
       if (!a.vivo || a.morbo != 2) continue;
       const Ceppo q = ceppo(m, a.ceppo);
       Caso c = caso(m, Uso::Morbo, 1000000ull + a.id);
-      disco(a.cella, 1, [&](int j) {
+      disco(m, a.cella, 1, [&](int j) {
         for (int z = b.testa[size_t(j)]; z >= 0; z = b.segue[size_t(z)]) {
           const Animale& w = m.animali[size_t(z)];
           if (size_t(z) == k || (w.morbo && w.morbo != 3)) continue;
           const float stretto = w.specie == a.specie ? 1 : m.specie[size_t(w.specie)].piano == m.specie[size_t(a.specie)].piano ? .7f : .10f;
-          if (c.prova(limita(.17f * q.contagio * stretto * (1.2f - .75f * difesa(m, w, a.ceppo)) * m.regole.morbo / 100))) { nuovi.push_back({size_t(z), a.ceppo}); incontra(m, Legami::Contagio, a.specie, w.specie); }
+          if (c.prova(limita(.17f * q.contagio * stretto * (1.2f - .75f * difesa(m, w, a.ceppo)) * m.regole.morbo / 100 * qui(m.locale.contagio, w.cella)))) { nuovi.push_back({size_t(z), a.ceppo}); incontra(m, Legami::Contagio, a.specie, w.specie); }
         }
       });
     }
@@ -556,7 +558,7 @@ void giorno_animali(Mondo& m) {
     if (a.villaggio >= 0) { const Villaggio& v = m.villaggi[size_t(a.villaggio)]; voglia *= .42f + .58f * limita(1.8f * v.cibo / float(std::max(1, v.abitanti))); }     // dove il granaio è vuoto si aspetta
     if (a.t.dieta > .5f || piano == 5) {                                      // i predatori tengono un territorio: dove sono già in tanti non si riproducono
       int soci = 0;
-      disco(a.cella, 9, [&](int j) { for (int z = b.testa[size_t(j)]; z >= 0; z = b.segue[size_t(z)]) soci += m.animali[size_t(z)].vivo && m.animali[size_t(z)].specie == a.specie; });
+      disco(m, a.cella, 9, [&](int j) { for (int z = b.testa[size_t(j)]; z >= 0; z = b.segue[size_t(z)]) soci += m.animali[size_t(z)].vivo && m.animali[size_t(z)].specie == a.specie; });
       const float altri = float(std::max(0, soci - 2));
       voglia *= .7f / (1 + .8f * altri + .15f * altri * altri);
     }
@@ -564,11 +566,11 @@ void giorno_animali(Mondo& m) {
     if (!c.prova(voglia)) continue;
     // la femmina sceglie: parata, salute, costumi affini
     float meglio = .20f + .22f * a.t.prudente; int chi = -1;
-    disco(a.cella, a.t.dieta > .5f ? 14 : a.t.massa > .7f ? 8 : 5, [&](int j) {
+    disco(m, a.cella, a.t.dieta > .5f ? 14 : a.t.massa > .7f ? 8 : 5, [&](int j) {
       for (int z = b.testa[size_t(j)]; z >= 0; z = b.segue[size_t(z)]) {
         const Animale& w = m.animali[size_t(z)];
         if (w.femmina || w.specie != a.specie || !w.vivo || !adulto(w) || w.morbo == 2 || w.id == a.padre || w.madre == a.id) continue;
-        const float punti = .42f * w.t.parata + .30f * w.salute * limita(w.energia / capienza(w.t)) + (a.villaggio >= 0 ? .22f * somiglianza(a, w) + .002f * w.fama : .12f) - .025f * float(scacchi(j, a.cella)) + .22f * c.uno() - (w.madre == a.madre && a.madre ? .5f : 0);
+        const float punti = .42f * w.t.parata + .30f * w.salute * limita(w.energia / capienza(w.t)) + (a.villaggio >= 0 ? .22f * somiglianza(a, w) + .002f * w.fama : .12f) - .025f * float(m.scacchi(j, a.cella)) + .22f * c.uno() - (w.madre == a.madre && a.madre ? .5f : 0);
         if (punti > meglio) { meglio = punti; chi = z; }
       }
     });
@@ -594,7 +596,7 @@ void giorno_animali(Mondo& m) {
     Caso c = caso(m, Uso::Lavoro, 40000000ull + a.id);
     if (!c.prova(.12f)) continue;
     int rio = -1, tronco = -1;
-    disco(a.cella, 2, [&](int j) { if (guado(m, j) && rio < 0) rio = j; if (m.albero[j] && m.vigore[j] > 40 && (tronco < 0 || c.prova(.4f))) tronco = j; });
+    disco(m, a.cella, 2, [&](int j) { if (guado(m, j) && rio < 0) rio = j; if (m.albero[j] && m.vigore[j] > 40 && (tronco < 0 || c.prova(.4f))) tronco = j; });
     if (rio < 0 || tronco < 0 || m.diga[rio] > 200) continue;
     const int taglio = std::min<int>(m.vigore[tronco], 30);
     m.vigore[tronco] = std::uint8_t(m.vigore[tronco] - taglio); m.lettiera[tronco] += N_ALBERO * float(taglio) / 255;

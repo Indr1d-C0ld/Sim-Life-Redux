@@ -52,10 +52,10 @@ bool sommerge(Mondo& m, int i, Acqua che) {
 }
 
 bool interviene(Mondo& m, Mano mano, int cella, int variante, int raggio) {
-  if (cella < 0 || cella >= N) return false;
+  if (cella < 0 || cella >= m.N) return false;
   bool fatto = false;
   Caso c = caso(m, Uso::Evento, std::uint64_t(cella) * 31 + std::uint64_t(mano) + m.cronaca.size() * 977);
-  std::vector<int> zona; disco(cella, raggio, [&](int j) { zona.push_back(j); });
+  std::vector<int> zona; disco(m, cella, raggio, [&](int j) { zona.push_back(j); });
   switch (mano) {
     case Mano::Osserva: case Mano::N: return false;
     case Mano::Semina: for (const int j : zona) if (terra(m, j) && !m.albero[j] && m.opera[j] < 0 && !m.muro[j] && c.prova(raggio ? .55f : 1)) {
@@ -70,11 +70,11 @@ bool interviene(Mondo& m, Mano mano, int cella, int variante, int raggio) {
       fatto = true;
     } break;
     case Mano::Acqua: {                          // lo stagno è una conca vera: resta anche quando il rilievo si ricalcola
-      float orlo = 1; disco(cella, raggio + 1, [&](int j) { if (terra(m, j)) orlo = std::min(orlo, m.quota[j]); });
+      float orlo = 1; disco(m, cella, raggio + 1, [&](int j) { if (terra(m, j)) orlo = std::min(orlo, m.quota[j]); });
       for (const int j : zona) if (terra(m, j)) { sommerge(m, j, Acqua::Lago); m.quota[j] = std::max(m.geo.mare + .002f, std::min(m.quota[j], orlo - .03f)); fatto = true; } break;
     }
     case Mano::Alza: case Mano::Abbassa: for (const int j : zona) {
-      const float d = 1 - distanza(j, cella) / float(raggio + 1);
+      const float d = 1 - m.distanza(j, cella) / float(raggio + 1);
       m.quota[j] = limita(m.quota[j] + (mano == Mano::Alza ? .05f : -.05f) * (.3f + d));
       if (mano == Mano::Abbassa) m.muro[j] = 0;
       if (terra(m, j) && m.quota[j] < m.geo.mare) sommerge(m, j, Acqua::Lago);
@@ -91,8 +91,8 @@ bool interviene(Mondo& m, Mano mano, int cella, int variante, int raggio) {
     }
     if (fatto) { sgombera(m); annota(m, Fatto::Intervento, cella, "Liberati esemplari di " + m.specie[size_t(variante)].latino + "."); }
     break;
-    case Mano::Rimuovi: for (auto& a : m.animali) if (scacchi(a.cella, cella) <= raggio) { m.tolti += double(a.riserva) + a.beni; a.riserva = a.beni = 0; if (a.villaggio >= 0) lascia_villaggio(m, a); a.vivo = 0; fatto = true; } sgombera(m); break;
-    case Mano::Contagio: { if (!m.ceppi) m.ceppi = 1; for (auto& a : m.animali) if (scacchi(a.cella, cella) <= std::max(1, raggio) && a.morbo != 2) { contagia(m, a, m.ceppi); fatto = true; } if (fatto) annota(m, Fatto::Morbo, cella, "Il ceppo " + std::to_string(m.ceppi) + " viene introdotto."); } break;
+    case Mano::Rimuovi: for (auto& a : m.animali) if (m.scacchi(a.cella, cella) <= raggio) { m.tolti += double(a.riserva) + a.beni; a.riserva = a.beni = 0; if (a.villaggio >= 0) lascia_villaggio(m, a); a.vivo = 0; fatto = true; } sgombera(m); break;
+    case Mano::Contagio: { if (!m.ceppi) m.ceppi = 1; for (auto& a : m.animali) if (m.scacchi(a.cella, cella) <= std::max(1, raggio) && a.morbo != 2) { contagia(m, a, m.ceppi); fatto = true; } if (fatto) annota(m, Fatto::Morbo, cella, "Il ceppo " + std::to_string(m.ceppi) + " viene introdotto."); } break;
     case Mano::Concime: for (const int j : zona) if (terra(m, j)) { m.minerale[j] += .4f; m.aggiunti += .4; fatto = true; } break;
     case Mano::Muro: for (const int j : zona) if (terra(m, j) && m.opera[j] < 0) { if (variante % 2 == 0 && !m.muro[j]) { ripulisci_flora(m, j); m.lettiera[j] += m.erba[j]; m.erba[j] = 0; m.muro[j] = 1; fatto = true; } else if (variante % 2 && m.muro[j]) { m.muro[j] = 0; fatto = true; } } break;
     case Mano::Taglia: for (const int j : zona) if (m.albero[j] || m.fiore[j].vivo) { ripulisci_flora(m, j); fatto = true; } break;
@@ -100,21 +100,21 @@ bool interviene(Mondo& m, Mano mano, int cella, int variante, int raggio) {
   if (fatto && (mano == Mano::Acqua || mano == Mano::Alza || mano == Mano::Abbassa)) {
     const Campo<Acqua> prima = m.acqua;
     deriva_acque(m);
-    for (int i = 0; i < N; ++i) if (prima[i] == Acqua::Terra && !terra(m, i)) { const Acqua nuova = m.acqua[i]; m.acqua[i] = Acqua::Terra; sommerge(m, i, nuova); }
+    for (int i = 0; i < m.N; ++i) if (prima[i] == Acqua::Terra && !terra(m, i)) { const Acqua nuova = m.acqua[i]; m.acqua[i] = Acqua::Terra; sommerge(m, i, nuova); }
   }
   return fatto;
 }
 
 void calamita(Mondo& m, Calamita q, int cella) {
   Caso c = caso(m, Uso::Evento, 555 + std::uint64_t(q) + m.cronaca.size() * 31);
-  if (cella < 0) { do cella = c.intero(N); while (!terra(m, cella)); }
+  if (cella < 0) { do cella = c.intero(m.N); while (!terra(m, cella)); }
   switch (q) {
     case Calamita::Siccita: m.clima.cielo = 0; m.clima.resta = 45; m.clima.anomalia += 5; annota(m, Fatto::Clima, -1, "Comincia una lunga siccità."); break;
     case Calamita::Gelo: m.clima.anomalia -= 16; m.clima.temperatura -= 9; m.clima.cielo = 4; m.clima.resta = 5; annota(m, Fatto::Clima, -1, "Un'ondata di gelo scende sulla regione."); break;
     case Calamita::Alluvione: {
       m.clima.cielo = 3; m.clima.resta = 4;
-      std::vector<std::uint8_t> sotto(size_t(N), 0);
-      for (int i = 0; i < N; ++i) if (terra(m, i) && m.dacqua[i] <= 2 && m.quota[i] < .5f && m.valle[i] >= 0) {
+      std::vector<std::uint8_t> sotto(size_t(m.N), 0);
+      for (int i = 0; i < m.N; ++i) if (terra(m, i) && m.dacqua[i] <= 2 && m.quota[i] < .5f && m.valle[i] >= 0) {
         sotto[size_t(i)] = 1; m.umido[i] = 1; m.fuoco[i] = 0;
         const float limo = m.erba[i] * .6f; m.erba[i] -= limo; m.lettiera[i] += limo; m.minerale[i] += .05f; m.aggiunti += .05f;
         if (m.opera[i] >= 0) { Edificio& e = m.opere[size_t(m.opera[i])]; e.integro -= .45f; }
@@ -122,10 +122,10 @@ void calamita(Mondo& m, Calamita q, int cella) {
       for (auto& a : m.animali) if (sotto[size_t(a.cella)] && c.prova(.22f)) muore(m, a, 4);
       sgombera(m); annota(m, Fatto::Clima, -1, "I fiumi escono dagli argini. Le valli si coprono di limo."); break;
     }
-    case Calamita::Incendio: { for (int k = 0; k < 5; ++k) { const int x = cx(cella) + c.intero(7) - 3, y = cy(cella) + c.intero(7) - 3; if (dentro(x, y) && terra(m, x + y * L)) m.fuoco[x + y * L] = 3; } annota(m, Fatto::Fuoco, cella, "Un incendio divampa."); break; }
+    case Calamita::Incendio: { for (int k = 0; k < 5; ++k) { const int x = m.x(cella) + c.intero(7) - 3, y = m.y(cella) + c.intero(7) - 3; if (m.dentro(x, y) && terra(m, x + y * m.L)) m.fuoco[x + y * m.L] = 3; } annota(m, Fatto::Fuoco, cella, "Un incendio divampa."); break; }
     case Calamita::Eruzione: {
-      for (int i = 0; i < N; ++i) {
-        const float d = distanza(i, cella);
+      for (int i = 0; i < m.N; ++i) {
+        const float d = m.distanza(i, cella);
         if (d > 22) continue;
         m.quota[i] = limita(m.quota[i] + .30f * std::exp(-d * d / 26) - (d < 1.6f ? .16f : 0), 0, .97f);
         if (!terra(m, i)) continue;
@@ -134,17 +134,17 @@ void calamita(Mondo& m, Calamita q, int cella) {
         m.cenere[i] = std::uint8_t(std::max<int>(m.cenere[i], cen));
         m.minerale[i] += .35f * (1 - d / 22); m.aggiunti += .35f * (1 - d / 22);
       }
-      for (auto& a : m.animali) if (const float d = distanza(a.cella, cella); d < 6 || (d < 14 && c.prova(.3f))) muore(m, a, 4);
-      for (auto& e : m.opere) if (distanza(e.cella, cella) < 8) e.integro = -.1f;
+      for (auto& a : m.animali) if (const float d = m.distanza(a.cella, cella); d < 6 || (d < 14 && c.prova(.3f))) muore(m, a, 4);
+      for (auto& e : m.opere) if (m.distanza(e.cella, cella) < 8) e.integro = -.1f;
       sgombera(m); m.clima.anomalia -= 4; cade_cenere(m, cella, 22); ++m.geo.eruzioni; m.geo.ultima = m.giorno;
       annota(m, Fatto::Mondo, cella, "Una bocca si apre nella terra: eruzione."); break;
     }
     case Calamita::Pestilenza: {
       ++m.ceppi;
       // comincia dove si vive più fitti
-      std::vector<int> folla(size_t(N), 0); for (const auto& a : m.animali) disco(a.cella, 2, [&](int j) { ++folla[size_t(j)]; });
+      std::vector<int> folla(size_t(m.N), 0); for (const auto& a : m.animali) disco(m, a.cella, 2, [&](int j) { ++folla[size_t(j)]; });
       const int dove = int(std::max_element(folla.begin(), folla.end()) - folla.begin()); int presi = 0;
-      for (auto& a : m.animali) if (scacchi(a.cella, dove) <= 2 && presi < 7) { contagia(m, a, m.ceppi); ++presi; }
+      for (auto& a : m.animali) if (m.scacchi(a.cella, dove) <= 2 && presi < 7) { contagia(m, a, m.ceppi); ++presi; }
       annota(m, Fatto::Morbo, dove, "Compare un morbo nuovo, il ceppo " + std::to_string(m.ceppi) + "."); break;
     }
     case Calamita::N: break;

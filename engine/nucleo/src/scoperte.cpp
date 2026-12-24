@@ -38,7 +38,7 @@ void giorno_scoperte(Mondo& m) {
   auto gia = [&](int k) { for (const auto& s : m.scoperte) if (s.id == k) return true; return false; };
   auto trovata = [&](int k, int cella, std::string prova) {
     if (gia(k)) return;
-    m.scoperte.push_back({std::uint8_t(k), m.giorno, std::int16_t(cella), prova});
+    m.scoperte.push_back({std::uint8_t(k), m.giorno, Cella(cella), prova});
     annota(m, Fatto::Scoperta, cella, std::string("Scoperta: ") + SCHEDE[size_t(k)].nome + ".");
   };
   const auto& st = m.storia;
@@ -76,13 +76,13 @@ void giorno_scoperte(Mondo& m) {
   }
   if (!gia(6) && n > 2 * GIORNI_ANNO && m.giorno % 30 == 0) {
     const Campione& p = indietro(2 * GIORNI_ANNO);
-    int giovani[NALBERI] = {}, tot = 0; for (int i = 0; i < N; ++i) if (m.albero[i] && m.vigore[i] < 130) { ++giovani[m.albero[i]]; ++tot; }
+    int giovani[NALBERI] = {}, tot = 0; for (int i = 0; i < m.N; ++i) if (m.albero[i] && m.vigore[i] < 130) { ++giovani[m.albero[i]]; ++tot; }
     if (o.alberi > 1.3f * p.alberi && o.alberi > p.alberi + 150 && (giovani[Betulla] + giovani[Pino]) * 2 > tot) trovata(6, -1, "Alberi adulti da " + std::to_string(int(p.alberi)) + " a " + std::to_string(int(o.alberi)) + " in due anni.");
   }
   for (size_t k = 0; k < m.villaggi.size(); ++k) {
     const Villaggio& v = m.villaggi[k];
     if (v.finito >= 0) { if (v.massimo >= 18 && v.finito >= m.giorno - 10) trovata(18, v.cella, v.nome + " arrivò a " + std::to_string(v.massimo) + " abitanti ed è durato " + std::to_string(v.finito - v.nato) + " giorni."); continue; }
-    float erba = 0; int q = 0; disco(v.cella, 5, [&](int j) { if (terra(m, j) && m.opera[j] < 0) { erba += m.erba[j]; ++q; } }); erba /= float(std::max(1, q));
+    float erba = 0; int q = 0; disco(m, v.cella, 5, [&](int j) { if (terra(m, j) && m.opera[j] < 0) { erba += m.erba[j]; ++q; } }); erba /= float(std::max(1, q));
     const int st_ = stagione(m.giorno);
     if (v.misura < .40f && erba < .13f && v.carestia > 3 && st_ < 2 && v.abitanti >= 8) trovata(7, v.cella, v.nome + ": erba al " + cent(erba) + "% intorno al villaggio, " + std::to_string(v.affamati) + " affamati su " + std::to_string(v.abitanti) + ".");
     if (v.misura > .58f && m.giorno - v.nato > 240 && erba > .30f && v.abitanti >= 12) trovata(8, v.cella, v.nome + ": Misura al " + cent(v.misura) + "%, erba al " + cent(erba) + "% dopo " + std::to_string(m.giorno - v.nato) + " giorni.");
@@ -106,7 +106,7 @@ void giorno_scoperte(Mondo& m) {
     int malati = 0, guariti = 0; for (const auto& a : m.animali) { malati += a.morbo == 1 || a.morbo == 2; guariti += a.morbo == 3; }
     if (!malati && guariti > 60 && guariti < int(m.animali.size()) * 7 / 10) trovata(15, -1, std::to_string(guariti) + " guariti, " + std::to_string(int(m.animali.size()) - guariti) + " mai contagiati.");
   }
-  if (!gia(19)) { int dighe = 0, dove = -1; for (int i = 0; i < N; ++i) if (m.diga[i] > 90) { ++dighe; dove = i; } if (dighe >= 4) trovata(19, dove, std::to_string(dighe) + " dighe solide sui ruscelli."); }
+  if (!gia(19)) { int dighe = 0, dove = -1; for (int i = 0; i < m.N; ++i) if (m.diga[i] > 90) { ++dighe; dove = i; } if (dighe >= 4) trovata(19, dove, std::to_string(dighe) + " dighe solide sui ruscelli."); }
   // dalla versione 49: terra, erbario, voci
   if (!gia(20)) for (const auto& r : m.resti) if (r.stato == 2 && profondita(m, r) >= .2f) { const int mm = int(profondita(m, r) * 10 + .5f); trovata(20, r.cella, m.specie[size_t(r.specie)].latino + ", morto il giorno " + std::to_string(r.morto) + ", sotto " + std::to_string(mm) + " mm di sedimento."); break; }
   if (!gia(21)) for (const auto& p : m.passaggi) if (p.tipo == Passaggio::Contatto) { bool ponte = false; for (const auto& q : m.passaggi) ponte = ponte || (q.tipo == Passaggio::Ponte && q.giorno <= p.giorno && std::minmax(q.a, q.b) == std::minmax(p.a, p.b)); if (ponte) { trovata(21, p.cella, m.specie[size_t(p.specie)].latino + ": primo nato fra " + nome_terra(m.seme, p.a) + " e " + nome_terra(m.seme, p.b) + ", il giorno " + std::to_string(p.giorno) + "."); break; } }
@@ -127,7 +127,7 @@ void giorno_scoperte(Mondo& m) {
       if (x >= 20 && y > 0 && y * 100 < x * 45) { trovata(25, -1, m.specie[s].latino + ": da " + std::to_string(x) + " settori occupati a " + std::to_string(y) + " alla fine del freddo, e vive ancora."); break; }
     }
   }
-  if (!gia(26) && !m.colonne.empty()) { const int g = m.geo.ultima; if (g > 0) { int q = 0; for (const auto& c : m.colonne) for (int k = 0; k < c.n; ++k) q += c.s[k].tipo == Roccia::Cenere && c.s[k].dal == g; if (q >= 10) trovata(26, -1, "La cenere del giorno " + std::to_string(g) + " si trova in " + std::to_string(q) + " settori su " + std::to_string(NSETTORI) + "."); } }
+  if (!gia(26) && !m.colonne.empty()) { const int g = m.geo.ultima; if (g > 0) { int q = 0; for (const auto& c : m.colonne) for (int k = 0; k < c.n; ++k) q += c.s[k].tipo == Roccia::Cenere && c.s[k].dal == g; if (q >= 10) trovata(26, -1, "La cenere del giorno " + std::to_string(g) + " si trova in " + std::to_string(q) + " settori su " + std::to_string(m.NSETTORI) + "."); } }
 }
 
 }  // namespace eco

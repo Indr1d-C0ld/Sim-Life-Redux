@@ -40,7 +40,7 @@ Le mani sono nella colonna a sinistra: scegli e trascina sulla mappa. **+** e **
 
 ## Le pagine
 
-**P** popolazioni · **E** specie · **I** editor · **O** società · **L** laboratorio · **C** cronaca · **K** scoperte, medaglie, registro · **R** leggi · **Z** atlante · **B** erbario · **J** voci · **Y** enciclopedia · **U** museo · **Q** istituto · **H** aiuto
+**P** popolazioni · **E** specie · **I** editor · **O** società · **L** laboratorio · **C** cronaca · **K** scoperte, medaglie, registro · **R** leggi · **Z** atlante · **B** erbario · **J** voci · **Y** enciclopedia · **U** museo · **Q** istituto · **F2** agenda · **H** aiuto
 
 Lo stesso tasto apre e chiude una pagina. Le icone in basso a destra fanno lo stesso col mouse.
 
@@ -79,6 +79,31 @@ Oltre l'ultima vetrina si passa alla campata o alla sala seguente. Nella quarta 
 
 *Naturalisti* mostra le cinque misure e gli scritti di ciascuno. *Campagne* ne propone dieci: scegli coppie e giorni, poi leggi il referto. Sotto le sei coppie il verdetto resta sempre incerto. *Biblioteca* tiene fino a 160 scritti: si cercano, si segnano come preferiti, si annotano. Quando sono troppi esce il più vecchio; quelli preferiti o annotati escono per ultimi.
 
+### Agenda
+
+![Il modulo di un programma, la cartina, il calendario](immagini/agenda.png)
+
+Un programma è un intervento con un luogo e una data. A sinistra c'è l'elenco, al centro che cosa e quando, a destra dove, sotto che cosa è successo.
+
+1. Scegli **che cosa** e quanto. Dove serve compaiono altre scelte: la specie, l'età, la pianta, il gene, la calamità, la legge.
+2. Scegli **quando**: il primo giorno, oppure l'inizio della prossima stagione con quel nome, la durata, le ripetizioni. *Su misura* lascia fissare intervallo e numero di volte; *Senza fine* continua finché non lo togli.
+3. Scegli **dove**. Un clic sulla cartina mette il centro, trascinando si allarga l'area, la rotella la ritocca. Con *Solo*, *Quota* e *Celle* la restringi. In basso leggi quante celle, quanti animali e quanti villaggi colpirebbe oggi.
+4. **Metti in agenda.** Fino a quel momento è una bozza e il mondo non cambia.
+
+Modificare un programma funziona allo stesso modo: le novità valgono da quando premi *Applica le modifiche*. Il simbolo della pausa nell'elenco lo sospende senza cancellarlo; *Rimetti* riporta l'ultimo tolto.
+
+Nel riquadro in basso, *Calendario* mostra i giorni attivi per uno, tre o dieci anni. *Prima e dopo* segue sei misure dell'area, con i giorni attivi in evidenza. *Diario* elenca ogni atto, con le celle e gli animali toccati. I due elenchi si esportano in CSV.
+
+*Mostra sul mondo* disegna l'area sulla mappa. Dalla scheda di un animale, di un villaggio o di una cella l'icona dell'agenda apre un programma già centrato lì.
+
+*Metti alla prova* apre il laboratorio: due copie del tuo mondo, una con il programma e una senza.
+
+#### Protocolli
+
+![Gli otto protocolli già pronti](immagini/agenda-protocolli.png)
+
+Un'agenda intera si scrive in un file di testo e si rilegge in un altro mondo, anche di misura diversa: i luoghi sono in centesimi della mappa e le date in giorni da oggi. I file stanno nella cartella `protocolli`, accanto alle partite. Otto sono già pronti. Se un file ha un errore, il gioco dice in quale riga.
+
 ### Medaglie e registro
 
 Sono due schede della pagina **K**. Un clic su una categoria la apre da vicino, un altro clic torna a tutte. Fermando il puntatore su un'icona si legge che cosa chiede e a che punto sei; se l'hai già presa, quando e in quale mondo. L'avviso di una medaglia nuova compare in basso: un clic porta alla bacheca.
@@ -88,7 +113,7 @@ Il registro conta soltanto ciò che accade mentre giochi. Se carichi una partita
 ## Fare un esperimento
 
 1. Porta il mondo al momento che ti interessa. Per le società conviene il secondo o il terzo anno.
-2. Apri il laboratorio (**L**) e scegli che cosa cambia: una delle ventisette leggi oppure uno dei sette interventi.
+2. Apri il laboratorio (**L**) e scegli che cosa cambia: una delle ventisette leggi, uno dei sette interventi, oppure l'agenda.
 3. Fissa controllo, trattamento, durata e coppie. Servono almeno dieci coppie perché un effetto possa superare la correzione.
 4. Scegli se replicare questo mondo o usarne uno diverso per ogni coppia. Nel primo caso la risposta vale per il tuo mondo, nel secondo per quel tipo di mondi.
 5. Leggi l'intervallo prima del p: dice quanto è grande l'effetto, non solo se c'è.
@@ -99,11 +124,21 @@ La stessa prova si può fare senza finestra:
 engine/build/banco lab comuni 1 0 misura 0 100 240 14 nuovi
 ```
 
-Gli argomenti sono scenario, seme, giorni di attesa, fattore, controllo, trattamento, durata, coppie; `nuovi` usa un mondo diverso per ogni coppia.
+Gli argomenti sono scenario, seme, giorni di attesa, fattore, controllo, trattamento, durata, coppie; `nuovi` usa un mondo diverso per ogni coppia. Dopo lo scenario si può scrivere la misura, per esempio `comuni@grande`.
+
+Per provare un protocollo il fattore è `agenda:` seguito da un numero da 1 a 8 o da un file. Il controllo è sempre senza; al posto del trattamento va il numero del programma in esame, oppure 0 per provarli tutti insieme:
+
+```bash
+engine/build/banco lab riserva 1 0 agenda:2 0 0 240 12 nuovi
+```
+
+`banco agenda` segue invece un protocollo in un mondo solo, e `banco misure riserva 8 720` mette a confronto le quattro misure della mappa.
 
 ## Partite, foto, schermo
 
 ![I mondi, i semi e le partite salvate](immagini/mondi.png)
+
+Prima di cominciare si sceglie anche la **misura** della mappa: piccola, media, grande o vasta. Con lo stesso seme la geografia si somiglia, ma ogni misura ha la sua storia. Nella piccola le popolazioni sono ridotte e il caso pesa di più; nella vasta i giorni si calcolano più lentamente, quindi la quinta velocità rende meno. Ogni partita salvata ricorda la sua misura.
 
 **F5** salva nella prima casella e **F9** la ricarica. Le altre sono nella pagina dei mondi. A ogni capodanno il gioco salva in una casella a parte. **F12** scatta una foto, **F10** sceglie fra pixel interi e schermo pieno, **F11** lo schermo intero, **X** il suono.
 

@@ -21,14 +21,14 @@ void battezza(const Mondo& m, Ramo& r) {
 }
 int nuovo_ramo(Mondo& m, int madre, const std::uint8_t cromo[2], std::uint32_t tipo, int cella) {
   if (m.rami.size() >= RAMI_MAX) return std::max(0, madre);
-  Ramo r; r.madre = std::uint16_t(madre + 1); r.forma = std::uint8_t(forma_di(cromo)); r.cromo[0] = cromo[0]; r.cromo[1] = cromo[1]; r.nato = m.giorno; r.tipo = tipo; r.cella = std::int16_t(cella);
+  Ramo r; r.madre = std::uint16_t(madre + 1); r.forma = std::uint8_t(forma_di(cromo)); r.cromo[0] = cromo[0]; r.cromo[1] = cromo[1]; r.nato = m.giorno; r.tipo = tipo; r.cella = cella;
   if (madre >= 0) r.genere = m.rami[size_t(ceppo_di(m, madre))].genere; else { int n = 0; for (const auto& q : m.rami) n += !q.madre; r.genere = std::uint8_t((n + int(m.seme)) % 8); }
   battezza(m, r); m.rami.push_back(r); return int(m.rami.size()) - 1;
 }
 Pianta* cerca(Mondo& m, std::uint32_t id) { const auto k = std::lower_bound(m.piante.begin(), m.piante.end(), id, [](const Pianta& p, std::uint32_t q) { return p.id < q; }); return k != m.piante.end() && k->id == id ? &*k : nullptr; }
 void iscrivi(Mondo& m, int i, int ramo) {
   Fiore& p = m.fiore[i]; p.ramo = std::uint16_t(ramo); ++m.rami[size_t(ramo)].nate; ++m.rami[size_t(ramo)].vive; if (m.rami[size_t(ramo)].estinto >= 0) m.rami[size_t(ramo)].estinto = -1;
-  m.piante.push_back({p.id, p.madre, p.padre, m.giorno, -1, std::int16_t(i), p.ramo, {p.cromo[0], p.cromo[1]}, p.gen});
+  m.piante.push_back({p.id, p.madre, p.padre, m.giorno, -1, Cella(i), p.ramo, {p.cromo[0], p.cromo[1]}, p.gen});
 }
 }  // namespace
 
@@ -61,7 +61,7 @@ void germoglia(Mondo& m, int i, const SemeFiore& s) {
   iscrivi(m, i, r);
 }
 void iscrivi_fondatrici(Mondo& m) {
-  for (int i = 0; i < N; ++i) if (m.fiore[i].vivo && !m.fiore[i].id) {
+  for (int i = 0; i < m.N; ++i) if (m.fiore[i].vivo && !m.fiore[i].id) {
     Fiore& p = m.fiore[i]; const int f = forma_di(p.cromo); p.id = ++m.uid_pianta;
     int r = -1; for (size_t k = 0; k < m.rami.size() && r < 0; ++k) if (!m.rami[k].madre && m.rami[k].forma == f) r = int(k);
     iscrivi(m, i, r >= 0 ? r : nuovo_ramo(m, -1, p.cromo, p.id, i));
@@ -76,9 +76,9 @@ void giorno_erbario(Mondo& m) {
   for (const auto& p : m.fiore) if (p.vivo) ++m.rami[p.ramo].vive;
   for (auto& r : m.rami) { r.massimo = std::max(r.massimo, r.vive); if (!r.vive && r.estinto < 0) { r.estinto = m.giorno; if (r.massimo >= 25) annota(m, Fatto::Ramo, r.cella, std::string(r.nome) + " non fiorisce più: il ramo si spegne."); } else if (r.vive) r.estinto = -1; }
   for (auto& p : m.piante) if (p.morta < 0 && m.fiore[p.cella].id != p.id) p.morta = m.giorno;
-  if (m.piante.size() > REGISTRO + 600) {          // il registro dimentica le morte più vecchie, non le vive né le loro madri né i tipi
+  if (const size_t posto = std::max(REGISTRO, size_t(m.proporzione(int(REGISTRO)))); m.piante.size() > posto + 600) {          // il registro dimentica le morte più vecchie, non le vive né le loro madri né i tipi
     std::vector<std::uint32_t> tieni; for (const auto& p : m.fiore) if (p.vivo) { tieni.push_back(p.madre); tieni.push_back(p.padre); } for (const auto& s : m.seme_fiore) if (s.vivo) { tieni.push_back(s.madre); } for (const auto& r : m.rami) tieni.push_back(r.tipo);
-    std::sort(tieni.begin(), tieni.end()); size_t troppe = m.piante.size() - REGISTRO;
+    std::sort(tieni.begin(), tieni.end()); size_t troppe = m.piante.size() - posto;
     std::erase_if(m.piante, [&](const Pianta& p) { if (!troppe || p.morta < 0 || std::binary_search(tieni.begin(), tieni.end(), p.id)) return false; --troppe; return true; });
   }
 }
@@ -105,7 +105,7 @@ bool battezza_ramo(Mondo& m, int ramo, const std::string& nome) {
 }
 std::string erbario_csv(const Mondo& m) {
   std::string s = "id,madre,polline_da,nata,morta,x,y,ramo,forma,aplotipo_1,aplotipo_2,generazione\n";
-  for (const auto& p : m.piante) s += std::to_string(p.id) + "," + (p.madre ? std::to_string(p.madre) : "") + "," + (p.padre ? std::to_string(p.padre) : "") + "," + std::to_string(p.nata) + "," + (p.morta >= 0 ? std::to_string(p.morta) : "") + "," + std::to_string(cx(p.cella)) + "," + std::to_string(cy(p.cella)) + ",\"" + m.rami[p.ramo].nome + "\",\"" + descrivi_forma(forma_di(p.cromo)) + "\"," + std::to_string(p.cromo[0]) + "," + std::to_string(p.cromo[1]) + "," + std::to_string(p.gen) + "\n";
+  for (const auto& p : m.piante) s += std::to_string(p.id) + "," + (p.madre ? std::to_string(p.madre) : "") + "," + (p.padre ? std::to_string(p.padre) : "") + "," + std::to_string(p.nata) + "," + (p.morta >= 0 ? std::to_string(p.morta) : "") + "," + std::to_string(m.x(p.cella)) + "," + std::to_string(m.y(p.cella)) + ",\"" + m.rami[p.ramo].nome + "\",\"" + descrivi_forma(forma_di(p.cromo)) + "\"," + std::to_string(p.cromo[0]) + "," + std::to_string(p.cromo[1]) + "," + std::to_string(p.gen) + "\n";
   return s;
 }
 }  // namespace eco

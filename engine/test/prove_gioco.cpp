@@ -19,7 +19,7 @@ TEST_CASE("mani a caso su ogni comando: niente si rompe") {
   Gioco g; gra::Tela t; Caso c{77}; const double t0 = double(clock());
   for (int k = 0; k < 2600 && double(clock()) - t0 < 25.0 * CLOCKS_PER_SEC; ++k) {
     Ingresso e; e.x = c.intero(960); e.y = c.intero(540); const int q = c.intero(10);
-    if (q < 3) e.tipo = Ingresso::Muovi; else if (q < 6) { e.tipo = Ingresso::Giu; e.b = c.prova(.9f) ? 1 : 3; } else if (q < 8) e.tipo = Ingresso::Su; else if (q == 8) { e.tipo = Ingresso::Rotella; e.b = c.prova(.5f) ? 1 : -1; } else { e.tipo = Ingresso::Tasto; static const int K[] = {27, 32, 9, 13, '1', '2', '3', '4', '.', 'm', 'f', 'v', 'p', 'e', 'o', 'l', 'c', 'k', 'r', 'i', 'h', 'n', 'g', 't', '+', '-', K_SU, K_GIU, K_SX, K_DX, 'z', 'b', 'j', 'u', 'q', 'y', K_CANC, 'u'}; e.k = K[c.intero(38)]; if (c.prova(.2f)) { e.tipo = Ingresso::Testo; e.testo = c.prova(.5f) ? "à" : "x;1"; } }
+    if (q < 3) e.tipo = Ingresso::Muovi; else if (q < 6) { e.tipo = Ingresso::Giu; e.b = c.prova(.9f) ? 1 : 3; } else if (q < 8) e.tipo = Ingresso::Su; else if (q == 8) { e.tipo = Ingresso::Rotella; e.b = c.prova(.5f) ? 1 : -1; } else { e.tipo = Ingresso::Tasto; static const int K[] = {27, 32, 9, 13, '1', '2', '3', '4', '.', 'm', 'f', 'v', 'p', 'e', 'o', 'l', 'c', 'k', 'r', 'i', 'h', 'n', 'g', 't', '+', '-', K_SU, K_GIU, K_SX, K_DX, 'z', 'b', 'j', 'u', 'q', 'y', K_CANC, 'u', K_F2, K_F2, K_F2}; e.k = K[c.intero(41)]; if (c.prova(.2f)) { e.tipo = Ingresso::Testo; e.testo = c.prova(.5f) ? "à" : "x;1"; } }
     g.ingresso(e); g.passo(.03); if (g.pro.giorni > 60) g.pro.giorni = 60; if (k % 3 == 0) g.disegna(t);
     if (k % 40 == 0) { const auto z = g.comandi(); if (!z.empty()) g.premi(z[size_t(c.intero(int(z.size())))]); }
   }

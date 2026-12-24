@@ -15,7 +15,7 @@ TEST_CASE("la terra che si muove tiene la contabilità dei nutrienti") {
   for (const char* sc : {"deriva", "ponte", "climi"}) {
     Mondo m = crea({sc, 4}); m.regole.deriva = 400; m.regole.ciclo = 100; const double prima = saldo(m); const auto quota0 = m.quota; int mare0 = 0, mare1 = 1 << 30; for (const auto q : m.acqua) mare0 += q == Acqua::Mare;
     for (int g = 0; g < 460; ++g) { avanza(m); int q = 0; for (const auto x : m.acqua) q += x == Acqua::Mare; mare1 = std::min(mare1, q); }
-    CAPTURE(sc); CHECK(std::fabs(saldo(m) - prima) < .02); float su = 0, giu = 0; for (int i = 0; i < N; ++i) { su = std::max(su, m.quota[i] - quota0[i]); giu = std::min(giu, m.quota[i] - quota0[i]); }
+    CAPTURE(sc); CHECK(std::fabs(saldo(m) - prima) < .02); float su = 0, giu = 0; for (int i = 0; i < m.N; ++i) { su = std::max(su, m.quota[i] - quota0[i]); giu = std::min(giu, m.quota[i] - quota0[i]); }
     CHECK(su > .05f); CHECK(giu < -.005f); if (std::string(sc) != "deriva") CHECK(mare1 < mare0 - 300); CHECK(m.geo.eruzioni > 0);
     for (const auto& a : m.animali) CHECK((terra(m, a.cella) || guado(m, a.cella)));
   }
@@ -31,12 +31,12 @@ TEST_CASE("strati in ordine, fossili sotto uno strato più recente") {
   MESSAGE(fossili << " fossili in 420 giorni"); CHECK(fossili > 25); CHECK(m.oggi.fossili == fossili); CHECK(m.resti.size() <= 420);
 }
 TEST_CASE("la cenere è dello stesso giorno in ogni settore che raggiunge") {
-  Mondo m = corri("riserva", 3, 40); int dove = 0; for (int i = 0; i < N; ++i) if (terra(m, i) && distanza(i, N / 2 + L / 2) < distanza(dove, N / 2 + L / 2)) dove = i;
-  const int g = m.giorno; calamita(m, Calamita::Eruzione, dove); int q = 0; for (const auto& c : m.colonne) { const Strato& s = c.s[c.n - 1]; q += s.tipo == Roccia::Cenere && s.dal == g; } CHECK(q >= 10); CHECK(q < NSETTORI / 2);
+  Mondo m = corri("riserva", 3, 40); int dove = 0; for (int i = 0; i < m.N; ++i) if (terra(m, i) && m.distanza(i, m.N / 2 + m.L / 2) < m.distanza(dove, m.N / 2 + m.L / 2)) dove = i;
+  const int g = m.giorno; calamita(m, Calamita::Eruzione, dove); int q = 0; for (const auto& c : m.colonne) { const Strato& s = c.s[c.n - 1]; q += s.tipo == Roccia::Cenere && s.dal == g; } CHECK(q >= 10); CHECK(q < m.NSETTORI / 2);
 }
 TEST_CASE("erbario: ogni pianta ha un ramo, le madri vengono prima delle figlie, un ramo nuovo ha la forma ripetuta") {
   const Mondo m = corri("giardino", 5, 260); std::vector<int> vive(m.rami.size(), 0); int conosciute = 0;
-  for (int i = 0; i < N; ++i) if (const Fiore& p = m.fiore[i]; p.vivo) { REQUIRE(p.id > 0); REQUIRE(size_t(p.ramo) < m.rami.size()); ++vive[p.ramo]; const Pianta* q = pianta(m, p.id); REQUIRE(q); CHECK(q->cella == i); CHECK(q->morta < 0); CHECK(q->ramo == p.ramo); if (q->madre) { CHECK(q->madre < q->id); if (const Pianta* ma = pianta(m, q->madre)) { ++conosciute; CHECK(ma->nata <= q->nata); } } }
+  for (int i = 0; i < m.N; ++i) if (const Fiore& p = m.fiore[i]; p.vivo) { REQUIRE(p.id > 0); REQUIRE(size_t(p.ramo) < m.rami.size()); ++vive[p.ramo]; const Pianta* q = pianta(m, p.id); REQUIRE(q); CHECK(q->cella == i); CHECK(q->morta < 0); CHECK(q->ramo == p.ramo); if (q->madre) { CHECK(q->madre < q->id); if (const Pianta* ma = pianta(m, q->madre)) { ++conosciute; CHECK(ma->nata <= q->nata); } } }
   int nuovi = 0; std::set<std::string> nomi; for (size_t k = 0; k < m.rami.size(); ++k) { const Ramo& r = m.rami[k]; CHECK(vive[k] == r.vive); CHECK(int(r.madre) <= int(k)); CHECK(r.forma == forma_di(r.cromo)); CHECK(nomi.insert(r.nome).second); if (r.madre) { ++nuovi; CHECK(r.forma != m.rami[size_t(r.madre - 1)].forma); CHECK(r.nato >= m.rami[size_t(r.madre - 1)].nato); } }
   MESSAGE(m.rami.size() << " rami, " << nuovi << " nati qui, " << conosciute << " piante vive con la madre nel registro"); CHECK(nuovi > 5); CHECK(conosciute > 50);
   const std::string n = newick(m); CHECK(std::count(n.begin(), n.end(), '(') == std::count(n.begin(), n.end(), ')')); CHECK(n.substr(n.size() - 2) == ";\n"); const std::string c = erbario_csv(m); CHECK(size_t(std::count(c.begin(), c.end(), '\n')) == m.piante.size() + 1);
@@ -63,10 +63,10 @@ TEST_CASE("rilievi: uno a stagione, la copia li condivide, al massimo sessantaqu
   for (int q = 0; q < 90; ++q) { m.giorno += 30; rileva(m); } CHECK(m.rilievi.size() <= 64); CHECK(m.rilievi.front()->misure.giorno == 0); for (size_t q = 1; q < m.rilievi.size(); ++q) CHECK(m.rilievi[q]->misure.giorno > m.rilievi[q - 1]->misure.giorno);
 }
 TEST_CASE("areali, sovrapposizioni e comunità perdute") {
-  Rilievo a, b; for (auto* r : {&a, &b}) for (auto* v : {&r->quota, &r->manto, &r->placca, &r->massa}) v->assign(size_t(N), std::uint8_t(Manto::Prato));
+  const Griglia m; Rilievo a, b; for (auto* r : {&a, &b}) for (auto* v : {&r->quota, &r->manto, &r->placca, &r->massa}) v->assign(size_t(m.N), std::uint8_t(Manto::Prato));
   a.animali = {{0, 1}, {5, 1}, {700, 1}, {3, 2}}; b.animali = {{5, 1}, {900, 1}}; const Areale q = areale(a, b, false, 1); CHECK(q.comuni == 1); CHECK(q.persi == 2); CHECK(q.nuovi == 1);
   CHECK(sovrapposti(a, 1, 2, 1) == doctest::Approx(0)); CHECK(sovrapposti(a, 1, 2, 10) == doctest::Approx(.5));
-  for (int y = 0; y < 3; ++y) for (int x = 0; x < 4; ++x) a.manto[size_t(x + y * L)] = std::uint8_t(Manto::Quercia); const auto p = mondi_perduti(a, {&b}); REQUIRE(p.size() == 1); CHECK(p[0].settore == 0); CHECK(p[0].manto == Manto::Quercia); CHECK(p[0].celle == 12); CHECK(p[0].specie == 1);
+  for (int y = 0; y < 3; ++y) for (int x = 0; x < 4; ++x) a.manto[size_t(x + y * m.L)] = std::uint8_t(Manto::Quercia); const auto p = mondi_perduti(a, {&b}); REQUIRE(p.size() == 1); CHECK(p[0].settore == 0); CHECK(p[0].manto == Manto::Quercia); CHECK(p[0].celle == 12); CHECK(p[0].specie == 1);
 }
 TEST_CASE("le ipotesi dell'istituto indicano leggi ed esiti che esistono") {
   std::map<int, int> per; for (const auto& h : IPOTESI) { ++per[h.autore]; CHECK((h.segno == 1 || h.segno == -1)); bool f = false, e = false; for (const auto& x : fattori()) f = f || std::string(x.chiave) == h.fattore; for (const auto& x : ESITI) e = e || std::string(x.chiave) == h.esito; CAPTURE(h.titolo); CHECK(f); CHECK(e); }

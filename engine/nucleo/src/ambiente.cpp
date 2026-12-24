@@ -4,7 +4,7 @@
 namespace eco {
 
 float temperatura(const Mondo& m, int i) {
-  return m.clima.temperatura - 24 * std::max(0.f, m.quota[i] - .36f) + (m.dacqua[i] < 3 ? (m.clima.temperatura < 8 ? 1.2f : -1.2f) : 0);
+  return m.clima.temperatura - 24 * std::max(0.f, m.quota[i] - .36f) + (m.dacqua[i] < 3 ? (m.clima.temperatura < 8 ? 1.2f : -1.2f) : 0) + (m.locale.calore.empty() ? 0.f : m.locale.calore[size_t(i)]);
 }
 
 void giorno_clima(Mondo& m) {
@@ -29,10 +29,9 @@ void giorno_clima(Mondo& m) {
 }
 
 void giorno_suolo(Mondo& m) {
-  const float pioggia = m.clima.pioggia;
-  const float crescita = m.regole.crescita / 100;
-  for (int i = 0; i < N; ++i) {
-    if (!terra(m, i)) { m.umido[i] = 1; if (m.diga[i]) { --m.diga[i]; disco(i, 3, [&](int j) { if (terra(m, j)) m.umido[j] = std::min(1.f, m.umido[j] + .05f); }); } continue; }
+  for (int i = 0; i < m.N; ++i) {
+    const float pioggia = m.clima.pioggia * qui(m.locale.pioggia, i), crescita = m.regole.crescita / 100 * qui(m.locale.crescita, i);
+    if (!terra(m, i)) { m.umido[i] = 1; if (m.diga[i]) { --m.diga[i]; disco(m, i, 3, [&](int j) { if (terra(m, j)) m.umido[j] = std::min(1.f, m.umido[j] + .05f); }); } continue; }
     const float t = temperatura(m, i), caldo = limita((t + 2) / 26);
     // acqua: pioggia o neve, disgelo, falda vicino alle rive, drenaggio in pendenza
     float acqua = pioggia;
@@ -95,11 +94,11 @@ void ripulisci_flora(Mondo& m, int i) {
 
 void giorno_alberi(Mondo& m) {
   const int g = m.giorno % GIORNI_ANNO;
-  const float crescita = m.regole.crescita / 100;
-  for (int i = 0; i < N; ++i) {
+  for (int i = 0; i < m.N; ++i) {
     // I frutti a terra marciscono, qualcuno germina a primavera.
     if (m.frutti[i] && !m.albero[i] && (m.giorno + i) % 9 == 0) { --m.frutti[i]; m.lettiera[i] += N_FRUTTO; }
     if (!m.albero[i]) continue;
+    const float crescita = m.regole.crescita / 100 * qui(m.locale.crescita, i);
     const Nicchia& k = NICCHIE[m.albero[i]];
     Caso c = caso(m, Uso::Alberi, std::uint64_t(i));
     if (m.eta_albero[i] < 65000) ++m.eta_albero[i];
@@ -107,7 +106,7 @@ void giorno_alberi(Mondo& m) {
     if (t > 5 && m.vigore[i] < 255 && !m.cenere[i]) {
       // ombra dei vicini più alti
       int alti = 0;
-      if (m.vigore[i] < 90) vicini(i, [&](int j) { alti += m.albero[j] && m.vigore[j] > 150; });
+      if (m.vigore[i] < 90) vicini(m, i, [&](int j) { alti += m.albero[j] && m.vigore[j] > 150; });
       const float passo = 1.9f * k.cresce * (.12f + sta) * crescita * (1 - .085f * float(alti)) * (1.1f - .6f * float(m.vigore[i]) / 255) * (m.vigore[i] < 70 ? 2.2f : 1);
       int n = int(passo); n += c.prova(passo - float(n));
       if (n) { n = std::min(n, 255 - m.vigore[i]); const float serve = N_ALBERO * float(n) / 255; if (m.minerale[i] > serve) { m.minerale[i] -= serve; m.vigore[i] = std::uint8_t(m.vigore[i] + n); } }
@@ -118,11 +117,11 @@ void giorno_alberi(Mondo& m) {
       if (m.albero[i] == Quercia && c.prova(.05f) && m.frutti[i] < 4 && m.minerale[i] > N_FRUTTO) { m.minerale[i] -= N_FRUTTO; ++m.frutti[i]; }
       if (c.prova(.020f * float(k.seme))) {
         const float raggio = k.lontano * (.25f + 1.4f * c.uno() * c.uno()), a = c.uno() * 6.2831853f + (m.albero[i] != Quercia ? m.clima.direzione * .2f : 0);
-        const int x = cx(i) + int(std::lround(raggio * std::cos(a))), y = cy(i) + int(std::lround(raggio * std::sin(a)));
-        if (!dentro(x, y)) continue;
-        const int j = x + y * L;
+        const int x = m.x(i) + int(std::lround(raggio * std::cos(a))), y = m.y(i) + int(std::lround(raggio * std::sin(a)));
+        if (!m.dentro(x, y)) continue;
+        const int j = x + y * m.L;
         if (m.albero[j] || m.opera[j] >= 0 || m.muro[j] || !terra(m, j) || m.usura[j] > 60) continue;
-        int folti = 0; vicini(j, [&](int q) { folti += m.albero[q] != 0; });
+        int folti = 0; vicini(m, j, [&](int q) { folti += m.albero[q] != 0; });
         if (!c.prova(idoneita(m, m.albero[i], j) * (1 - .55f * m.erba[j]) * (folti > 5 ? .12f : 1) * .8f)) continue;
         const float serve = N_ALBERO * 6 / 255;
         if (m.minerale[j] < serve) continue;
@@ -136,7 +135,7 @@ void giorno_alberi(Mondo& m) {
   if (g >= 62 && g < 88) {
     Caso c = caso(m, Uso::Semi);
     for (int k = 0; k < 6; ++k) {
-      const int j = c.intero(N), a = c.prova(.65f) ? Betulla : Pino;
+      const int j = c.intero(m.N), a = c.prova(.65f) ? Betulla : Pino;
       if (m.albero[j] || m.opera[j] >= 0 || !terra(m, j) || !c.prova(idoneita(m, a, j)) || m.minerale[j] < N_ALBERO * 6 / 255) continue;
       m.minerale[j] -= N_ALBERO * 6 / 255; m.albero[j] = std::uint8_t(a); m.vigore[j] = 6; m.eta_albero[j] = 0;
       if (m.fiore[j].vivo) { m.lettiera[j] += N_FIORE; m.fiore[j] = Fiore{}; }
@@ -148,14 +147,14 @@ void giorno_alberi(Mondo& m) {
 void giorno_fuoco(Mondo& m) {
   Caso c = caso(m, Uso::Fuoco);
   if (m.clima.cielo == 3 && c.prova(.30f)) {                 // fulmine
-    const int i = c.intero(N);
+    const int i = c.intero(m.N);
     if (terra(m, i) && m.albero[i] && m.umido[i] < .42f && !m.fuoco[i]) { m.fuoco[i] = 3; annota(m, Fatto::Fuoco, i, "Un fulmine incendia il bosco."); }
   }
   std::vector<int> nuovi;
-  for (int i = 0; i < N; ++i) {
+  for (int i = 0; i < m.N; ++i) {
     if (!m.fuoco[i]) continue;
-    const bool forte = m.clima.pioggia > 1;
-    vicini(i, [&](int j) {
+    const bool forte = m.clima.pioggia * qui(m.locale.pioggia, i) > 1;
+    vicini(m, i, [&](int j) {
       if (!terra(m, j) || m.fuoco[j] || m.cenere[j] || m.muro[j]) return;
       const float esca = .30f * m.erba[j] + .35f * m.lettiera[j] + (m.albero[j] ? .30f + (m.albero[j] == Pino ? .15f : 0) : 0);
       if (c.prova(limita(esca * (1.05f - m.umido[j] * 1.75f) * (.55f + m.clima.vento)) * (forte ? .25f : 1))) nuovi.push_back(j);
@@ -197,7 +196,7 @@ std::uint8_t gamete(const std::uint8_t f[2], float incrocio, float mutazione, Ca
 
 void giorno_fiori(Mondo& m) {
   const int g = m.giorno % GIORNI_ANNO;
-  for (int i = 0; i < N; ++i) {
+  for (int i = 0; i < m.N; ++i) {
     Fiore& p = m.fiore[i];
     SemeFiore& b = m.seme_fiore[i];
     if (!p.vivo && !b.vivo) continue;
@@ -215,11 +214,11 @@ void giorno_fiori(Mondo& m) {
       // senza bombi resta una piccola quota di impollinazione locale dal vento
       if (p.bocciolo == 2 && c.prova(.018f)) {
         int q[8], n = 0;
-        vicini(i, [&](int j) { if (m.fiore[j].vivo && m.fiore[j].bocciolo == 2) q[n++] = j; });
+        vicini(m, i, [&](int j) { if (m.fiore[j].vivo && m.fiore[j].bocciolo == 2) q[n++] = j; });
         if (n) {
           const Fiore& z = m.fiore[q[c.intero(n)]];
-          const int x = cx(i) + c.intero(5) - 2, y = cy(i) + c.intero(5) - 2, j = x + y * L;
-          if (dentro(x, y) && terra(m, j) && !m.seme_fiore[j].vivo) {
+          const int x = m.x(i) + c.intero(5) - 2, y = m.y(i) + c.intero(5) - 2, j = x + y * m.L;
+          if (m.dentro(x, y) && terra(m, j) && !m.seme_fiore[j].vivo) {
             SemeFiore& s = m.seme_fiore[j];
             s.vivo = 1; s.attesa = 0; s.gen = std::uint16_t(std::max(p.gen, z.gen) + 1); s.madre = p.id; s.padre = z.id;
             s.cromo[0] = gamete(p.cromo, m.regole.incrocio, m.regole.mutazione, c); s.cromo[1] = gamete(z.cromo, m.regole.incrocio, m.regole.mutazione, c);
@@ -252,17 +251,17 @@ void giorno_bombi(Mondo& m) {
     for (int passo = 0; passo < PASSI; ++passo) {
       const int i = b.cella;
       int meta = -1; float meglio = -1e9f;
-      if (b.carico >= 16 || scacchi(i, nido.cella) > 11) meta = nido.cella;
-      else for (int v = std::max(0, cy(i) - 4); v <= std::min(A - 1, cy(i) + 4); ++v) for (int u = std::max(0, cx(i) - 4); u <= std::min(L - 1, cx(i) + 4); ++u) {
-        const Fiore& p = m.fiore[u + v * L];
+      if (b.carico >= 16 || m.scacchi(i, nido.cella) > 11) meta = nido.cella;
+      else for (int v = std::max(0, m.y(i) - 4); v <= std::min(m.A - 1, m.y(i) + 4); ++v) for (int u = std::max(0, m.x(i) - 4); u <= std::min(m.L - 1, m.x(i) + 4); ++u) {
+        const Fiore& p = m.fiore[u + v * m.L];
         if (!p.vivo || p.bocciolo != 2 || !p.nettare) continue;
-        const float punti = float(p.nettare) * .24f - .8f * float(scacchi(i, u + v * L)) + (b.ha && colore(p) == b.col ? 1.5f : 0) + c.uno();   // costanza floreale
-        if (punti > meglio) { meglio = punti; meta = u + v * L; }
+        const float punti = float(p.nettare) * .24f - .8f * float(m.scacchi(i, u + v * m.L)) + (b.ha && colore(p) == b.col ? 1.5f : 0) + c.uno();   // costanza floreale
+        if (punti > meglio) { meglio = punti; meta = u + v * m.L; }
       }
       int dove = i;
-      if (meta < 0) { const int d = c.intero(9), x = cx(i) + 2 * DX[d], y = cy(i) + 2 * DY[d]; if (dentro(x, y)) dove = x + y * L; }
-      else { const int sx = std::clamp(cx(meta) - cx(i), -3, 3), sy = std::clamp(cy(meta) - cy(i), -3, 3); dove = i + sx + sy * L; }
-      b.cella = std::int16_t(dove);
+      if (meta < 0) { const int d = c.intero(9), x = m.x(i) + 2 * DX[d], y = m.y(i) + 2 * DY[d]; if (m.dentro(x, y)) dove = x + y * m.L; }
+      else { const int sx = std::clamp(m.x(meta) - m.x(i), -3, 3), sy = std::clamp(m.y(meta) - m.y(i), -3, 3); dove = i + sx + sy * m.L; }
+      b.cella = dove;
       b.orma[passo + 1] = b.cella;
       if (dove == nido.cella && b.carico) { nido.miele += float(b.carico); b.carico = 0; }
       Fiore& p = m.fiore[dove];
@@ -271,8 +270,8 @@ void giorno_bombi(Mondo& m) {
       if (p.visite < 255) ++p.visite;
       if (!m.in_prova) incontra(m, Legami::Visita, -1, p.ramo);
       if (b.ha && c.prova(.65f)) {                              // polline depositato: il seme cade poco lontano
-        const int x = cx(dove) + c.intero(7) - 3, y = cy(dove) + c.intero(7) - 3, j = x + y * L;
-        if (dentro(x, y) && terra(m, j) && !m.seme_fiore[j].vivo) {
+        const int x = m.x(dove) + c.intero(7) - 3, y = m.y(dove) + c.intero(7) - 3, j = x + y * m.L;
+        if (m.dentro(x, y) && terra(m, j) && !m.seme_fiore[j].vivo) {
           SemeFiore& s = m.seme_fiore[j];
           s.vivo = 1; s.attesa = 0; s.gen = std::uint16_t(p.gen + 1); s.cromo[0] = gamete(p.cromo, m.regole.incrocio, m.regole.mutazione, c); s.cromo[1] = b.polline; s.madre = p.id; s.padre = b.donatore;
           if (!m.in_prova) if (const Pianta* d = pianta(m, b.donatore)) incontra(m, Legami::Polline, d->ramo, p.ramo);
@@ -300,7 +299,7 @@ void giorno_bombi(Mondo& m) {
 }
 
 void giorno_arvicole(Mondo& m) {
-  for (int i = 0; i < N; ++i) {
+  for (int i = 0; i < m.N; ++i) {
     const int n = m.arvicole[i];
     if (!n) continue;
     if (!terra(m, i) || m.fuoco[i]) { m.arvicole[i] = 0; continue; }
@@ -310,7 +309,7 @@ void giorno_arvicole(Mondo& m) {
     if (preso < serve || c.prova(m.neve[i] > .25f ? .030f : .010f)) --m.arvicole[i];
     else if (temperatura(m, i) > 3 && c.prova(.075f * float(n) * (1 - float(n) / 8) * (.4f + m.umido[i]) * limita(m.erba[i] * 2.4f))) {
       int j = i;
-      if (n >= 4 || c.prova(.2f)) { const int d = 1 + c.intero(8), x = cx(i) + DX[d], y = cy(i) + DY[d]; if (dentro(x, y)) j = x + y * L; }
+      if (n >= 4 || c.prova(.2f)) { const int d = 1 + c.intero(8), x = m.x(i) + DX[d], y = m.y(i) + DY[d]; if (m.dentro(x, y)) j = x + y * m.L; }
       if (terra(m, j) && m.arvicole[j] < 7 && !m.cenere[j] && !m.muro[j]) ++m.arvicole[j];
     }
   }

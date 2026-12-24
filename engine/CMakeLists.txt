@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(ecotono VERSION 49.0.0 LANGUAGES C CXX)
+project(ecotono VERSION 50.0.0 LANGUAGES C CXX)
 
 #   nucleo       il mondo: ambiente, genetica, animali, società, misure, laboratorio. Deterministico, senza grafica né SDL
 #   grafica      tela 960x540 a 256 colori indicizzati, creature scolpite dal genoma, paesaggio, carta, grafici (senza SDL)

@@ -84,7 +84,7 @@ int crea_specie(Mondo& m, const Genoma& g, int piano, bool civile) {
   int vive = 0; for (const auto& s : m.specie) vive += s.viva > 0;
   if (vive >= 32 || m.specie.size() > 4000) return -1;
   Specie s; s.prototipo = g; s.piano = std::uint8_t(piano); s.civile = civile; s.soglia = int(m.regole.soglia); s.nata = m.giorno; s.latino = nome_latino(m, g, 1000u + std::uint32_t(m.specie.size())); s.nome = s.latino;
-  m.specie.push_back(std::move(s)); m.odore.emplace_back(size_t(N), 0.f);
+  m.specie.push_back(std::move(s)); m.odore.emplace_back(size_t(m.N), 0.f);
   annota(m, Fatto::Specie, -1, "Una specie nuova esce dall'editor: " + m.specie.back().latino + ".");
   return int(m.specie.size()) - 1;
 }

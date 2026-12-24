@@ -1,0 +1,81 @@
+ecotono-registro 1
+conto giorni 400
+conto nati 9827
+conto morti 6447
+conto predati 269
+conto fame 5773
+conto vecchiaia 404
+conto rami 49
+conto passaggi 1
+conto freddo 33
+conto gridi 55001
+conto falsi 558
+conto aiuti 3363
+conto villaggi 49
+conto rovine 5
+conto tecniche 34
+conto dimenticate 39
+conto liti 4
+conto monografie 2
+conto vetrine 14
+conto foto 2
+conto partite 2
+primato animali 4879 3 68 Al lupo!
+primato generazione 6 3 190 Al lupo!
+primato fiori 856 3 165 Al lupo!
+primato bombi 123 4 181 Il ponte di terra
+primato alberi 3147 4 200 Il ponte di terra
+primato fossili 215 3 200 Al lupo!
+primato tecniche 10 4 176 Il ponte di terra
+primato opere 379 4 200 Il ponte di terra
+primato patti 15 4 195 Il ponte di terra
+primato villaggio 108 4 110 Il ponte di terra
+primato eta 200 3 200 Al lupo!
+primato genotipi 753 3 45 Al lupo!
+primato intesa 95 3 33 Al lupo!
+insieme scenari 6144
+insieme scoperte 160593029
+insieme veli 30
+insieme pagine 32767
+mondo 1 200 200 Al lupo!
+mondo 1 200 200 Il ponte di terra
+medaglia s0.0 23/12/2026 3 8 Al lupo!
+medaglia s0.1 23/12/2026 3 177 Al lupo!
+medaglia s1.0 23/12/2026 3 8 Al lupo!
+medaglia s1.1 23/12/2026 3 40 Al lupo!
+medaglia s1.2 23/12/2026 3 61 Al lupo!
+medaglia s2.0 23/12/2026 3 24 Al lupo!
+medaglia s3.0 23/12/2026 3 149 Al lupo!
+medaglia s5.0 23/12/2026 3 165 Al lupo!
+medaglia s7.0 23/12/2026 3 43 Al lupo!
+medaglia s8.0 23/12/2026 3 165 Al lupo!
+medaglia s9.0 23/12/2026 4 76 Il ponte di terra
+medaglia s10.0 23/12/2026 3 124 Al lupo!
+medaglia s10.1 23/12/2026 4 1 Il ponte di terra
+medaglia s11.0 23/12/2026 3 140 Al lupo!
+medaglia s11.1 23/12/2026 3 160 Al lupo!
+medaglia s13.0 23/12/2026 4 133 Il ponte di terra
+medaglia s14.0 23/12/2026 3 128 Al lupo!
+medaglia s15.0 23/12/2026 3 12 Al lupo!
+medaglia s15.1 23/12/2026 3 99 Al lupo!
+medaglia s16.0 23/12/2026 3 24 Al lupo!
+medaglia s16.1 23/12/2026 4 114 Il ponte di terra
+medaglia s17.0 23/12/2026 3 14 Al lupo!
+medaglia s17.1 23/12/2026 3 154 Al lupo!
+medaglia s18.0 23/12/2026 4 6 Il ponte di terra
+medaglia s19.0 23/12/2026 4 18 Il ponte di terra
+medaglia s19.1 23/12/2026 4 76 Il ponte di terra
+medaglia s20.0 23/12/2026 4 36 Il ponte di terra
+medaglia s20.1 23/12/2026 4 87 Il ponte di terra
+medaglia s20.2 23/12/2026 4 182 Il ponte di terra
+medaglia s21.0 23/12/2026 4 55 Il ponte di terra
+medaglia s21.1 23/12/2026 4 195 Il ponte di terra
+medaglia s24.0 23/12/2026 3 130 Al lupo!
+medaglia s24.1 23/12/2026 4 160 Il ponte di terra
+medaglia s25.0 23/12/2026 3 120 Al lupo!
+medaglia s26.0 23/12/2026 4 1 Il ponte di terra
+medaglia s27.0 23/12/2026 4 200 Il ponte di terra
+medaglia i2 23/12/2026 4 62 Il ponte di terra
+medaglia i10 23/12/2026 3 200 Al lupo!
+conto programmi 34
+insieme misure 6

@@ -29,10 +29,10 @@ Manto manto(const Mondo& m, int i) {
 
 void rileva(Mondo& m) {
   auto r = std::make_shared<Rilievo>(); r->misure = m.oggi; r->misure.giorno = m.giorno; r->geo = m.geo; r->epoca = std::uint8_t(epoca(m));
-  for (auto* v : {&r->quota, &r->manto, &r->placca, &r->massa}) v->resize(size_t(N));
-  for (int i = 0; i < N; ++i) {
+  for (auto* v : {&r->quota, &r->manto, &r->placca, &r->massa}) v->resize(size_t(m.N));
+  for (int i = 0; i < m.N; ++i) {
     r->quota[size_t(i)] = std::uint8_t(limita(m.quota[i]) * 255 + .5f); r->manto[size_t(i)] = std::uint8_t(manto(m, i)); r->placca[size_t(i)] = m.placca[i]; r->massa[size_t(i)] = m.massa[i];
-    if (m.fiore[i].vivo) r->piante.push_back({std::int16_t(i), std::int16_t(m.fiore[i].ramo)});
+    if (m.fiore[i].vivo) r->piante.push_back({Cella(i), std::int16_t(m.fiore[i].ramo)});
   }
   for (const auto& a : m.animali) if (a.vivo) r->animali.push_back({a.cella, a.specie});
   if (!m.rilievi.empty() && m.rilievi.back()->misure.giorno == m.giorno) m.rilievi.pop_back();
@@ -45,13 +45,13 @@ void rileva(Mondo& m) {
 }
 
 std::vector<std::uint8_t> presenza(const Rilievo& r, bool piante, int chi, int scala, const std::vector<Specie>& s) {
-  const int w = (L + scala - 1) / scala, h = (A + scala - 1) / scala; std::vector<std::uint8_t> v(size_t(w * h), 0);
-  for (const auto& p : piante ? r.piante : r.animali) if (p.chi == chi || (chi < 0 && !piante && size_t(p.chi) < s.size() && s[size_t(p.chi)].piano == -1 - chi)) v[size_t(cx(p.cella) / scala + cy(p.cella) / scala * w)] = 1;
+  const Griglia m = r.griglia(); const int w = (m.L + scala - 1) / scala, h = (m.A + scala - 1) / scala; std::vector<std::uint8_t> v(size_t(w * h), 0);
+  for (const auto& p : piante ? r.piante : r.animali) if (p.chi == chi || (chi < 0 && !piante && size_t(p.chi) < s.size() && s[size_t(p.chi)].piano == -1 - chi)) v[size_t(m.x(p.cella) / scala + m.y(p.cella) / scala * w)] = 1;
   return v;
 }
 Areale areale(const Rilievo& a, const Rilievo& b, bool piante, int chi, int raggio) {
-  Areale q; q.cella.assign(size_t(N), 0);
-  auto segna = [&](const Rilievo& r, int bit) { for (const auto& p : piante ? r.piante : r.animali) if (p.chi == chi) disco(p.cella, raggio, [&](int j) { q.cella[size_t(j)] |= std::uint8_t(bit); }); };
+  const Griglia m = a.griglia(); Areale q; q.cella.assign(size_t(m.N), 0);
+  auto segna = [&](const Rilievo& r, int bit) { for (const auto& p : piante ? r.piante : r.animali) if (p.chi == chi) disco(m, p.cella, raggio, [&](int j) { q.cella[size_t(j)] |= std::uint8_t(bit); }); };
   segna(a, 1); segna(b, 2); for (const auto c : q.cella) { q.persi += c == 1; q.nuovi += c == 2; q.comuni += c == 3; } return q;
 }
 float sovrapposti(const Rilievo& r, int a, int b, int scala) {
@@ -65,10 +65,10 @@ std::vector<Perduto> mondi_perduti(const Mondo& m) {
   return v.empty() ? std::vector<Perduto>{} : mondi_perduti(*m.rilievi.front(), v);
 }
 std::vector<Perduto> mondi_perduti(const Rilievo& a, const std::vector<const Rilievo*>& dopo) {
-  std::vector<Perduto> v; std::array<std::array<int, int(Manto::N)>, NSETTORI> x{}, y{}; std::array<std::vector<std::pair<int, int>>, NSETTORI> chi;
-  for (int i = 0; i < N; ++i) { ++x[size_t(settore(i))][a.manto[size_t(i)]]; for (const auto* b : dopo) ++y[size_t(settore(i))][b->manto[size_t(i)]]; }
-  for (const auto& p : a.animali) { auto& c = chi[size_t(settore(p.cella))]; auto k = std::find_if(c.begin(), c.end(), [&](const auto& q) { return q.first == p.chi; }); if (k == c.end()) c.push_back({p.chi, 1}); else ++k->second; }
-  for (int s = 0; s < NSETTORI; ++s) for (int k = int(Manto::Lago); k < int(Manto::Cenere); ++k) {
+  const Griglia m = a.griglia(); std::vector<Perduto> v; std::vector<std::array<int, int(Manto::N)>> x(size_t(m.NSETTORI)), y(size_t(m.NSETTORI)); std::vector<std::vector<std::pair<int, int>>> chi(size_t(m.NSETTORI));
+  for (int i = 0; i < m.N; ++i) { ++x[size_t(m.settore(i))][a.manto[size_t(i)]]; for (const auto* b : dopo) ++y[size_t(m.settore(i))][b->manto[size_t(i)]]; }
+  for (const auto& p : a.animali) { auto& c = chi[size_t(m.settore(p.cella))]; auto k = std::find_if(c.begin(), c.end(), [&](const auto& q) { return q.first == p.chi; }); if (k == c.end()) c.push_back({p.chi, 1}); else ++k->second; }
+  for (int s = 0; s < m.NSETTORI; ++s) for (int k = int(Manto::Lago); k < int(Manto::Cenere); ++k) {
     if (k == int(Manto::Nudo) || k == int(Manto::Neve) || k == int(Manto::Fiume)) continue;
     if (x[size_t(s)][size_t(k)] < 8 || y[size_t(s)][size_t(k)]) continue;
     int sp = -1, q = 0; for (const auto& [c, n] : chi[size_t(s)]) if (n > q) { q = n; sp = c; }

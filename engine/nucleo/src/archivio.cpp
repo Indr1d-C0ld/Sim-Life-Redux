@@ -4,11 +4,11 @@
 #include <fstream>
 #include <type_traits>
 
-#include "eco/mondo.hpp"
+#include "eco/agenda.hpp"
 
 namespace eco {
 namespace {
-constexpr std::uint32_t FIRMA = 0x4F434545u /* EECO */, VERSIONE = 49;
+constexpr std::uint32_t FIRMA = 0x4F434545u /* EECO */, VERSIONE = 50;
 constexpr size_t REGOLE_48 = 84, CAMPIONE_48 = 184;      // quanto erano lunghi nella versione 48: i campi nuovi stanno in coda
 
 struct Scrive {
@@ -45,7 +45,7 @@ template <class S, class T> void lista(S& s, std::vector<T>& v) {
   s.grezzo(v.data(), n * sizeof(T));
 }
 template <class S, class T> void allungato(S& s, T& x, size_t prima) { static_assert(std::is_trivially_copyable_v<T>); if (!s.legge) { pulito(s, x); return; } s.grezzo(&x, s.versione < 49 ? prima : sizeof(T)); }
-template <class S, class T> void campo(S& s, Campo<T>& c) { lista(s, c.v); if (c.v.size() != size_t(N)) { s.buono = false; c.v.assign(size_t(N), T{}); } }
+template <class S, class T> void campo(S& s, Campo<T>& c) { const size_t n = c.v.size(); lista(s, c.v); if (c.v.size() != n) { s.buono = false; c.v.assign(n, T{}); } }      // un campo ha la misura del mondo che lo accoglie
 
 template <class S> void tutto(S& s, Mondo& m) {
   uno(s, m.seme); uno(s, m.sale); uno(s, m.giorno); uno(s, m.scenario); uno(s, m.titolo); allungato(s, m.regole, REGOLE_48); uno(s, m.clima);
@@ -87,45 +87,52 @@ template <class S> void tutto(S& s, Mondo& m) {
     Scritto q; if (!s.legge) q = *v.scritto;
     uno(s, q.giorno); uno(s, q.autore); uno(s, q.campagna); uno(s, q.titolo); uno(s, q.testo); uno(s, v.preferito); uno(s, v.nota); if (s.legge) v.scritto = std::make_shared<const Scritto>(std::move(q));
   }
+  if (s.versione < 50) return;
+  n = std::uint32_t(m.agenda.v.size()); uno(s, n); if (s.legge) { if (n > PROGRAMMI_MASSIMO) { s.buono = false; return; } m.agenda.v.assign(n, {}); }
+  for (auto& p : m.agenda.v) { uno(s, p.id); uno(s, p.azione); uno(s, p.eta); uno(s, p.sospeso); uno(s, p.quale); uno(s, p.chi); uno(s, p.valore); uno(s, p.area); uno(s, p.primo); uno(s, p.durata); uno(s, p.ogni); uno(s, p.volte); uno(s, p.fatti); uno(s, p.avvii); uno(s, p.celle); uno(s, p.soggetti); uno(s, p.scritto); uno(s, p.nome); lista(s, p.traccia); }
+  lista(s, m.agenda.atti); lista(s, m.agenda.prese); uno(s, m.agenda.uid); uno(s, m.agenda.avvii);
 }
 std::uint64_t somma(const std::uint8_t* p, size_t n) { std::uint64_t h = 1469598103934665603ull; for (size_t k = 0; k < n; ++k) { h ^= p[k]; h *= 1099511628211ull; } return h; }
 
 // Prima di completare un mondo vecchio bisogna sapere che gli indici usati da completa() esistono.
-bool abitabile(const Mondo& m) { for (const auto& a : m.animali) if (a.specie < 0 || size_t(a.specie) >= m.specie.size() || a.cella < 0 || a.cella >= N) return false; for (int i = 0; i < N; ++i) if (m.valle[i] >= N || m.opera[i] >= int(m.opere.size())) return false; return true; }
+bool abitabile(const Mondo& m) { for (const auto& a : m.animali) if (a.specie < 0 || size_t(a.specie) >= m.specie.size() || a.cella < 0 || a.cella >= m.N) return false; for (int i = 0; i < m.N; ++i) if (m.valle[i] >= m.N || m.opera[i] >= int(m.opere.size())) return false; return true; }
 
 // Un file corrotto ma con somma giusta non esiste per caso; restano da escludere indici fuori posto.
 bool coerente(const Mondo& m) {
   const int ns = int(m.specie.size()), nv = int(m.villaggi.size()), no = int(m.opere.size());
-  for (const auto& a : m.animali) if (a.specie < 0 || a.specie >= ns || a.cella < 0 || a.cella >= N || a.villaggio >= nv) return false;
-  for (const auto& e : m.opere) if (e.cella < 0 || e.cella >= N || e.villaggio >= nv) return false;
-  for (int i = 0; i < N; ++i) if (m.opera[i] >= no || m.terra_di[i] >= nv || m.albero[i] >= NALBERI || m.valle[i] >= N) return false;
-  for (const auto& b : m.bombi) if (b.nido < 0 || size_t(b.nido) >= m.nidi.size() || b.cella < 0 || b.cella >= N) return false;
+  for (const auto& a : m.animali) if (a.specie < 0 || a.specie >= ns || a.cella < 0 || a.cella >= m.N || a.villaggio >= nv) return false;
+  for (const auto& e : m.opere) if (e.cella < 0 || e.cella >= m.N || e.villaggio >= nv) return false;
+  for (int i = 0; i < m.N; ++i) if (m.opera[i] >= no || m.terra_di[i] >= nv || m.albero[i] >= NALBERI || m.valle[i] >= m.N) return false;
+  for (const auto& b : m.bombi) if (b.nido < 0 || size_t(b.nido) >= m.nidi.size() || b.cella < 0 || b.cella >= m.N) return false;
   for (const auto& k : m.carovane) if (k.da < 0 || k.a < 0 || k.da >= nv || k.a >= nv || k.via.empty()) return false;
   // dalla 49: strati, resti, rami, rilievi
   const int nr = int(m.rami.size());
-  if (m.colonne.size() != size_t(NSETTORI) || m.placche.empty()) return false;
+  if (m.colonne.size() != size_t(m.NSETTORI) || m.placche.empty()) return false;
   for (const auto& c : m.colonne) { if (c.n < 1 || c.n > NSTRATI) return false; for (int k = 0; k < c.n; ++k) if (c.s[k].tipo >= Roccia::N) return false; }
-  for (const auto& r : m.resti) if (r.cella < 0 || r.cella >= N || r.specie < 0 || r.specie >= ns) return false;
+  for (const auto& r : m.resti) if (r.cella < 0 || r.cella >= m.N || r.specie < 0 || r.specie >= ns) return false;
   for (int k = 0; k < nr; ++k) if (m.rami[size_t(k)].madre > k || !std::memchr(m.rami[size_t(k)].nome, 0, sizeof(Ramo::nome))) return false;
-  for (int i = 0; i < N; ++i) if (m.placca[i] >= m.placche.size() || (m.fiore[i].vivo && int(m.fiore[i].ramo) >= nr)) return false;
-  for (const auto& p : m.piante) if (int(p.ramo) >= nr || p.cella < 0 || p.cella >= N) return false;
-  for (const auto& p : m.passaggi) if (p.tipo > Passaggio::Contatto || p.specie >= ns || p.cella >= N) return false;
+  for (int i = 0; i < m.N; ++i) if (m.placca[i] >= m.placche.size() || (m.fiore[i].vivo && int(m.fiore[i].ramo) >= nr)) return false;
+  for (const auto& p : m.piante) if (int(p.ramo) >= nr || p.cella < 0 || p.cella >= m.N) return false;
+  for (const auto& p : m.passaggi) if (p.tipo > Passaggio::Contatto || p.specie >= ns || p.cella >= m.N) return false;
   for (const auto& r : m.relazioni) if (r.tipo >= Legami::N || r.a >= (r.tipo == Legami::Polline ? nr : ns) || ((r.tipo == Legami::Polline || r.tipo == Legami::Visita || r.tipo == Legami::Fiori) && r.b >= nr)) return false;
   if (!m.relazioni.empty() && m.relazioni.size() != 512) return false;
   for (const auto& v : m.biblioteca) if (v.scritto->autore >= NATURALISTI) return false;
   for (const auto& r : m.rilievi) {
-    for (const auto* q : {&r->quota, &r->manto, &r->placca, &r->massa}) if (q->size() != size_t(N)) return false;
+    for (const auto* q : {&r->quota, &r->manto, &r->placca, &r->massa}) if (q->size() != size_t(m.N)) return false;
     for (const auto x : r->manto) if (x >= std::uint8_t(Manto::N)) return false;
-    for (const auto& p : r->animali) if (p.cella < 0 || p.cella >= N || p.chi < 0 || p.chi >= ns) return false;
-    for (const auto& p : r->piante) if (p.cella < 0 || p.cella >= N || p.chi < 0 || p.chi >= nr) return false;
+    for (const auto& p : r->animali) if (p.cella < 0 || p.cella >= m.N || p.chi < 0 || p.chi >= ns) return false;
+    for (const auto& p : r->piante) if (p.cella < 0 || p.cella >= m.N || p.chi < 0 || p.chi >= nr) return false;
   }
+  for (const auto& p : m.agenda.v) if (!valido(m, p) || p.traccia.size() > TRACCIA_MASSIMO) return false;
+  for (const auto& a : m.agenda.atti) if (a.azione >= Azione::N || a.quale < 0) return false;
+  for (const auto& p : m.agenda.prese) if (p.legge < 0 || p.legge >= int(LEGGI.size())) return false;
   return !m.storia.empty();
 }
 }  // namespace
 
 // Un mondo della 48 non conosceva placche, strati, rami, voci: li riceve qui, a partire da ciò che si vede.
 void completa(Mondo& m) {
-  if (m.placche.empty() || m.colonne.size() != size_t(NSETTORI)) prepara_terra(m);
+  if (m.placche.empty() || m.colonne.size() != size_t(m.NSETTORI)) prepara_terra(m);
   for (auto& a : m.animali) if (a.sviluppo <= 0 && a.eta > 0) { a.sviluppo = limita(float(a.eta) / a.t.maturita); a.culla = a.cella; a.natale = m.massa[a.cella]; impara_voce(m, a, nullptr); }
   iscrivi_fondatrici(m);
   if (m.rilievi.empty()) rileva(m);
@@ -137,6 +144,7 @@ std::vector<std::uint8_t> imballa(const Mondo& m) {
   Scrive s{d};
   std::uint32_t testa[2] = {FIRMA, VERSIONE}; s.grezzo(testa, 8);
   std::uint64_t h = 0; uno(s, h);
+  std::uint16_t lati[2] = {std::uint16_t(m.L), std::uint16_t(m.A)}; s.grezzo(lati, sizeof lati);
   tutto(s, const_cast<Mondo&>(m));                // in scrittura i campi vengono solo letti
   h = somma(d.data() + 16, d.size() - 16);
   std::memcpy(d.data() + 8, &h, 8);
@@ -147,10 +155,12 @@ bool sballa(const std::vector<std::uint8_t>& d, Mondo& m, std::string& errore) {
   if (d.size() < 16) { errore = "file troppo corto"; return false; }
   std::memcpy(testa, d.data(), 8); std::memcpy(&h, d.data() + 8, 8);
   if (testa[0] != FIRMA) { errore = "non è un mondo di Ecotono"; return false; }
-  if (testa[1] != VERSIONE && testa[1] != 48) { errore = "salvato con la versione " + std::to_string(testa[1]); return false; }
+  if (testa[1] < 48 || testa[1] > VERSIONE) { errore = "salvato con la versione " + std::to_string(testa[1]); return false; }
   if (h != somma(d.data() + 16, d.size() - 16)) { errore = "il file è danneggiato"; return false; }
   Legge_ s{d, 16}; s.versione = testa[1];
-  Mondo nuovo;
+  std::uint16_t lati[2] = {160, 90}; if (s.versione >= 50) s.grezzo(lati, sizeof lati);      // prima della 50 i mondi avevano una misura sola
+  const Griglia forma(lati[0], lati[1]); if (!s.buono || formato_di(forma) < 0) { errore = "misura del mondo sconosciuta"; return false; }
+  Mondo nuovo(forma);
   tutto(s, nuovo);
   if (s.buono && s.o == d.size() && testa[1] < 49 && abitabile(nuovo)) completa(nuovo);
   if (!s.buono || s.o != d.size() || !coerente(nuovo)) { errore = "contenuto non valido"; return false; }
@@ -163,6 +173,14 @@ bool salva(const Mondo& m, const std::string& file, std::string& errore) {
   { std::ofstream f(prov, std::ios::binary); f.write(reinterpret_cast<const char*>(d.data()), std::streamsize(d.size())); if (!f) { errore = "non riesco a scrivere " + prov; return false; } }
   if (std::rename(prov.c_str(), file.c_str())) { errore = "non riesco a scrivere " + file; return false; }
   return true;
+}
+bool sbircia(const std::string& file, Testata& t, std::string& errore) {
+  std::ifstream f(file, std::ios::binary); std::vector<std::uint8_t> d(4096); f.read(reinterpret_cast<char*>(d.data()), 4096); d.resize(size_t(f.gcount()));
+  std::uint32_t testa[2] = {}, sale = 0; if (d.size() < 40) { errore = "file troppo corto"; return false; } std::memcpy(testa, d.data(), 8);
+  if (testa[0] != FIRMA) { errore = "non è un mondo di Ecotono"; return false; } if (testa[1] < 48 || testa[1] > VERSIONE) { errore = "salvato con la versione " + std::to_string(testa[1]); return false; }
+  Legge_ s{d, 16}; s.versione = testa[1]; std::uint16_t lati[2] = {160, 90}; if (s.versione >= 50) s.grezzo(lati, sizeof lati);
+  uno(s, t.seme); uno(s, sale); uno(s, t.giorno); uno(s, t.scenario); uno(s, t.titolo); t.formato = formato_di(Griglia(lati[0], lati[1]));
+  if (!s.buono || t.formato < 0) { errore = "il file è danneggiato"; return false; } return true;
 }
 bool carica(const std::string& file, Mondo& m, std::string& errore) {
   std::ifstream f(file, std::ios::binary);

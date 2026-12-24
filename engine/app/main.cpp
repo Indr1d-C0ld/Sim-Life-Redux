@@ -1,4 +1,4 @@
-// Ecotono: la finestra attorno al gioco. ecotono [--scenario nome] [--seme n] [--cartella dir] [--senza-suono] [--intero] [--velocita 1-5] [--fotogrammi n]
+// Ecotono: la finestra attorno al gioco. ecotono [--scenario nome] [--seme n] [--mappa misura] [--cartella dir] [--senza-suono] [--intero] [--velocita 1-5] [--fotogrammi n]
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -19,7 +19,7 @@ namespace {
 int tasto_di(const SDL_KeyboardEvent& e) {
   switch (e.key) {
     case SDLK_ESCAPE: return K_ESC; case SDLK_RETURN: case SDLK_KP_ENTER: return K_INVIO; case SDLK_TAB: return K_TAB; case SDLK_SPACE: return K_SPAZIO;
-    case SDLK_F1: return K_F1; case SDLK_F5: return K_F5; case SDLK_F9: return K_F9; case SDLK_F12: return K_F12;
+    case SDLK_F1: return K_F1; case SDLK_F2: return K_F2; case SDLK_F5: return K_F5; case SDLK_F9: return K_F9; case SDLK_F12: return K_F12;
     case SDLK_KP_PLUS: case SDLK_EQUALS: return '+'; case SDLK_KP_MINUS: return '-'; case SDLK_KP_PERIOD: return '.';
     default: break;
   }
@@ -28,14 +28,14 @@ int tasto_di(const SDL_KeyboardEvent& e) {
   return e.key < 128 ? int(e.key) : 0;
 }
 std::string cartella_dati() { char* p = SDL_GetPrefPath("", "ecotono"); std::string s = p ? p : ""; SDL_free(p); return s; }
-void aiuto() { std::puts("ecotono [--scenario nome] [--seme n] [--cartella dir] [--senza-suono] [--intero] [--velocita 1-5] [--fotogrammi n]\nscenari:"); for (const auto& s : eco::SCENARI) std::printf("  %-11s %s\n", s.chiave, s.domanda); }
+void aiuto() { std::puts("ecotono [--scenario nome] [--seme n] [--mappa misura] [--cartella dir] [--senza-suono] [--intero] [--velocita 1-5] [--fotogrammi n]\nscenari:"); for (const auto& s : eco::SCENARI) std::printf("  %-11s %s\n", s.chiave, s.domanda); std::puts("mappa:"); for (const auto& f : eco::FORMATI) std::printf("  %-11s %d × %d celle\n", f.chiave, f.L, f.A); }
 }  // namespace
 
 int main(int n, char** a) try {
-  std::string scenario, cartella; std::uint32_t seme = 1; bool suono = true, intero = false; long fotogrammi = -1; int velocita = 0;
+  std::string scenario, cartella; std::uint32_t seme = 1; bool suono = true, intero = false; long fotogrammi = -1; int velocita = 0, formato = eco::MEDIA;
   for (int k = 1; k < n; ++k) {
     const std::string s = a[k]; auto dopo = [&]() -> const char* { if (k + 1 >= n) { std::fprintf(stderr, "manca il valore di %s\n", s.c_str()); std::exit(2); } return a[++k]; };
-    if (s == "--scenario") scenario = dopo(); else if (s == "--seme") seme = std::uint32_t(std::strtoul(dopo(), nullptr, 10)); else if (s == "--cartella") cartella = dopo(); else if (s == "--senza-suono") suono = false; else if (s == "--intero") intero = true; else if (s == "--fotogrammi") fotogrammi = std::atol(dopo()); else if (s == "--velocita") velocita = std::clamp(std::atoi(dopo()), 1, 5);
+    if (s == "--scenario") scenario = dopo(); else if (s == "--seme") seme = std::uint32_t(std::strtoul(dopo(), nullptr, 10)); else if (s == "--mappa") { const std::string q = dopo(); formato = -1; for (int i = 0; i < eco::NFORMATI; ++i) if (q == eco::FORMATI[i].chiave) formato = i; if (formato < 0) { std::fprintf(stderr, "misura sconosciuta: %s\n", q.c_str()); aiuto(); return 2; } if (scenario.empty()) scenario = "riserva"; } else if (s == "--cartella") cartella = dopo(); else if (s == "--senza-suono") suono = false; else if (s == "--intero") intero = true; else if (s == "--fotogrammi") fotogrammi = std::atol(dopo()); else if (s == "--velocita") velocita = std::clamp(std::atoi(dopo()), 1, 5);
     else { aiuto(); return s == "--aiuto" || s == "--help" ? 0 : 2; }
   }
   if (!scenario.empty()) { bool c = false; for (const auto& s : eco::SCENARI) c = c || scenario == s.chiave; if (!c) { std::fprintf(stderr, "scenario sconosciuto: %s\n", scenario.c_str()); aiuto(); return 2; } }
@@ -43,7 +43,7 @@ int main(int n, char** a) try {
   Finestra f("Ecotono"); if (intero) f.schermo_intero(true);
   std::unique_ptr<Uscita> audio; if (suono) audio = std::make_unique<Uscita>();
   if (cartella.empty()) cartella = cartella_dati();
-  Gioco g(cartella); gra::Tela tela; if (!scenario.empty()) g.nuovo(scenario, seme); if (velocita) g.velocita = velocita;
+  Gioco g(cartella); gra::Tela tela; if (!scenario.empty()) g.nuovo(scenario, seme, formato); if (velocita) g.velocita = velocita;
   std::uint64_t prima = SDL_GetTicksNS(); double somma = 0, peggiore = 0; long fatti = 0;
   while (!g.finito) {
     const std::uint64_t inizio = SDL_GetTicksNS(); const double dt = std::min(.1, double(inizio - prima) * 1e-9); prima = inizio;
